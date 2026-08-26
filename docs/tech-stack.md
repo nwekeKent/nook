@@ -49,7 +49,7 @@ Viewport culling may be added after profiling, but DOM rendering remains the v1 
 | Build tool | Vite 8 | Fast client-side development and static production output |
 | Language | TypeScript 6 | Type-safe block unions, registry definitions, commands, and persistence |
 | Routing | TanStack Router | Existing type-safe route foundation |
-| Styling | Tailwind CSS 4 | Existing styling system with design-token and dark-mode support |
+| Styling | Tailwind CSS 4 | Existing styling system with semantic design-token support |
 | UI primitives | shadcn/ui and Base UI | Existing accessible component foundation |
 | Icons | Phosphor Icons | Existing project-wide icon provider and flexible icon weights |
 | State | Zustand | Selector-based subscriptions and lightweight command-oriented state |
@@ -58,6 +58,8 @@ Viewport culling may be added after profiling, but DOM rendering remains the v1 
 | Code highlighting | Shiki | High-quality syntax highlighting outside active text editing |
 | Offline delivery | vite-plugin-pwa | Installable app shell, offline reopening, and controlled updates |
 | Testing | Vitest, Testing Library, Storybook, Playwright | Existing unit, component, accessibility, and browser testing stack |
+
+v1 ships with a light theme only. Colors still use semantic tokens so a future dark theme can be added without rewriting component styles. There is no theme toggle, system-theme detection, or persisted theme preference in v1.
 
 ## 3. Planned Dependencies
 
@@ -206,6 +208,20 @@ After startup hydration, Zustand is authoritative for the active session. Compon
 
 High-frequency pointer state may live in component refs or temporary local state during gestures. Only meaningful committed values enter the global store.
 
+### Hook and Component Boundaries
+
+Nook uses feature hooks to orchestrate behavior and thin controller components to connect those hooks to presentational views.
+
+- Hooks own event handlers, gesture lifecycle, and multi-step workflows.
+- Presentational components receive data, refs, and callbacks through props.
+- Presentational components do not subscribe to Zustand or access Dexie.
+- Pure coordinate math remains in framework-independent utility functions.
+- Zustand slices own state transitions.
+- Repository modules own IndexedDB access.
+- Rendering operations such as mapping data to JSX may remain in views.
+
+Avoid both a single workspace god-hook and a hook for every trivial action. Hooks should represent cohesive features such as `useCanvasViewport`, `useBlockDrag`, `useBlockResize`, and `useWorkspacePersistence`.
+
 ## 9. Persistence
 
 Dexie wraps IndexedDB and remains the durable source of workspace data between sessions.
@@ -345,12 +361,15 @@ src/
 │   ├── block-registry.ts
 │   └── types.ts
 ├── canvas/
-│   ├── Canvas.tsx
-│   ├── CanvasGrid.tsx
+│   ├── CanvasController.tsx
+│   ├── CanvasView.tsx
 │   ├── CanvasToolbar.tsx
 │   ├── CardShell.tsx
 │   ├── geometry.ts
-│   └── viewport.ts
+│   ├── viewport.constants.ts
+│   ├── viewport.types.ts
+│   └── hooks/
+│       └── useCanvasViewport.ts
 ├── db/
 │   ├── database.ts
 │   └── workspace-repository.ts

@@ -1,0 +1,71 @@
+import type { PointerEventHandler, RefObject } from 'react';
+
+import { BlockRenderer } from '@/canvas/block-renderer';
+import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
+import { cn } from '@/lib/utils';
+
+export type CanvasViewProps = {
+  canvasRef: RefObject<HTMLElement | null>;
+  worldRef: RefObject<HTMLDivElement | null>;
+  isPanning: boolean;
+  onPointerCancel: PointerEventHandler<HTMLElement>;
+  onPointerDown: PointerEventHandler<HTMLElement>;
+  onPointerMove: PointerEventHandler<HTMLElement>;
+  onPointerUp: PointerEventHandler<HTMLElement>;
+  blockDrag: ReturnType<typeof useBlockDrag>;
+};
+
+export function CanvasView({
+  canvasRef,
+  worldRef,
+  isPanning,
+  onPointerCancel,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  blockDrag,
+}: CanvasViewProps) {
+  const suppressSelection = isPanning || blockDrag.draggingBlockId !== null;
+
+  return (
+    <section
+      aria-label="Infinite canvas preview"
+      className={cn(
+        'canvas-grid bg-canvas relative h-full touch-none overflow-hidden',
+        isPanning ? 'cursor-grabbing' : 'cursor-grab',
+        suppressSelection && 'select-none',
+      )}
+      data-panning={isPanning}
+      onPointerCancel={onPointerCancel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      ref={canvasRef}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,var(--canvas-edge)_100%)]"
+      />
+
+      <div
+        aria-label="Example blocks"
+        className="absolute inset-0 origin-top-left"
+        data-canvas-world
+        ref={worldRef}
+      >
+        {blockDrag.blocksList.map((block) => (
+          <BlockRenderer
+            key={block.id}
+            block={block}
+            {...blockDrag.getBlockDragProps(block.id)}
+          />
+        ))}
+      </div>
+
+      <div className="bg-popover/75 text-muted-foreground ring-foreground/8 pointer-events-none absolute bottom-4 left-4 z-10 hidden rounded-lg px-2.5 py-1.5 text-[10px] font-medium ring-1 backdrop-blur-sm lg:block">
+        Scroll to pan <span aria-hidden="true">·</span> Ctrl/Cmd + scroll to
+        zoom
+      </div>
+    </section>
+  );
+}

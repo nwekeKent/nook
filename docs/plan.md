@@ -20,8 +20,11 @@ Canvas behavior and the shared card shell must remain independent from block con
 - DOM-based rendering with CSS transforms
 - Installable PWA that can reopen offline after its first successful load
 - Desktop-first support for current Chrome, Safari, and Firefox
+- Light-only visual theme for v1, built with semantic color tokens
 - Smooth interaction with at least 100 visible blocks
 - High-frequency gestures stay local during interaction and commit when the gesture ends
+- Feature hooks orchestrate behavior while components remain presentational
+- Pure geometry, store transitions, and persistence remain framework-independent
 - Spatial organization is primary; folders and required categorization are excluded
 - All block types use a shared card shell
 - Accessibility and reduced-motion preferences are considered from the start
@@ -269,7 +272,7 @@ Validate the architecture through one complete workflow: open the workspace, cre
 - Implement empty-space pointer panning
 - Implement wheel and two-finger trackpad panning
 - Implement cursor-centered `Ctrl/Cmd + wheel` and pinch zoom
-- Add zoom constraints and visible zoom in, zoom out, and reset-view actions
+- Clamp zoom from 25% to 200%, use 10% control increments, and provide a reset-view action
 - Create one Zustand workspace store composed from internal slices
 - Create the Dexie database and initial schema
 - Hydrate blocks and viewport state at startup
@@ -600,6 +603,7 @@ These items remain outside v1 unless requirements change:
 - Search and find-on-canvas
 - Sharing
 - Multi-selection and marquee selection
+- Dark mode and theme switching
 - Mobile-first editing
 - Canvas or WebGL rendering
 - Third-party block plugins
