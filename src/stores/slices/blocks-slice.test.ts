@@ -12,6 +12,18 @@ describe('blocks slice', () => {
     });
   });
 
+  it('resizes a block', () => {
+    useWorkspaceStore.getState().resizeBlock(noteId, {
+      width: 400,
+      height: 260,
+    });
+
+    expect(useWorkspaceStore.getState().blocks[noteId]).toMatchObject({
+      width: 400,
+      height: 260,
+    });
+  });
+
   it('selects and clears selection', () => {
     useWorkspaceStore.getState().selectBlock(noteId);
     expect(useWorkspaceStore.getState().selectedIds.has(noteId)).toBe(true);
@@ -50,5 +62,27 @@ describe('blocks slice', () => {
     });
 
     expect(useWorkspaceStore.getState().blocks[id]).toBeDefined();
+  });
+
+  it('updates block content', () => {
+    useWorkspaceStore
+      .getState()
+      .updateBlockContent(noteId, { text: 'edited note' });
+
+    expect(useWorkspaceStore.getState().blocks[noteId].content).toEqual({
+      text: 'edited note',
+    });
+  });
+
+  it('deletes a block and clears related state', () => {
+    useWorkspaceStore.getState().selectBlock(noteId);
+    useWorkspaceStore.getState().setEditingBlockId(noteId);
+
+    useWorkspaceStore.getState().deleteBlock(noteId);
+
+    const state = useWorkspaceStore.getState();
+    expect(state.blocks[noteId]).toBeUndefined();
+    expect(state.selectedIds.has(noteId)).toBe(false);
+    expect(state.editingBlockId).toBeNull();
   });
 });

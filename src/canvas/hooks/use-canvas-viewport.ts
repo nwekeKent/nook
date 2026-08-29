@@ -6,6 +6,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { animate } from 'motion/react';
 
 import {
   clampZoom,
@@ -26,7 +27,16 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 type PanGesture = {
   pointerId: number;
   lastPoint: Point;
+  samples: Array<{ point: Point; time: number }>;
 };
+
+type ViewportAnimation = {
+  stop: () => void;
+};
+
+const MOMENTUM_THRESHOLD = 0.35;
+const MOMENTUM_MAX_VELOCITY = 2.5;
+const MOMENTUM_DISTANCE = 180;
 
 function pointsMatch(a: Point, b: Point) {
   return a.x === b.x && a.y === b.y;
@@ -39,6 +49,7 @@ export function useCanvasViewport() {
   const panGestureRef = useRef<PanGesture | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const pendingViewportRef = useRef<Viewport | null>(null);
+  const viewportAnimationRef = useRef<ViewportAnimation | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const zoom = useWorkspaceStore((state) => state.viewport.zoom);
 
@@ -75,16 +86,14 @@ export function useCanvasViewport() {
     if (event.ctrlKey || event.metaKey) {
       const requestedZoom =
         viewportRef.current.zoom * Math.exp(-delta.y * 0.0025);
-      commitViewport(
-        zoomAtPoint(
-          viewportRef.current,
-          requestedZoom,
-          getCanvasPoint(event.clientX, event.clientY),
-        ),
+      animateZoom(
+        clampZoom(requestedZoom),
+        getCanvasPoint(event.clientX, event.clientY),
       );
       return;
     }
 
+    stopViewportAnimation();
     commitViewport(
       panByScreenDelta(viewportRef.current, {
         x: -delta.x,
@@ -100,6 +109,21 @@ export function useCanvasViewport() {
     renderViewport(initialViewport);
     canvas?.addEventListener('wheel', handleWheel, { passive: false });
 
+    const updateCanvasSize = () => {
+      if (!canvas) return;
+      useWorkspaceStore.getState().setCanvasSize({
+        width: canvas.clientWidth,
+        height: canvas.clientHeight,
+      });
+    };
+    updateCanvasSize();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateCanvasSize)
+        : null;
+    if (canvas) resizeObserver?.observe(canvas);
+
     const unsubscribe = useWorkspaceStore.subscribe((state) => {
       viewportRef.current = state.viewport;
       renderViewport(state.viewport);
@@ -107,7 +131,9 @@ export function useCanvasViewport() {
 
     return () => {
       unsubscribe();
+      resizeObserver?.disconnect();
       canvas?.removeEventListener('wheel', handleWheel);
+      stopViewportAnimation();
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
@@ -123,6 +149,136 @@ export function useCanvasViewport() {
   function commitViewport(viewport: Viewport) {
     viewportRef.current = viewport;
     useWorkspaceStore.getState().setViewport(viewport);
+  }
+
+  function prefersReducedMotion() {
+    return (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  function stopViewportAnimation() {
+    viewportAnimationRef.current?.stop();
+    viewportAnimationRef.current = null;
+  }
+
+  function commitAnimatedViewport(viewport: Viewport) {
+    previewViewport(viewport);
+    commitViewport(viewport);
+  }
+
+  function animateZoom(targetZoom: number, anchor: Point) {
+    stopViewportAnimation();
+
+    const start = viewportRef.current;
+    const zoom = clampZoom(targetZoom);
+    if (prefersReducedMotion() || start.zoom === zoom) {
+      commitAnimatedViewport(zoomAtPoint(start, zoom, anchor));
+      return;
+    }
+
+    const worldPoint = {
+      x: (anchor.x - start.x) / start.zoom,
+      y: (anchor.y - start.y) / start.zoom,
+    };
+    const controls = animate(start.zoom, zoom, {
+      type: 'spring',
+      visualDuration: 0.22,
+      stiffness: 180,
+      damping: 28,
+      onUpdate: (nextZoom) => {
+        previewViewport({
+          x: anchor.x - worldPoint.x * nextZoom,
+          y: anchor.y - worldPoint.y * nextZoom,
+          zoom: nextZoom,
+        });
+      },
+      onComplete: () => {
+        viewportAnimationRef.current = null;
+        commitViewport(viewportRef.current);
+      },
+    });
+    viewportAnimationRef.current = controls;
+  }
+
+  function animateTo(target: Viewport) {
+    stopViewportAnimation();
+
+    const start = viewportRef.current;
+    if (
+      prefersReducedMotion() ||
+      (start.x === target.x &&
+        start.y === target.y &&
+        start.zoom === target.zoom)
+    ) {
+      commitAnimatedViewport(target);
+      return;
+    }
+
+    const controls = animate(0, 1, {
+      type: 'spring',
+      visualDuration: 0.22,
+      stiffness: 130,
+      damping: 24,
+      onUpdate: (progress) => {
+        previewViewport({
+          x: start.x + (target.x - start.x) * progress,
+          y: start.y + (target.y - start.y) * progress,
+          zoom: start.zoom + (target.zoom - start.zoom) * progress,
+        });
+      },
+      onComplete: () => {
+        viewportAnimationRef.current = null;
+        commitViewport(target);
+      },
+    });
+    viewportAnimationRef.current = controls;
+  }
+
+  function animatePanMomentum(velocity: Point) {
+    stopViewportAnimation();
+
+    const start = viewportRef.current;
+    const distance = {
+      x: velocity.x * MOMENTUM_DISTANCE,
+      y: velocity.y * MOMENTUM_DISTANCE,
+    };
+    let current = start;
+    let completed = 0;
+    const onComplete = () => {
+      completed += 1;
+      if (completed === 2) {
+        viewportAnimationRef.current = null;
+        commitViewport(current);
+      }
+    };
+    const update = (axis: 'x' | 'y', value: number) => {
+      current = { ...current, [axis]: start[axis] + value };
+      previewViewport(current);
+    };
+    const xControls = animate(0, distance.x, {
+      type: 'spring',
+      stiffness: 80,
+      damping: 24,
+      velocity: velocity.x,
+      onUpdate: (value) => update('x', value),
+      onComplete,
+    });
+    const yControls = animate(0, distance.y, {
+      type: 'spring',
+      stiffness: 80,
+      damping: 24,
+      velocity: velocity.y,
+      onUpdate: (value) => update('y', value),
+      onComplete,
+    });
+    viewportAnimationRef.current = {
+      stop: () => {
+        xControls.stop();
+        yControls.stop();
+      },
+    };
   }
 
   function getCanvasPoint(clientX: number, clientY: number): Point {
@@ -145,18 +301,36 @@ export function useCanvasViewport() {
 
   function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (event.button !== 0) return;
+    if (!event.currentTarget.contains(event.target as Node)) return;
 
     const target = event.target;
     if (target instanceof Element && target.closest('[data-block]')) return;
 
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    stopViewportAnimation();
+
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest('[data-block]')
+    ) {
+      document.activeElement.blur();
+    }
+
+    if (typeof event.currentTarget.setPointerCapture === 'function') {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     useWorkspaceStore.getState().clearSelection();
     panGestureRef.current = {
       pointerId: event.pointerId,
       lastPoint: { x: event.clientX, y: event.clientY },
+      samples: [
+        {
+          point: { x: event.clientX, y: event.clientY },
+          time: performance.now(),
+        },
+      ],
     };
     worldRef.current?.style.setProperty('will-change', 'transform');
+    event.currentTarget.style.userSelect = 'none';
     setIsPanning(true);
   }
 
@@ -173,6 +347,8 @@ export function useCanvasViewport() {
     });
 
     gesture.lastPoint = point;
+    gesture.samples.push({ point, time: performance.now() });
+    if (gesture.samples.length > 4) gesture.samples.shift();
     previewViewport(nextViewport);
   }
 
@@ -180,29 +356,59 @@ export function useCanvasViewport() {
     const gesture = panGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
 
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+    if (
+      typeof event.currentTarget.hasPointerCapture === 'function' &&
+      event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
     panGestureRef.current = null;
     worldRef.current?.style.removeProperty('will-change');
+    event.currentTarget.style.userSelect = '';
     setIsPanning(false);
-    commitViewport(viewportRef.current);
+
+    const previousSample = gesture.samples.at(-2);
+    const lastSample = gesture.samples.at(-1);
+    const elapsed =
+      lastSample && previousSample ? lastSample.time - previousSample.time : 0;
+    const velocity =
+      elapsed > 0 && lastSample && previousSample
+        ? {
+            x: Math.max(
+              -MOMENTUM_MAX_VELOCITY,
+              Math.min(
+                MOMENTUM_MAX_VELOCITY,
+                (lastSample.point.x - previousSample.point.x) / elapsed,
+              ),
+            ),
+            y: Math.max(
+              -MOMENTUM_MAX_VELOCITY,
+              Math.min(
+                MOMENTUM_MAX_VELOCITY,
+                (lastSample.point.y - previousSample.point.y) / elapsed,
+              ),
+            ),
+          }
+        : { x: 0, y: 0 };
+
+    if (
+      !prefersReducedMotion() &&
+      Math.hypot(velocity.x, velocity.y) >= MOMENTUM_THRESHOLD
+    ) {
+      animatePanMomentum(velocity);
+    } else {
+      commitViewport(viewportRef.current);
+    }
   }
 
   function changeZoom(delta: number) {
     const requestedZoom = Math.round((zoom + delta) * 100) / 100;
-    commitViewport(
-      zoomAtPoint(
-        viewportRef.current,
-        clampZoom(requestedZoom),
-        getCanvasCenter(),
-      ),
-    );
+    animateZoom(clampZoom(requestedZoom), getCanvasCenter());
   }
 
   function resetView() {
-    commitViewport(INITIAL_VIEWPORT);
+    animateTo(INITIAL_VIEWPORT);
   }
 
   return {

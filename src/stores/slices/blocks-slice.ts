@@ -1,19 +1,27 @@
 import type { StateCreator } from 'zustand';
 
 import { demoBlocks } from '@/blocks/seed';
-import type { Block } from '@/blocks/types';
+import type { Block, BlockContent } from '@/blocks/types';
 import type { WorkspaceStore } from '../workspace-store';
 
 export type BlocksSlice = {
   blocks: Record<string, Block>;
   selectedIds: Set<string>;
   draggingBlockId: string | null;
+  editingBlockId: string | null;
   addBlock: (block: Block) => void;
   moveBlock: (id: string, x: number, y: number) => void;
+  resizeBlock: (
+    id: string,
+    size: Partial<Pick<Block, 'x' | 'y' | 'width' | 'height'>>,
+  ) => void;
+  updateBlockContent: (id: string, content: BlockContent) => void;
+  deleteBlock: (id: string) => void;
   bringToFront: (id: string) => void;
   selectBlock: (id: string) => void;
   clearSelection: () => void;
   setDraggingBlockId: (id: string | null) => void;
+  setEditingBlockId: (id: string | null) => void;
 };
 
 export const createBlocksSlice: StateCreator<
@@ -25,6 +33,7 @@ export const createBlocksSlice: StateCreator<
   blocks: Object.fromEntries(demoBlocks.map((block) => [block.id, block])),
   selectedIds: new Set<string>(),
   draggingBlockId: null,
+  editingBlockId: null,
 
   addBlock: (block) =>
     set((state) => ({ blocks: { ...state.blocks, [block.id]: block } })),
@@ -35,6 +44,43 @@ export const createBlocksSlice: StateCreator<
     if (!block) return;
     set({
       blocks: { ...state.blocks, [id]: { ...block, x, y } },
+    });
+  },
+
+  resizeBlock: (id, size) => {
+    const state = get();
+    const block = state.blocks[id];
+    if (!block) return;
+    set({
+      blocks: { ...state.blocks, [id]: { ...block, ...size } },
+    });
+  },
+
+  updateBlockContent: (id, content) => {
+    const state = get();
+    const block = state.blocks[id];
+    if (!block) return;
+    set({
+      blocks: {
+        ...state.blocks,
+        [id]: { ...block, content } as Block,
+      },
+    });
+  },
+
+  deleteBlock: (id) => {
+    const state = get();
+    if (!state.blocks[id]) return;
+    const blocks = { ...state.blocks };
+    delete blocks[id];
+    const selectedIds = new Set(state.selectedIds);
+    selectedIds.delete(id);
+    set({
+      blocks,
+      selectedIds,
+      draggingBlockId:
+        state.draggingBlockId === id ? null : state.draggingBlockId,
+      editingBlockId: state.editingBlockId === id ? null : state.editingBlockId,
     });
   },
 
@@ -59,4 +105,6 @@ export const createBlocksSlice: StateCreator<
   clearSelection: () => set({ selectedIds: new Set<string>() }),
 
   setDraggingBlockId: (id) => set({ draggingBlockId: id }),
+
+  setEditingBlockId: (id) => set({ editingBlockId: id }),
 });

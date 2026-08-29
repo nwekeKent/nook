@@ -9,38 +9,112 @@ import { CodeBlockBody } from '@/blocks/code/code-block-body';
 import { LinkBlockBody } from '@/blocks/link/link-block-body';
 import { NoteBlockBody } from '@/blocks/note/note-block-body';
 import { TaskBlockBody } from '@/blocks/task/task-block-body';
-import type { BlockBodyProps, BlockType } from '@/blocks/types';
+import type {
+  BlockBodyProps,
+  BlockType,
+  CodeContent,
+  LinkContent,
+  NoteContent,
+  TaskContent,
+} from '@/blocks/types';
 
-export type BlockDefinition = {
+type BlockFactoryArgs = {
+  id: string;
+  x: number;
+  y: number;
+  zIndex: number;
+};
+
+export type BlockDefinition<TType extends BlockType, TContent> = {
   label: string;
+  description: string;
   icon: Icon;
   body: ComponentType<BlockBodyProps>;
   defaultSize: { width: number; height: number };
+  createBlock: (args: BlockFactoryArgs) => {
+    id: string;
+    type: TType;
+    x: number;
+    y: number;
+    zIndex: number;
+    width: number;
+    height: number;
+    content: TContent;
+  };
 };
 
-export const blockRegistry: Record<BlockType, BlockDefinition> = {
+export const blockRegistry: {
+  note: BlockDefinition<'note', NoteContent>;
+  code: BlockDefinition<'code', CodeContent>;
+  link: BlockDefinition<'link', LinkContent>;
+  task: BlockDefinition<'task', TaskContent>;
+} = {
   note: {
     label: 'Note',
+    description: 'Capture a thought or explanation',
     icon: NotePencilIcon,
     body: NoteBlockBody,
     defaultSize: { width: 320, height: 190 },
+    createBlock: ({ id, x, y, zIndex }) => ({
+      id,
+      type: 'note',
+      x,
+      y,
+      zIndex,
+      width: 320,
+      height: 190,
+      content: { text: '' },
+    }),
   },
   code: {
     label: 'Code',
+    description: 'Save a highlighted snippet',
     icon: CodeIcon,
     body: CodeBlockBody,
     defaultSize: { width: 410, height: 230 },
+    createBlock: ({ id, x, y, zIndex }) => ({
+      id,
+      type: 'code',
+      x,
+      y,
+      zIndex,
+      width: 410,
+      height: 230,
+      content: { language: 'typescript', code: '' },
+    }),
   },
   link: {
     label: 'Link',
+    description: 'Keep a useful reference nearby',
     icon: LinkSimpleIcon,
     body: LinkBlockBody,
     defaultSize: { width: 300, height: 130 },
+    createBlock: ({ id, x, y, zIndex }) => ({
+      id,
+      type: 'link',
+      x,
+      y,
+      zIndex,
+      width: 300,
+      height: 130,
+      content: { url: '' },
+    }),
   },
   task: {
     label: 'Task',
+    description: 'Track a short checklist',
     icon: CheckSquareIcon,
     body: TaskBlockBody,
     defaultSize: { width: 290, height: 200 },
+    createBlock: ({ id, x, y, zIndex }) => ({
+      id,
+      type: 'task',
+      x,
+      y,
+      zIndex,
+      width: 290,
+      height: 200,
+      content: { items: [] },
+    }),
   },
 };

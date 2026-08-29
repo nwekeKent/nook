@@ -30,12 +30,12 @@ export function useBlockDrag() {
 
   function startDrag(event: ReactPointerEvent<HTMLElement>, blockId: string) {
     if (event.button !== 0) return;
+    if (!event.currentTarget.contains(event.target as Node)) return;
 
     const store = useWorkspaceStore.getState();
     const block = store.blocks[blockId];
     if (!block) return;
 
-    event.preventDefault();
     event.stopPropagation();
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       event.currentTarget.setPointerCapture(event.pointerId);

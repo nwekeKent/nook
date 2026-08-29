@@ -1,7 +1,9 @@
 import type { PointerEventHandler, RefObject } from 'react';
 
 import { BlockRenderer } from '@/canvas/block-renderer';
+import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
+import type { useBlockResize } from '@/canvas/hooks/use-block-resize';
 import { cn } from '@/lib/utils';
 
 export type CanvasViewProps = {
@@ -13,6 +15,8 @@ export type CanvasViewProps = {
   onPointerMove: PointerEventHandler<HTMLElement>;
   onPointerUp: PointerEventHandler<HTMLElement>;
   blockDrag: ReturnType<typeof useBlockDrag>;
+  blockResize: ReturnType<typeof useBlockResize>;
+  blockActions: ReturnType<typeof useBlockActions>;
 };
 
 export function CanvasView({
@@ -24,8 +28,13 @@ export function CanvasView({
   onPointerMove,
   onPointerUp,
   blockDrag,
+  blockResize,
+  blockActions,
 }: CanvasViewProps) {
-  const suppressSelection = isPanning || blockDrag.draggingBlockId !== null;
+  const suppressSelection =
+    isPanning ||
+    blockDrag.draggingBlockId !== null ||
+    blockResize.resizingBlockId !== null;
 
   return (
     <section
@@ -56,8 +65,12 @@ export function CanvasView({
         {blockDrag.blocksList.map((block) => (
           <BlockRenderer
             key={block.id}
+            autoFocus={blockActions.editingBlockId === block.id}
             block={block}
+            onDelete={() => blockActions.deleteBlock(block.id)}
+            onEdit={() => blockActions.editBlock(block.id)}
             {...blockDrag.getBlockDragProps(block.id)}
+            {...blockResize.getBlockResizeProps(block.id)}
           />
         ))}
       </div>

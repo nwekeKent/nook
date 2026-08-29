@@ -1,9 +1,7 @@
-import { CheckSquareIcon } from '@phosphor-icons/react/dist/csr/CheckSquare';
-import { CodeIcon } from '@phosphor-icons/react/dist/csr/Code';
-import { LinkSimpleIcon } from '@phosphor-icons/react/dist/csr/LinkSimple';
-import { NotePencilIcon } from '@phosphor-icons/react/dist/csr/NotePencil';
 import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
 
+import { blockRegistry } from '@/blocks/block-registry';
+import type { BlockType } from '@/blocks/types';
 import { ToolButton } from '@/canvas/tool-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,30 +13,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-const blockTypes = [
-  {
-    description: 'Capture a thought or explanation',
-    icon: NotePencilIcon,
-    label: 'Note',
-  },
-  {
-    description: 'Save a highlighted snippet',
-    icon: CodeIcon,
-    label: 'Code',
-  },
-  {
-    description: 'Keep a useful reference nearby',
-    icon: LinkSimpleIcon,
-    label: 'Link',
-  },
-  {
-    description: 'Track a short checklist',
-    icon: CheckSquareIcon,
-    label: 'Task',
-  },
-];
+const toolbarItems = (Object.keys(blockRegistry) as BlockType[]).map((type) => {
+  const definition = blockRegistry[type];
+  return {
+    type,
+    label: definition.label,
+    description: definition.description,
+    icon: definition.icon,
+  };
+});
 
-export function CanvasToolbar() {
+type CanvasToolbarProps = {
+  onCreateBlock: (type: BlockType) => void;
+};
+
+export function CanvasToolbar({ onCreateBlock }: CanvasToolbarProps) {
   return (
     <aside
       aria-label="Canvas tools"
@@ -53,27 +42,35 @@ export function CanvasToolbar() {
         <DropdownMenuContent align="center" side="right" sideOffset={10}>
           <DropdownMenuGroup>
             <DropdownMenuLabel>Add a block</DropdownMenuLabel>
-            {blockTypes.map(({ description, icon: IconComponent, label }) => (
-              <DropdownMenuItem key={label}>
-                <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-                  <IconComponent size={16} weight="bold" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-medium">{label}</span>
-                  <span className="text-muted-foreground block text-[11px]">
-                    {description}
+            {toolbarItems.map(
+              ({ type, description, icon: IconComponent, label }) => (
+                <DropdownMenuItem
+                  key={type}
+                  onClick={() => onCreateBlock(type)}
+                >
+                  <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+                    <IconComponent size={16} weight="bold" />
                   </span>
-                </span>
-              </DropdownMenuItem>
-            ))}
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-medium">
+                      {label}
+                    </span>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {description}
+                    </span>
+                  </span>
+                </DropdownMenuItem>
+              ),
+            )}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
       <span aria-hidden="true" className="bg-border my-1 h-px w-5" />
-      {blockTypes.map(({ icon: IconComponent, label }) => (
+      {toolbarItems.map(({ type, icon: IconComponent, label }) => (
         <ToolButton
-          key={label}
+          key={type}
           label={`New ${label.toLowerCase()}`}
+          onClick={() => onCreateBlock(type)}
           tooltipSide="right"
         >
           <IconComponent />

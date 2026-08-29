@@ -21,6 +21,10 @@ export default defineConfig({
       '@': path.resolve(dirname, 'src'),
     },
   },
+  server: {
+    port: 5500,
+    strictPort: true,
+  },
   plugins: [
     TanStackRouterVite({ autoCodeSplitting: true }),
     react(),

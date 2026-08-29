@@ -50,7 +50,14 @@ export type Block =
   | LinkBlockData
   | TaskBlockData;
 
+export type BlockContent =
+  | NoteContent
+  | CodeContent
+  | LinkContent
+  | TaskContent;
+
 export type BlockBodyProps = {
   block: Block;
+  autoFocus?: boolean;
   children?: ReactNode;
 };
