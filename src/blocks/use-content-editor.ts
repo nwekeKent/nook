@@ -51,7 +51,10 @@ export function useContentEditor<T>(
   const [draft, setDraft] = useState<T>(initialDraft);
   const draftRef = useRef<T>(initialDraft);
   const lastCommittedRef = useRef<T>(initialDraft);
-  const storeContentRef = useRef<BlockContent>(buildContent(initialDraft));
+  const storeContentRef = useRef<BlockContent>(
+    useWorkspaceStore.getState().blocks[blockId]?.content ??
+      buildContent(initialDraft),
+  );
   const buildContentRef = useRef(buildContent);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -109,15 +112,16 @@ export function useContentEditor<T>(
   };
 
   useEffect(() => {
-    const incomingContent = buildContentRef.current(initialDraft);
-    if (contentEquals(incomingContent, storeContentRef.current)) return;
+    if (contentEquals(initialDraft, lastCommittedRef.current)) return;
 
     clearCommitTimer();
-    storeContentRef.current = incomingContent;
+    storeContentRef.current =
+      useWorkspaceStore.getState().blocks[blockId]?.content ??
+      buildContentRef.current(initialDraft);
     lastCommittedRef.current = initialDraft;
     draftRef.current = initialDraft;
     setDraft(initialDraft);
-  }, [initialDraft]);
+  }, [blockId, initialDraft]);
 
   useEffect(() => () => clearCommitTimer(), []);
 

@@ -58,6 +58,8 @@ describe('blocks slice', () => {
       width: 100,
       height: 100,
       zIndex: 1,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
       content: { text: 'hello' },
     });
 

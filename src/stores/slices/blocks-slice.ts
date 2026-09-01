@@ -51,7 +51,10 @@ export const createBlocksSlice: StateCreator<
     if (!block) return;
     state.recordHistory(`move:${id}`);
     set({
-      blocks: { ...state.blocks, [id]: { ...block, x, y } },
+      blocks: {
+        ...state.blocks,
+        [id]: { ...block, x, y, updatedAt: Date.now() },
+      },
     });
     get().schedulePersist();
   },
@@ -62,7 +65,10 @@ export const createBlocksSlice: StateCreator<
     if (!block) return;
     state.recordHistory(`resize:${id}`);
     set({
-      blocks: { ...state.blocks, [id]: { ...block, ...size } },
+      blocks: {
+        ...state.blocks,
+        [id]: { ...block, ...size, updatedAt: Date.now() },
+      },
     });
     get().schedulePersist();
   },
@@ -75,7 +81,7 @@ export const createBlocksSlice: StateCreator<
     set({
       blocks: {
         ...state.blocks,
-        [id]: { ...block, content } as Block,
+        [id]: { ...block, content, updatedAt: Date.now() } as Block,
       },
     });
     get().schedulePersist();
@@ -91,7 +97,7 @@ export const createBlocksSlice: StateCreator<
     set({
       blocks: {
         ...state.blocks,
-        [id]: { ...block, title: normalizedTitle },
+        [id]: { ...block, title: normalizedTitle, updatedAt: Date.now() },
       },
     });
     get().schedulePersist();
@@ -130,7 +136,7 @@ export const createBlocksSlice: StateCreator<
     set({
       blocks: {
         ...state.blocks,
-        [id]: { ...block, zIndex: maxZIndex + 1 },
+        [id]: { ...block, zIndex: maxZIndex + 1, updatedAt: Date.now() },
       },
     });
     get().schedulePersist();

@@ -35,6 +35,8 @@ type BlockBase<TType extends BlockType, TContent> = {
   width: number;
   height: number;
   zIndex: number;
+  createdAt: number;
+  updatedAt: number;
   title?: string;
   content: TContent;
 };

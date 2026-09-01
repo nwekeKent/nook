@@ -45,6 +45,21 @@ The repository already includes:
 - ESLint and Prettier
 - Husky and commitlint
 
+## Current Implementation Status
+
+The core v1 workflow is implemented:
+
+- All four registered block types support creation, editing, titles, movement, resizing, and deletion.
+- Canvas pan/zoom, cursor anchoring, momentum, reduced motion, and zoom controls are active.
+- Drag and resize preview through local DOM state and commit once at gesture completion.
+- Dexie schema v3 persists blocks, timestamps, dimensions, z-order, and viewport state.
+- Startup hydration gates workspace rendering and exposes local save/error status.
+- Session undo/redo, deletion recovery, JSON backup/restore, smart paste, and keyboard commands are active.
+- The app manifest, app icons, service worker, offline shell, and controlled update prompt are configured.
+- Unit/component tests, lint, formatting, type-check, app build, and Storybook build are automated.
+
+Manual validation remains required for current Chrome, Safari, and Firefox canvas behavior, installation, update prompts, and offline reopening. Large-workspace profiling remains an ongoing quality task rather than a release-blocking abstraction mandate.
+
 ## Required Tools and Libraries
 
 ### Application State
@@ -608,16 +623,10 @@ These items remain outside v1 unless requirements change:
 - Canvas or WebGL rendering
 - Third-party block plugins
 
-## Immediate Next Step
+## Next Hardening Work
 
-Begin Phase 0 and Phase 1 as one vertical slice:
-
-1. Add Zustand and Dexie.
-2. Define the block, viewport, and registry types.
-3. Build tested coordinate conversion utilities.
-4. Implement pan and cursor-centered zoom.
-5. Implement the shared card shell and Note block.
-6. Persist and restore the complete workspace.
-7. Add meaningful session history and visible save status.
-
-Do not begin Code, Link, or Task blocks until this vertical slice feels stable and reload restoration is proven.
+1. Manually verify current Chrome, Safari, and Firefox with mouse and trackpad input.
+2. Verify installation, offline reopening, and controlled update prompts on a production deployment.
+3. Profile representative workspaces containing 100, 250, and 500 blocks.
+4. Add viewport culling only if profiling demonstrates that it is necessary.
+5. Continue expanding Storybook states and accessibility checks as UI variants are added.

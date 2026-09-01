@@ -4,6 +4,10 @@ This document records the technical choices for v1. `docs/plan.md` is the canoni
 
 The guiding principles are local-first operation, responsive spatial interactions, a small dependency surface, and an extensible block system.
 
+## Implementation Note
+
+The documented v1 stack is now active: Zustand, Dexie, Motion, Shiki, and `vite-plugin-pwa` are installed. The workspace hydrates from IndexedDB, persists blocks and viewport state, supports versioned backup/restore and session history, and builds an offline-capable app shell. Automated checks cover unit/component behavior and static Storybook builds; cross-browser canvas and PWA acceptance are performed manually.
+
 ## 1. Rendering Model
 
 Nook is an infinite-canvas application rendered with normal DOM elements and CSS transforms. It does not use the HTML `<canvas>` drawing API.

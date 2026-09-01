@@ -19,6 +19,22 @@ export class NookDatabase extends Dexie {
       blocks: '&id,type,zIndex',
       settings: '&key',
     });
+
+    this.version(3)
+      .stores({
+        blocks: '&id,type,zIndex',
+        settings: '&key',
+      })
+      .upgrade(async (transaction) => {
+        const timestamp = Date.now();
+        await transaction
+          .table<Block>('blocks')
+          .toCollection()
+          .modify((block) => {
+            block.createdAt ??= timestamp;
+            block.updatedAt ??= block.createdAt;
+          });
+      });
   }
 }
 

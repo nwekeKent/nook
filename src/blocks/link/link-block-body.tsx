@@ -29,7 +29,7 @@ function LinkEditor({
     ({ url, pageTitle }) => ({
       url,
       pageTitle: pageTitle.trim() || undefined,
-      ...(block.content.favicon ? { favicon: block.content.favicon } : {}),
+      ...faviconContent(url, block.content.favicon),
     }),
   );
   const measureRef = useRef<HTMLDivElement>(null);
@@ -113,6 +113,14 @@ function LinkEditor({
       )}
     </div>
   );
+}
+
+function faviconContent(url: string, current?: string) {
+  const normalizedUrl = normalizeHttpUrl(url).url;
+  if (normalizedUrl) {
+    return { favicon: new URL('/favicon.ico', normalizedUrl).href };
+  }
+  return current ? { favicon: current } : {};
 }
 
 function LinkReadView({ block }: { block: LinkBlockData }) {

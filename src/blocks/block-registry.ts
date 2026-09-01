@@ -40,6 +40,8 @@ export type BlockDefinition<TType extends BlockType, TContent> = {
     zIndex: number;
     width: number;
     height: number;
+    createdAt: number;
+    updatedAt: number;
     content: TContent;
   };
 };
@@ -57,16 +59,21 @@ export const blockRegistry: {
     body: NoteBlockBody,
     defaultSize: { width: 320, height: 190 },
     minSize: { width: 220, height: 120 },
-    createBlock: ({ id, x, y, zIndex }) => ({
-      id,
-      type: 'note',
-      x,
-      y,
-      zIndex,
-      width: 320,
-      height: 190,
-      content: { text: '' },
-    }),
+    createBlock: ({ id, x, y, zIndex }) => {
+      const timestamp = Date.now();
+      return {
+        id,
+        type: 'note',
+        x,
+        y,
+        zIndex,
+        width: 320,
+        height: 190,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        content: { text: '' },
+      };
+    },
   },
   code: {
     label: 'Code',
@@ -75,16 +82,21 @@ export const blockRegistry: {
     body: CodeBlockBody,
     defaultSize: { width: 410, height: 230 },
     minSize: { width: 280, height: 160 },
-    createBlock: ({ id, x, y, zIndex }) => ({
-      id,
-      type: 'code',
-      x,
-      y,
-      zIndex,
-      width: 410,
-      height: 230,
-      content: { language: 'typescript', code: '' },
-    }),
+    createBlock: ({ id, x, y, zIndex }) => {
+      const timestamp = Date.now();
+      return {
+        id,
+        type: 'code',
+        x,
+        y,
+        zIndex,
+        width: 410,
+        height: 230,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        content: { language: 'typescript', code: '' },
+      };
+    },
   },
   link: {
     label: 'Link',
@@ -93,16 +105,21 @@ export const blockRegistry: {
     body: LinkBlockBody,
     defaultSize: { width: 300, height: 130 },
     minSize: { width: 240, height: 120 },
-    createBlock: ({ id, x, y, zIndex }) => ({
-      id,
-      type: 'link',
-      x,
-      y,
-      zIndex,
-      width: 300,
-      height: 130,
-      content: { url: '' },
-    }),
+    createBlock: ({ id, x, y, zIndex }) => {
+      const timestamp = Date.now();
+      return {
+        id,
+        type: 'link',
+        x,
+        y,
+        zIndex,
+        width: 300,
+        height: 130,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        content: { url: '' },
+      };
+    },
   },
   task: {
     label: 'Task',
@@ -111,15 +128,20 @@ export const blockRegistry: {
     body: TaskBlockBody,
     defaultSize: { width: 290, height: 200 },
     minSize: { width: 220, height: 140 },
-    createBlock: ({ id, x, y, zIndex }) => ({
-      id,
-      type: 'task',
-      x,
-      y,
-      zIndex,
-      width: 290,
-      height: 200,
-      content: { items: [] },
-    }),
+    createBlock: ({ id, x, y, zIndex }) => {
+      const timestamp = Date.now();
+      return {
+        id,
+        type: 'task',
+        x,
+        y,
+        zIndex,
+        width: 290,
+        height: 200,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        content: { items: [] },
+      };
+    },
   },
 };

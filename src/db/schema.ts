@@ -84,6 +84,8 @@ export function isBlock(value: unknown): value is Block {
     isFiniteNumber(value.height) &&
     value.height > 0 &&
     isFiniteNumber(value.zIndex) &&
+    isFiniteNumber(value.createdAt) &&
+    isFiniteNumber(value.updatedAt) &&
     (value.title === undefined || typeof value.title === 'string') &&
     isValidContent(value.type as BlockType, value.content)
   );
