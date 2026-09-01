@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -9,6 +10,8 @@ import {
 import userEvent from '@testing-library/user-event';
 
 import type { Block } from '@/blocks/types';
+import { demoBlocks } from '@/blocks/seed';
+import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -30,10 +33,23 @@ function blockContent<T extends Block['type']>(
 }
 
 describe('Workspace', () => {
-  afterEach(() => {
-    useWorkspaceStore.getState().resetViewport();
-    useWorkspaceStore.getState().setEditingBlockId(null);
-    useWorkspaceStore.getState().setTitleEditingBlockId(null);
+  beforeEach(() => {
+    act(() => {
+      useWorkspaceStore.setState({
+        blocks: Object.fromEntries(
+          structuredClone(demoBlocks).map((block) => [block.id, block]),
+        ),
+        selectedIds: new Set(),
+        draggingBlockId: null,
+        editingBlockId: null,
+        titleEditingBlockId: null,
+        viewport: INITIAL_VIEWPORT,
+        past: [],
+        future: [],
+        historyKey: null,
+        historyTimestamp: 0,
+      });
+    });
   });
 
   it('shows the canvas shell and block creation menu', async () => {
@@ -270,6 +286,20 @@ describe('Workspace', () => {
     expect(event.defaultPrevented).toBe(false);
     expect(useWorkspaceStore.getState().viewport).toBe(before);
     expect(canvas).toContainElement(scroller);
+
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      value: 200,
+    });
+    const boundaryEvent = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY: 40,
+    });
+    scroller.dispatchEvent(boundaryEvent);
+
+    expect(boundaryEvent.defaultPrevented).toBe(true);
+    expect(useWorkspaceStore.getState().viewport.y).toBeLessThan(before.y);
   });
 
   it('does not start a drag from interactive header descendants', () => {
@@ -464,7 +494,7 @@ describe('Workspace', () => {
       </TooltipProvider>,
     );
 
-    useWorkspaceStore.getState().selectBlock('demo-code');
+    act(() => useWorkspaceStore.getState().selectBlock('demo-code'));
     await user.keyboard('{Delete}');
     expect(useWorkspaceStore.getState().blocks['demo-code']).toBeUndefined();
 
@@ -494,6 +524,34 @@ describe('Workspace', () => {
     expect(content).toMatchObject({
       text: expect.stringContaining('typed words'),
     });
+  });
+
+  it('commits note edits while the editor remains focused', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    await user.click(within(note).getByRole('button', { name: 'Edit note' }));
+    const textarea = await within(note).findByRole('textbox', {
+      name: 'Note content',
+    });
+    await user.type(textarea, ' durable draft');
+
+    await waitFor(
+      () => {
+        expect(blockContent('demo-note', 'note').text).toContain(
+          'durable draft',
+        );
+      },
+      { timeout: 1_000 },
+    );
+    expect(textarea).toHaveFocus();
   });
 
   it('edits code by typing and commits on canvas click', async () => {

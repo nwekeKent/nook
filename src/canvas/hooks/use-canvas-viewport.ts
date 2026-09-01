@@ -80,12 +80,13 @@ export function useCanvasViewport() {
       target instanceof Element
         ? target.closest<HTMLElement>('[data-card-scroll]')
         : null;
-    if (
-      !event.ctrlKey &&
-      !event.metaKey &&
+    const canScrollCard =
       cardScroller &&
-      cardScroller.scrollHeight > cardScroller.clientHeight
-    ) {
+      ((event.deltaY < 0 && cardScroller.scrollTop > 0) ||
+        (event.deltaY > 0 &&
+          cardScroller.scrollTop + cardScroller.clientHeight <
+            cardScroller.scrollHeight));
+    if (!event.ctrlKey && !event.metaKey && canScrollCard) {
       return;
     }
 
@@ -100,9 +101,13 @@ export function useCanvasViewport() {
     if (event.ctrlKey || event.metaKey) {
       const requestedZoom =
         viewportRef.current.zoom * Math.exp(-delta.y * 0.0025);
-      animateZoom(
-        clampZoom(requestedZoom),
-        getCanvasPoint(event.clientX, event.clientY),
+      stopViewportAnimation();
+      commitViewport(
+        zoomAtPoint(
+          viewportRef.current,
+          clampZoom(requestedZoom),
+          getCanvasPoint(event.clientX, event.clientY),
+        ),
       );
       return;
     }
