@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check';
+import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy';
 
 import type { BlockBodyProps, CodeBlockData } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
@@ -41,27 +43,48 @@ function CodeEditor({
   const measureRef = useRef<HTMLDivElement>(null);
   const preScrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [html, setHtml] = useState<string | null>(null);
+  const highlightKey = `${draft.language}\u0000${draft.code}`;
+  const [highlighted, setHighlighted] = useState<{
+    key: string;
+    html: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useAutoGrow(block.id, textareaRef);
 
   useEffect(() => {
-    if (isEditing) return;
+    if (isEditing || !draft.code) return;
 
     let cancelled = false;
+    const key = highlightKey;
     const timer = window.setTimeout(async () => {
       try {
         const result = await highlightCode(draft.code, draft.language);
-        if (!cancelled) setHtml(result);
+        if (!cancelled) setHighlighted({ key, html: result });
       } catch {
-        if (!cancelled) setHtml(null);
+        if (!cancelled) setHighlighted(null);
       }
     }, 160);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [draft.code, draft.language, isEditing]);
+  }, [draft.code, draft.language, highlightKey, isEditing]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(draft.code);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const handleFocus = () => {
     const store = useWorkspaceStore.getState();
@@ -93,12 +116,15 @@ function CodeEditor({
 
   return (
     <div className="flex h-full flex-col" onBlur={handleBlur}>
-      <div className="border-card-border bg-card-header flex h-8 shrink-0 items-center gap-2 border-b px-3">
-        <label className="sr-only" htmlFor={`${block.id}-language`}>
+      <div className="border-card-border bg-card-header flex min-h-9 shrink-0 items-center gap-2 border-b px-2">
+        <label
+          className="text-muted-foreground text-[12px] font-medium"
+          htmlFor={`${block.id}-language`}
+        >
           Language
         </label>
         <select
-          className="text-muted-foreground bg-transparent text-[11px] font-medium outline-none"
+          className="text-card-foreground focus-visible:ring-ring rounded-sm bg-transparent px-1 py-1 text-[12px] font-medium outline-none focus-visible:ring-2"
           id={`${block.id}-language`}
           onChange={(event) =>
             setDraft({ ...draft, language: event.target.value })
@@ -112,6 +138,21 @@ function CodeEditor({
             </option>
           ))}
         </select>
+        <button
+          aria-label={copied ? 'Code copied' : 'Copy code'}
+          className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+          onClick={copyCode}
+          type="button"
+        >
+          {copied ? (
+            <CheckIcon size={15} weight="bold" />
+          ) : (
+            <CopyIcon size={15} />
+          )}
+        </button>
+        <span className="sr-only" role="status">
+          {copied ? 'Code copied to clipboard' : ''}
+        </span>
       </div>
 
       <div
@@ -138,18 +179,19 @@ function CodeEditor({
         <div
           ref={measureRef}
           aria-hidden={isEditing}
-          className="shiki-surface bg-code col-start-1 row-start-1 min-h-0 overflow-hidden px-4 py-3.5 font-mono text-[12px] leading-6 [tab-size:2]"
+          className="shiki-surface bg-code col-start-1 row-start-1 min-h-0 overflow-hidden px-4 py-3.5 font-mono text-[13px] leading-6 [tab-size:2]"
           dangerouslySetInnerHTML={{
             __html:
-              html ??
+              (highlighted?.key === highlightKey ? highlighted.html : null) ??
               `<pre class="shiki"><code>${escapeHtml(draft.code)}</code></pre>`,
           }}
         />
         {isEditing ? (
           <textarea
             ref={textareaRef}
+            aria-label="Code"
             autoFocus={autoFocus}
-            className="code-overlay bg-code text-code-foreground col-start-1 row-start-1 min-h-0 w-full resize-none overflow-auto px-4 py-3.5 font-mono text-[12px] leading-6 whitespace-pre-wrap [tab-size:2] outline-none"
+            className="code-overlay bg-code text-code-foreground focus-visible:ring-ring col-start-1 row-start-1 min-h-0 w-full resize-none overflow-auto px-4 py-3.5 font-mono text-[13px] leading-6 whitespace-pre-wrap [tab-size:2] outline-none focus-visible:ring-2 focus-visible:ring-inset"
             onChange={(event) =>
               setDraft({ ...draft, code: event.target.value })
             }

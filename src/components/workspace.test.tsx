@@ -32,6 +32,8 @@ function blockContent<T extends Block['type']>(
 describe('Workspace', () => {
   afterEach(() => {
     useWorkspaceStore.getState().resetViewport();
+    useWorkspaceStore.getState().setEditingBlockId(null);
+    useWorkspaceStore.getState().setTitleEditingBlockId(null);
   });
 
   it('shows the canvas shell and block creation menu', async () => {
@@ -111,7 +113,7 @@ describe('Workspace', () => {
     });
   });
 
-  it('selects a block and drags it by its header', () => {
+  it('previews a header drag and commits it once on release', () => {
     render(
       <TooltipProvider>
         <Workspace />
@@ -134,6 +136,7 @@ describe('Workspace', () => {
     expect(useWorkspaceStore.getState().selectedIds.has('demo-note')).toBe(
       true,
     );
+    const afterStart = useWorkspaceStore.getState().blocks['demo-note'];
 
     fireEvent.pointerMove(header, {
       button: 0,
@@ -141,6 +144,10 @@ describe('Workspace', () => {
       clientX: 130,
       clientY: 140,
     });
+
+    expect(useWorkspaceStore.getState().blocks['demo-note']).toBe(afterStart);
+    expect(note.style.transform).toContain('translate3d(30px, 40px');
+
     fireEvent.pointerUp(header, {
       pointerId: 1,
       clientX: 130,
@@ -151,6 +158,7 @@ describe('Workspace', () => {
     expect(moved.x).toBeCloseTo(before.x + 30);
     expect(moved.y).toBeCloseTo(before.y + 40);
     expect(useWorkspaceStore.getState().draggingBlockId).toBeNull();
+    expect(note.style.transform).toBe('');
   });
 
   it('resizes a selected block horizontally and vertically', () => {
@@ -181,6 +189,8 @@ describe('Workspace', () => {
       clientX: 140,
       clientY: 100,
     });
+    expect(useWorkspaceStore.getState().blocks['demo-note']).toBe(before);
+    expect(note.style.width).toBe(`${before.width + 40}px`);
     fireEvent.pointerUp(rightHandle, { pointerId: 2 });
 
     const resized = useWorkspaceStore.getState().blocks['demo-note'];
@@ -208,6 +218,100 @@ describe('Workspace', () => {
     );
   });
 
+  it('resizes selected cards from the keyboard', () => {
+    useWorkspaceStore.getState().selectBlock('demo-link');
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const link = screen.getByRole('article', {
+      name: 'Link block: Local-first software',
+    });
+    const before = useWorkspaceStore.getState().blocks['demo-link'].width;
+    fireEvent.keyDown(
+      within(link).getByRole('button', { name: 'Resize right edge' }),
+      { key: 'ArrowRight', shiftKey: true },
+    );
+
+    expect(useWorkspaceStore.getState().blocks['demo-link'].width).toBe(
+      before + 10,
+    );
+  });
+
+  it('leaves wheel events with scrollable card content', () => {
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const canvas = screen.getByRole('region', {
+      name: 'Infinite canvas preview',
+    });
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const scroller = note.querySelector('[data-card-scroll]') as HTMLElement;
+    Object.defineProperties(scroller, {
+      clientHeight: { configurable: true, value: 100 },
+      scrollHeight: { configurable: true, value: 300 },
+    });
+    const before = useWorkspaceStore.getState().viewport;
+    const event = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY: 40,
+    });
+
+    scroller.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(useWorkspaceStore.getState().viewport).toBe(before);
+    expect(canvas).toContainElement(scroller);
+  });
+
+  it('does not start a drag from interactive header descendants', () => {
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const title = screen.getByRole('button', { name: 'Launch notes' });
+
+    fireEvent.pointerDown(title, { button: 0, pointerId: 8 });
+
+    expect(useWorkspaceStore.getState().draggingBlockId).toBeNull();
+  });
+
+  it('restores body selection when unmounted during a gesture', () => {
+    document.body.style.userSelect = 'text';
+    const view = render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const header = note.querySelector('[data-card-header]') as HTMLElement;
+
+    fireEvent.pointerDown(header, {
+      button: 0,
+      pointerId: 9,
+      clientX: 100,
+      clientY: 100,
+    });
+    expect(document.body.style.userSelect).toBe('none');
+
+    view.unmount();
+
+    expect(document.body.style.userSelect).toBe('text');
+    expect(useWorkspaceStore.getState().draggingBlockId).toBeNull();
+    document.body.style.userSelect = '';
+  });
+
   it('creates a block from the toolbar rail and selects it', async () => {
     const user = userEvent.setup();
 
@@ -229,6 +333,78 @@ describe('Workspace', () => {
     expect(Object.keys(state.blocks)).toHaveLength(before + 1);
     expect(newBlocks).toHaveLength(1);
     expect(state.selectedIds.has(newBlocks[0].id)).toBe(true);
+  });
+
+  it('names a new block before entering body editing', async () => {
+    const user = userEvent.setup();
+    const beforeIds = new Set(Object.keys(useWorkspaceStore.getState().blocks));
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'New note' }));
+    const note = screen
+      .getAllByRole('article', { name: /Note block:/ })
+      .find(
+        (element) =>
+          !beforeIds.has(element.getAttribute('data-block-id') ?? ''),
+      );
+    if (!note) throw new Error('Expected a newly-created note');
+
+    const title = within(note).getByRole('textbox', { name: 'Block title' });
+    await user.type(title, 'Meeting notes');
+    await user.keyboard('{Enter}');
+
+    const id = note.getAttribute('data-block-id') as string;
+    expect(useWorkspaceStore.getState().blocks[id].title).toBe('Meeting notes');
+    expect(useWorkspaceStore.getState().editingBlockId).toBe(id);
+    expect(useWorkspaceStore.getState().titleEditingBlockId).toBeNull();
+  });
+
+  it('cancels title edits without changing the stored title', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    await user.click(
+      within(note).getByRole('button', { name: 'Launch notes' }),
+    );
+    const title = within(note).getByRole('textbox', { name: 'Block title' });
+    await user.clear(title);
+    await user.type(title, 'Discarded title');
+    await user.keyboard('{Escape}');
+
+    expect(useWorkspaceStore.getState().blocks['demo-note'].title).toBe(
+      'Launch notes',
+    );
+    expect(useWorkspaceStore.getState().titleEditingBlockId).toBeNull();
+  });
+
+  it('keeps title and body editing mutually exclusive', () => {
+    const store = useWorkspaceStore.getState();
+
+    store.setEditingBlockId('demo-note');
+    store.setTitleEditingBlockId('demo-code');
+    expect(useWorkspaceStore.getState()).toMatchObject({
+      editingBlockId: null,
+      titleEditingBlockId: 'demo-code',
+    });
+
+    store.setEditingBlockId('demo-note');
+    expect(useWorkspaceStore.getState()).toMatchObject({
+      editingBlockId: 'demo-note',
+      titleEditingBlockId: null,
+    });
   });
 
   it('creates a block from the Add menu', async () => {
@@ -267,9 +443,7 @@ describe('Workspace', () => {
     const note = screen.getByRole('article', {
       name: 'Note block: Launch notes',
     });
-    await user.click(
-      within(note).getByRole('button', { name: /Keep the workspace quiet/ }),
-    );
+    await user.click(within(note).getByRole('button', { name: 'Edit note' }));
     const textarea = await within(note).findByRole('textbox');
 
     await user.type(textarea, 'typed words');
@@ -352,7 +526,9 @@ describe('Workspace', () => {
     });
     fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 0, clientY: 0 });
 
-    expect(blockContent('demo-link', 'link').url).toContain('modified');
+    await waitFor(() => {
+      expect(blockContent('demo-link', 'link').url).toContain('modified');
+    });
   });
 
   it('toggles and adds tasks in a checklist', async () => {

@@ -1,8 +1,13 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 
 import { screenDeltaToWorld } from '@/canvas/geometry';
 import type { Block } from '@/blocks/types';
 import type { Point } from '@/canvas/viewport-types';
+import type { Viewport } from '@/canvas/viewport-types';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type DragGesture = {
@@ -11,7 +16,15 @@ type DragGesture = {
   startX: number;
   startY: number;
   startPointer: Point;
+  zoom: number;
+  element: HTMLElement;
+  nextX: number;
+  nextY: number;
+  previousUserSelect: string;
 };
+
+const INTERACTIVE_SELECTOR =
+  'button,input,textarea,select,a,[contenteditable="true"],[role="button"],[data-card-menu]';
 
 export type BlockDragProps = {
   selected: boolean;
@@ -22,19 +35,41 @@ export type BlockDragProps = {
   onHeaderPointerCancel: (event: ReactPointerEvent<HTMLElement>) => void;
 };
 
-export function useBlockDrag() {
+export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
   const dragRef = useRef<DragGesture | null>(null);
   const blocks = useWorkspaceStore((state) => state.blocks);
   const selectedIds = useWorkspaceStore((state) => state.selectedIds);
   const draggingBlockId = useWorkspaceStore((state) => state.draggingBlockId);
 
+  useEffect(
+    () => () => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      drag.element.style.removeProperty('transform');
+      document.body.style.userSelect = drag.previousUserSelect;
+      dragRef.current = null;
+      if (useWorkspaceStore.getState().draggingBlockId === drag.blockId) {
+        useWorkspaceStore.getState().setDraggingBlockId(null);
+      }
+    },
+    [],
+  );
+
   function startDrag(event: ReactPointerEvent<HTMLElement>, blockId: string) {
     if (event.button !== 0) return;
     if (!event.currentTarget.contains(event.target as Node)) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest(INTERACTIVE_SELECTOR)
+    )
+      return;
 
     const store = useWorkspaceStore.getState();
     const block = store.blocks[blockId];
     if (!block) return;
+    const element = event.currentTarget.closest<HTMLElement>('[data-block]');
+    if (!element) return;
+    const viewport = beginCanvasInteraction();
 
     event.stopPropagation();
     if (typeof event.currentTarget.setPointerCapture === 'function') {
@@ -51,6 +86,11 @@ export function useBlockDrag() {
       startX: block.x,
       startY: block.y,
       startPointer: { x: event.clientX, y: event.clientY },
+      zoom: viewport.zoom,
+      element,
+      nextX: block.x,
+      nextY: block.y,
+      previousUserSelect: document.body.style.userSelect,
     };
 
     document.body.style.userSelect = 'none';
@@ -60,18 +100,16 @@ export function useBlockDrag() {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
 
-    const zoom = useWorkspaceStore.getState().viewport.zoom;
     const delta = screenDeltaToWorld(
       {
         x: event.clientX - drag.startPointer.x,
         y: event.clientY - drag.startPointer.y,
       },
-      zoom,
+      drag.zoom,
     );
-
-    useWorkspaceStore
-      .getState()
-      .moveBlock(drag.blockId, drag.startX + delta.x, drag.startY + delta.y);
+    drag.nextX = drag.startX + delta.x;
+    drag.nextY = drag.startY + delta.y;
+    drag.element.style.transform = `translate3d(${delta.x}px, ${delta.y}px, 0)`;
   }
 
   function endDrag(event: ReactPointerEvent<HTMLElement>) {
@@ -87,8 +125,11 @@ export function useBlockDrag() {
     }
 
     dragRef.current = null;
-    useWorkspaceStore.getState().setDraggingBlockId(null);
-    document.body.style.userSelect = '';
+    const store = useWorkspaceStore.getState();
+    store.moveBlock(drag.blockId, drag.nextX, drag.nextY);
+    drag.element.style.removeProperty('transform');
+    store.setDraggingBlockId(null);
+    document.body.style.userSelect = drag.previousUserSelect;
   }
 
   function getBlockDragProps(blockId: string): BlockDragProps {

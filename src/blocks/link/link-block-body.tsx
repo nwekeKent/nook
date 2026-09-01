@@ -3,17 +3,10 @@ import { ArrowUpRightIcon } from '@phosphor-icons/react/dist/csr/ArrowUpRight';
 import { GlobeSimpleIcon } from '@phosphor-icons/react/dist/csr/GlobeSimple';
 
 import type { BlockBodyProps, LinkBlockData } from '@/blocks/types';
+import { normalizeHttpUrl } from '@/blocks/link/url';
 import { useContentEditor } from '@/blocks/use-content-editor';
 import { useAutoGrow } from '@/canvas/hooks/use-auto-grow';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-
-function getHostname(url: string) {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
-}
 
 export function LinkBlockBody({ block, autoFocus }: BlockBodyProps) {
   if (block.type !== 'link') return null;
@@ -33,15 +26,26 @@ function LinkEditor({
   const { draft, setDraft, commit } = useContentEditor(
     block.id,
     { url: block.content.url, pageTitle: block.content.pageTitle ?? '' },
-    ({ url, pageTitle }) => ({ url, pageTitle: pageTitle || undefined }),
+    ({ url, pageTitle }) => ({
+      url,
+      pageTitle: pageTitle.trim() || undefined,
+      ...(block.content.favicon ? { favicon: block.content.favicon } : {}),
+    }),
   );
   const measureRef = useRef<HTMLDivElement>(null);
+  const normalizedUrl = normalizeHttpUrl(draft.url);
+  const urlError = normalizedUrl.error;
 
   useAutoGrow(block.id, measureRef, true);
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node)) return;
-    commit();
+    const nextDraft = {
+      ...draft,
+      url: normalizedUrl.url ?? draft.url.trim(),
+    };
+    setDraft(nextDraft);
+    commit(nextDraft);
     const store = useWorkspaceStore.getState();
     if (store.editingBlockId === block.id) {
       store.setEditingBlockId(null);
@@ -57,14 +61,20 @@ function LinkEditor({
   return (
     <div ref={measureRef} className="h-full min-h-0" onBlur={handleBlur}>
       {isEditing ? (
-        <div className="flex min-h-28 flex-col justify-center gap-2 px-4 py-3.5">
-          <label className="sr-only" htmlFor={`${block.id}-url`}>
+        <div className="flex min-h-28 flex-col justify-center gap-1.5 px-4 py-3.5">
+          <label
+            className="text-card-foreground text-[12px] font-medium"
+            htmlFor={`${block.id}-url`}
+          >
             URL
           </label>
           <input
+            aria-describedby={urlError ? `${block.id}-url-error` : undefined}
+            aria-invalid={urlError ? true : undefined}
             autoFocus={autoFocus}
-            className="border-card-border bg-card focus-visible:ring-ring/50 w-full rounded-md border px-2.5 py-1.5 text-[13px] outline-none focus-visible:ring-2"
+            className="border-card-border bg-card focus-visible:ring-ring aria-invalid:border-destructive w-full rounded-md border px-2.5 py-2 text-[16px] outline-none focus-visible:ring-2 sm:text-[14px]"
             id={`${block.id}-url`}
+            inputMode="url"
             onChange={(event) =>
               setDraft({ ...draft, url: event.target.value })
             }
@@ -72,11 +82,23 @@ function LinkEditor({
             placeholder="https://example.com"
             value={draft.url}
           />
-          <label className="sr-only" htmlFor={`${block.id}-title`}>
+          {urlError ? (
+            <p
+              className="text-destructive text-[12px] leading-4"
+              id={`${block.id}-url-error`}
+              role="alert"
+            >
+              {urlError}
+            </p>
+          ) : null}
+          <label
+            className="text-card-foreground mt-0.5 text-[12px] font-medium"
+            htmlFor={`${block.id}-title`}
+          >
             Title
           </label>
           <input
-            className="border-card-border bg-card focus-visible:ring-ring/50 w-full rounded-md border px-2.5 py-1.5 text-[13px] outline-none focus-visible:ring-2"
+            className="border-card-border bg-card focus-visible:ring-ring w-full rounded-md border px-2.5 py-2 text-[16px] outline-none focus-visible:ring-2 sm:text-[14px]"
             id={`${block.id}-title`}
             onChange={(event) =>
               setDraft({ ...draft, pageTitle: event.target.value })
@@ -95,31 +117,46 @@ function LinkEditor({
 
 function LinkReadView({ block }: { block: LinkBlockData }) {
   const { url, pageTitle } = block.content;
-  const hostname = getHostname(url);
+  const normalizedUrl = normalizeHttpUrl(url);
 
   if (!url) {
     return (
-      <div className="text-muted-foreground flex min-h-28 items-center justify-center px-4 py-3.5 text-[12px]">
-        No URL yet — edit to add one.
+      <div className="text-muted-foreground flex min-h-28 items-center justify-center px-4 py-3.5 text-[13px]">
+        No URL yet. Edit to add one.
       </div>
     );
   }
 
+  if (!normalizedUrl.url) {
+    return (
+      <div
+        className="text-destructive flex min-h-28 items-center justify-center px-4 py-3.5 text-[13px]"
+        role="status"
+      >
+        This link has an invalid or unsafe URL. Edit it before opening.
+      </div>
+    );
+  }
+
+  const hostname = new URL(normalizedUrl.url).hostname;
+  const favicon = normalizeHttpUrl(block.content.favicon ?? '').url || null;
+
   return (
     <a
       className="group/link focus-visible:ring-ring flex min-h-28 items-start gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
-      href={url}
-      rel="noreferrer"
+      href={normalizedUrl.url}
+      rel="noopener noreferrer"
       target="_blank"
     >
-      <span className="bg-card-header text-muted-foreground ring-card-border flex size-10 shrink-0 items-center justify-center rounded-xl ring-1">
+      <span className="bg-card-header text-muted-foreground ring-card-border relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1">
         <GlobeSimpleIcon size={19} />
+        {favicon ? <LinkFavicon key={favicon} src={favicon} /> : null}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="text-card-foreground block text-[13px] font-semibold break-words">
+        <span className="text-card-foreground block text-[14px] font-semibold break-words">
           {pageTitle ?? hostname}
         </span>
-        <span className="text-muted-foreground mt-1 block text-[11px] break-all">
+        <span className="text-card-foreground/75 mt-1 block text-[12px] break-all">
           {hostname}
         </span>
       </span>
@@ -128,5 +165,16 @@ function LinkReadView({ block }: { block: LinkBlockData }) {
         size={16}
       />
     </a>
+  );
+}
+
+function LinkFavicon({ src }: { src: string }) {
+  return (
+    <img
+      alt=""
+      className="bg-card absolute inset-0 size-full object-contain p-2"
+      onError={(event) => event.currentTarget.remove()}
+      src={src}
+    />
   );
 }

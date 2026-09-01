@@ -4,6 +4,7 @@ import { DownloadSimpleIcon } from '@phosphor-icons/react/dist/csr/DownloadSimpl
 import { GearSixIcon } from '@phosphor-icons/react/dist/csr/GearSix';
 import { KeyboardIcon } from '@phosphor-icons/react/dist/csr/Keyboard';
 import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple';
+import { useRef, useState } from 'react';
 
 import { ToolButton } from '@/canvas/tool-button';
 import { Button } from '@/components/ui/button';
@@ -16,8 +17,55 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export function WorkspaceHeader() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const saveStatus = useWorkspaceStore((state) => state.saveStatus);
+  const persistenceError = useWorkspaceStore((state) => state.persistenceError);
+  const canUndo = useWorkspaceStore((state) => state.past.length > 0);
+  const canRedo = useWorkspaceStore((state) => state.future.length > 0);
+  const undo = useWorkspaceStore((state) => state.undo);
+  const redo = useWorkspaceStore((state) => state.redo);
+
+  function downloadBackup() {
+    const backup = useWorkspaceStore.getState().exportBackup();
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nook-backup-${backup.exportedAt.slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function restoreBackup(file: File) {
+    setRestoreError(null);
+    try {
+      if (file.size > 10 * 1024 * 1024)
+        throw new Error('Backup files must be under 10 MB.');
+      const value: unknown = JSON.parse(await file.text());
+      if (!window.confirm('Replace this workspace with the selected backup?'))
+        return;
+      await useWorkspaceStore.getState().restoreBackup(value);
+    } catch (error) {
+      setRestoreError(
+        error instanceof Error ? error.message : 'Could not restore backup.',
+      );
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
+
+  const statusLabel =
+    saveStatus === 'saving'
+      ? 'Saving...'
+      : saveStatus === 'error'
+        ? 'Save error'
+        : 'Saved locally';
+
   return (
     <header className="pointer-events-none absolute inset-x-4 top-4 z-20 flex items-center justify-between gap-4">
       <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-3 rounded-xl px-3.5 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm">
@@ -25,17 +73,28 @@ export function WorkspaceHeader() {
           nook
         </span>
         <span aria-hidden="true" className="bg-border h-4 w-px" />
-        <span className="text-muted-foreground flex items-center gap-2 text-[11px] font-medium">
-          <span className="bg-foreground/35 size-1.5 rounded-full" />
-          Local preview
+        <span
+          className="text-muted-foreground flex items-center gap-2 text-[11px] font-medium"
+          title={persistenceError ?? undefined}
+        >
+          <span
+            className={`size-1.5 rounded-full ${
+              saveStatus === 'error'
+                ? 'bg-destructive'
+                : saveStatus === 'saving'
+                  ? 'bg-muted-foreground animate-pulse'
+                  : 'bg-foreground/35'
+            }`}
+          />
+          {statusLabel}
         </span>
       </div>
 
       <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-0.5 rounded-xl p-1 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm">
-        <ToolButton disabled label="Undo">
+        <ToolButton disabled={!canUndo} label="Undo" onClick={undo}>
           <ArrowCounterClockwiseIcon />
         </ToolButton>
-        <ToolButton disabled label="Redo">
+        <ToolButton disabled={!canRedo} label="Redo" onClick={redo}>
           <ArrowClockwiseIcon />
         </ToolButton>
         <span aria-hidden="true" className="bg-border mx-1 h-4 w-px" />
@@ -54,11 +113,11 @@ export function WorkspaceHeader() {
           <DropdownMenuContent align="end" side="bottom" sideOffset={8}>
             <DropdownMenuGroup>
               <DropdownMenuLabel>Workspace</DropdownMenuLabel>
-              <DropdownMenuItem disabled>
+              <DropdownMenuItem onClick={downloadBackup}>
                 <DownloadSimpleIcon />
                 Export backup
               </DropdownMenuItem>
-              <DropdownMenuItem disabled>
+              <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
                 <UploadSimpleIcon />
                 Restore backup
               </DropdownMenuItem>
@@ -72,7 +131,26 @@ export function WorkspaceHeader() {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        <input
+          ref={fileInputRef}
+          accept="application/json,.json"
+          aria-label="Restore backup file"
+          className="sr-only"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void restoreBackup(file);
+          }}
+          type="file"
+        />
       </div>
+      {restoreError ? (
+        <p
+          className="bg-popover text-destructive ring-foreground/10 pointer-events-auto absolute top-14 right-0 max-w-xs rounded-lg px-3 py-2 text-xs shadow-sm ring-1"
+          role="alert"
+        >
+          {restoreError}
+        </p>
+      ) : null}
     </header>
   );
 }

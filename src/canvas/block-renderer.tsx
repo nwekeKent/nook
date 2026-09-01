@@ -9,6 +9,11 @@ type BlockRendererProps = {
   autoFocus?: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  titleEditing?: boolean;
+  onTitleEdit?: () => void;
+  onTitleCommit?: (title: string) => void;
+  onTitleSubmit?: (title: string) => void;
+  onTitleCancel?: () => void;
 } & BlockDragProps &
   Partial<BlockResizeProps>;
 
@@ -17,6 +22,11 @@ export function BlockRenderer({
   autoFocus = false,
   onEdit,
   onDelete,
+  titleEditing,
+  onTitleEdit = () => {},
+  onTitleCommit = () => {},
+  onTitleSubmit = () => {},
+  onTitleCancel = () => {},
   selected,
   dragging,
   onHeaderPointerCancel,
@@ -37,6 +47,10 @@ export function BlockRenderer({
       dragging={dragging}
       onDelete={onDelete}
       onEdit={onEdit}
+      onTitleCancel={onTitleCancel}
+      onTitleCommit={onTitleCommit}
+      onTitleEdit={onTitleEdit}
+      onTitleSubmit={onTitleSubmit}
       onHeaderPointerCancel={onHeaderPointerCancel}
       onHeaderPointerDown={onHeaderPointerDown}
       onHeaderPointerMove={onHeaderPointerMove}
@@ -44,6 +58,7 @@ export function BlockRenderer({
       selected={selected}
       getResizeHandleProps={getResizeHandleProps}
       resizing={resizing}
+      titleEditing={titleEditing}
     >
       <Body autoFocus={autoFocus} block={block} />
     </CardShell>

@@ -1,12 +1,16 @@
 import {
+  useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import { screenDeltaToWorld } from '@/canvas/geometry';
+import { resizeRect, screenDeltaToWorld } from '@/canvas/geometry';
+import { blockRegistry } from '@/blocks/block-registry';
 import type { Block } from '@/blocks/types';
 import type { Point } from '@/canvas/viewport-types';
+import type { Viewport } from '@/canvas/viewport-types';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export type ResizeDirection = 'n' | 'e' | 's' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
@@ -14,6 +18,7 @@ export type ResizeDirection = 'n' | 'e' | 's' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 type ResizeHandleProps = {
   'aria-label': string;
   className: string;
+  onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
   onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => void;
@@ -26,15 +31,17 @@ type ResizeGesture = {
   direction: ResizeDirection;
   startPointer: Point;
   startBlock: Pick<Block, 'x' | 'y' | 'width' | 'height'>;
+  minSize: { width: number; height: number };
+  zoom: number;
+  element: HTMLElement;
+  nextBlock: Pick<Block, 'x' | 'y' | 'width' | 'height'>;
+  previousUserSelect: string;
 };
 
 export type BlockResizeProps = {
   resizing: boolean;
   getResizeHandleProps: (direction: ResizeDirection) => ResizeHandleProps;
 };
-
-const MIN_WIDTH = 180;
-const MIN_HEIGHT = 96;
 
 const directionLabels: Record<ResizeDirection, string> = {
   n: 'Resize top edge',
@@ -58,17 +65,44 @@ const directionCursors: Record<ResizeDirection, string> = {
   sw: 'cursor-sw-resize',
 };
 
-function hasDirection(direction: ResizeDirection, axis: 'x' | 'y') {
-  return (
-    direction.includes(axis === 'x' ? 'e' : 's') ||
-    direction.includes(axis === 'x' ? 'w' : 'n')
-  );
+function renderResizePreview(resize: ResizeGesture) {
+  const { x, y, width, height } = resize.nextBlock;
+  Object.assign(resize.element.style, {
+    left: `${x}px`,
+    top: `${y}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  });
 }
 
-export function useBlockResize() {
+function restoreResizeStyle(
+  resize: ResizeGesture,
+  rect: Pick<Block, 'x' | 'y' | 'width' | 'height'>,
+) {
+  Object.assign(resize.element.style, {
+    left: `${rect.x}px`,
+    top: `${rect.y}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+  });
+}
+
+export function useBlockResize(beginCanvasInteraction: () => Viewport) {
   const resizeRef = useRef<ResizeGesture | null>(null);
   const [resizingBlockId, setResizingBlockId] = useState<string | null>(null);
   const blocks = useWorkspaceStore((state) => state.blocks);
+
+  useEffect(
+    () => () => {
+      const resize = resizeRef.current;
+      if (!resize) return;
+      restoreResizeStyle(resize, resize.startBlock);
+      delete resize.element.dataset.resizing;
+      document.body.style.userSelect = resize.previousUserSelect;
+      resizeRef.current = null;
+    },
+    [],
+  );
 
   function startResize(
     event: ReactPointerEvent<HTMLButtonElement>,
@@ -79,6 +113,9 @@ export function useBlockResize() {
 
     const block = useWorkspaceStore.getState().blocks[blockId];
     if (!block) return;
+    const element = event.currentTarget.closest<HTMLElement>('[data-block]');
+    if (!element) return;
+    const viewport = beginCanvasInteraction();
 
     event.preventDefault();
     event.stopPropagation();
@@ -95,7 +132,18 @@ export function useBlockResize() {
         width: block.width,
         height: block.height,
       },
+      minSize: blockRegistry[block.type].minSize,
+      zoom: viewport.zoom,
+      element,
+      nextBlock: {
+        x: block.x,
+        y: block.y,
+        width: block.width,
+        height: block.height,
+      },
+      previousUserSelect: document.body.style.userSelect,
     };
+    element.dataset.resizing = 'true';
     document.body.style.userSelect = 'none';
     setResizingBlockId(blockId);
   }
@@ -105,36 +153,20 @@ export function useBlockResize() {
     if (!resize || resize.pointerId !== event.pointerId) return;
 
     event.preventDefault();
-    const zoom = useWorkspaceStore.getState().viewport.zoom;
     const delta = screenDeltaToWorld(
       {
         x: event.clientX - resize.startPointer.x,
         y: event.clientY - resize.startPointer.y,
       },
-      zoom,
+      resize.zoom,
     );
-    const { direction, startBlock } = resize;
-    const horizontal = hasDirection(direction, 'x');
-    const vertical = hasDirection(direction, 'y');
-    const fromLeft = direction.includes('w');
-    const fromTop = direction.includes('n');
-
-    const rawWidth = startBlock.width + (fromLeft ? -delta.x : delta.x);
-    const rawHeight = startBlock.height + (fromTop ? -delta.y : delta.y);
-    const width = Math.max(MIN_WIDTH, rawWidth);
-    const height = Math.max(MIN_HEIGHT, rawHeight);
-    const next = {
-      width: horizontal ? width : startBlock.width,
-      height: vertical ? height : startBlock.height,
-      ...(horizontal && fromLeft
-        ? { x: startBlock.x + startBlock.width - width }
-        : {}),
-      ...(vertical && fromTop
-        ? { y: startBlock.y + startBlock.height - height }
-        : {}),
-    };
-
-    useWorkspaceStore.getState().resizeBlock(resize.blockId, next);
+    resize.nextBlock = resizeRect(
+      resize.startBlock,
+      resize.direction,
+      delta,
+      resize.minSize,
+    );
+    renderResizePreview(resize);
   }
 
   function endResize(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -145,8 +177,40 @@ export function useBlockResize() {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     resizeRef.current = null;
-    document.body.style.userSelect = '';
+    useWorkspaceStore.getState().resizeBlock(resize.blockId, resize.nextBlock);
+    restoreResizeStyle(resize, resize.nextBlock);
+    delete resize.element.dataset.resizing;
+    document.body.style.userSelect = resize.previousUserSelect;
     setResizingBlockId(null);
+  }
+
+  function resizeWithKeyboard(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    blockId: string,
+    direction: ResizeDirection,
+  ) {
+    const step = event.shiftKey ? 10 : 1;
+    const delta =
+      event.key === 'ArrowLeft'
+        ? { x: -step, y: 0 }
+        : event.key === 'ArrowRight'
+          ? { x: step, y: 0 }
+          : event.key === 'ArrowUp'
+            ? { x: 0, y: -step }
+            : event.key === 'ArrowDown'
+              ? { x: 0, y: step }
+              : null;
+    if (!delta) return;
+    event.preventDefault();
+    event.stopPropagation();
+    beginCanvasInteraction();
+    const store = useWorkspaceStore.getState();
+    const block = store.blocks[blockId];
+    if (!block) return;
+    store.resizeBlock(
+      blockId,
+      resizeRect(block, direction, delta, blockRegistry[block.type].minSize),
+    );
   }
 
   function getResizeHandleProps(
@@ -156,6 +220,7 @@ export function useBlockResize() {
     return {
       'aria-label': directionLabels[direction],
       className: directionCursors[direction],
+      onKeyDown: (event) => resizeWithKeyboard(event, blockId, direction),
       onPointerCancel: endResize,
       onPointerDown: (event) => startResize(event, blockId, direction),
       onPointerMove: moveResize,

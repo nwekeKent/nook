@@ -75,6 +75,20 @@ export function useCanvasViewport() {
   }, []);
 
   const handleWheel = useEffectEvent((event: WheelEvent) => {
+    const target = event.target;
+    const cardScroller =
+      target instanceof Element
+        ? target.closest<HTMLElement>('[data-card-scroll]')
+        : null;
+    if (
+      !event.ctrlKey &&
+      !event.metaKey &&
+      cardScroller &&
+      cardScroller.scrollHeight > cardScroller.clientHeight
+    ) {
+      return;
+    }
+
     event.preventDefault();
 
     const delta = normalizeWheelDelta(
@@ -133,7 +147,8 @@ export function useCanvasViewport() {
       unsubscribe();
       resizeObserver?.disconnect();
       canvas?.removeEventListener('wheel', handleWheel);
-      stopViewportAnimation();
+      viewportAnimationRef.current?.stop();
+      viewportAnimationRef.current = null;
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
@@ -158,9 +173,16 @@ export function useCanvasViewport() {
     );
   }
 
-  function stopViewportAnimation() {
+  function stopViewportAnimation(commitCurrent = true) {
+    const wasAnimating = viewportAnimationRef.current !== null;
     viewportAnimationRef.current?.stop();
     viewportAnimationRef.current = null;
+    if (wasAnimating && commitCurrent) commitViewport(viewportRef.current);
+  }
+
+  function beginCanvasInteraction() {
+    stopViewportAnimation();
+    return viewportRef.current;
   }
 
   function commitAnimatedViewport(viewport: Viewport) {
@@ -421,6 +443,7 @@ export function useCanvasViewport() {
       onPointerUp: endPan,
       worldRef,
     },
+    beginCanvasInteraction,
     zoomControlsProps: {
       canZoomIn: zoom < MAX_ZOOM,
       canZoomOut: zoom > MIN_ZOOM,

@@ -6,9 +6,10 @@ import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
 import { ZoomControls } from '@/canvas/zoom-controls';
 
 export function CanvasController() {
-  const { canvasViewProps, zoomControlsProps } = useCanvasViewport();
-  const blockDrag = useBlockDrag();
-  const blockResize = useBlockResize();
+  const { beginCanvasInteraction, canvasViewProps, zoomControlsProps } =
+    useCanvasViewport();
+  const blockDrag = useBlockDrag(beginCanvasInteraction);
+  const blockResize = useBlockResize(beginCanvasInteraction);
   const blockActions = useBlockActions();
 
   return (

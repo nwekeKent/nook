@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ListBulletsIcon } from '@phosphor-icons/react/dist/csr/ListBullets';
+import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { TextBIcon } from '@phosphor-icons/react/dist/csr/TextB';
 import { TextHOneIcon } from '@phosphor-icons/react/dist/csr/TextHOne';
 import { TextItalicIcon } from '@phosphor-icons/react/dist/csr/TextItalic';
@@ -90,29 +91,28 @@ function NoteEditor({
   };
 
   if (!isEditing) {
-    const markdown = renderMarkdown(draft || block.content.text);
+    const markdown = renderMarkdown(draft);
 
     return (
       <div
-        className="note-markdown px-4 py-3.5"
+        className="group/note relative h-full"
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest('a')) return;
+          if ((event.target as HTMLElement).closest('a, button')) return;
           focusBlock();
         }}
-        onPointerDown={(event) => {
-          if ((event.target as HTMLElement).closest('a')) return;
-          event.preventDefault();
-          focusBlock();
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter') return;
-          if ((event.target as HTMLElement).closest('a')) return;
-          focusBlock();
-        }}
-        role="button"
-        tabIndex={0}
       >
-        <div dangerouslySetInnerHTML={{ __html: markdown }} />
+        <div
+          className="note-markdown px-4 py-3.5"
+          dangerouslySetInnerHTML={{ __html: markdown }}
+        />
+        <button
+          aria-label="Edit note"
+          className="text-muted-foreground bg-card/90 hover:bg-accent hover:text-foreground focus-visible:ring-ring absolute top-2 right-2 flex size-8 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/note:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
+          onClick={focusBlock}
+          type="button"
+        >
+          <PencilSimpleIcon size={15} />
+        </button>
       </div>
     );
   }
@@ -123,7 +123,7 @@ function NoteEditor({
         {FORMAT_BUTTONS.map(({ label, icon: IconComponent, kind }) => (
           <button
             aria-label={label}
-            className="text-muted-foreground hover:text-foreground hover:bg-accent flex size-6 items-center justify-center rounded-md"
+            className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring flex size-7 items-center justify-center rounded-md outline-none focus-visible:ring-2"
             key={label}
             onClick={() => {
               const textarea = textareaRef.current;
@@ -147,8 +147,9 @@ function NoteEditor({
       </div>
       <textarea
         ref={textareaRef}
+        aria-label="Note content"
         autoFocus={autoFocus}
-        className="text-card-foreground placeholder:text-muted-foreground min-h-0 w-full flex-1 resize-none bg-transparent px-4 py-3.5 text-[14px] leading-[1.55] outline-none"
+        className="text-card-foreground placeholder:text-muted-foreground focus-visible:ring-ring min-h-0 w-full flex-1 resize-none bg-transparent px-4 py-3.5 text-[14px] leading-[1.55] outline-none focus-visible:ring-2 focus-visible:ring-inset"
         onBlur={handleBlur}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={focusBlock}

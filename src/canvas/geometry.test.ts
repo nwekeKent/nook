@@ -2,6 +2,7 @@ import {
   clampZoom,
   normalizeWheelDelta,
   panByScreenDelta,
+  resizeRect,
   screenDeltaToWorld,
   screenToWorld,
   worldToScreen,
@@ -56,5 +57,27 @@ describe('canvas geometry', () => {
       x: 60,
       y: -20,
     });
+  });
+
+  it('resizes from an edge while preserving the opposite edge', () => {
+    expect(
+      resizeRect(
+        { x: 100, y: 50, width: 300, height: 200 },
+        'nw',
+        { x: 250, y: 160 },
+        { width: 180, height: 96 },
+      ),
+    ).toEqual({ x: 220, y: 154, width: 180, height: 96 });
+  });
+
+  it('only changes axes represented by the resize direction', () => {
+    expect(
+      resizeRect(
+        { x: 10, y: 20, width: 200, height: 120 },
+        'e',
+        { x: 40, y: 80 },
+        { width: 180, height: 96 },
+      ),
+    ).toEqual({ x: 10, y: 20, width: 240, height: 120 });
   });
 });

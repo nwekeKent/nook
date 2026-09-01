@@ -32,6 +32,9 @@ export function createCoreHighlighter() {
       themes: [githubDark],
       langs: Object.values(LANGUAGE_MODULES),
       engine: createJavaScriptRegexEngine(),
+    }).catch((error) => {
+      highlighterPromise = null;
+      throw error;
     });
   }
   return highlighterPromise;

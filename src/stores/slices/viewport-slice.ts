@@ -22,10 +22,16 @@ export const createViewportSlice: StateCreator<
   [],
   [],
   ViewportSlice
-> = (set) => ({
+> = (set, get) => ({
   viewport: INITIAL_VIEWPORT,
   canvasSize: { width: 0, height: 0 },
-  setViewport: (viewport) => set({ viewport }),
+  setViewport: (viewport) => {
+    set({ viewport });
+    get().schedulePersist();
+  },
   setCanvasSize: (size) => set({ canvasSize: size }),
-  resetViewport: () => set({ viewport: INITIAL_VIEWPORT }),
+  resetViewport: () => {
+    set({ viewport: INITIAL_VIEWPORT });
+    get().schedulePersist();
+  },
 });

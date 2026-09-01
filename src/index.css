@@ -214,9 +214,16 @@
   }
 
   .note-markdown a {
-    color: var(--ring);
+    color: var(--foreground);
     text-decoration: underline;
+    text-decoration-thickness: from-font;
     text-underline-offset: 2px;
+  }
+
+  .note-markdown a:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 

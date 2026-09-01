@@ -81,26 +81,33 @@ function TaskEditor({
       <ul className="flex flex-col gap-1">
         {draft.map((item) => (
           <li
-            className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-[13px]"
+            className="group flex min-h-9 items-center gap-1.5 rounded-lg text-[14px]"
             key={item.id}
           >
             <button
-              aria-label={item.done ? 'Mark as not done' : 'Mark as done'}
+              aria-label={`${item.done ? 'Mark as incomplete' : 'Mark as complete'}: ${item.text || 'Untitled task'}`}
               aria-pressed={item.done}
               className={cn(
-                'size-4 shrink-0 cursor-pointer rounded-[5px]',
-                item.done
-                  ? 'bg-foreground text-background flex items-center justify-center'
-                  : 'border-card-border bg-card border',
+                'focus-visible:ring-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none focus-visible:ring-2',
               )}
               onClick={() => toggleItem(item.id)}
               type="button"
             >
-              {item.done ? <CheckIcon size={11} weight="bold" /> : null}
+              <span
+                className={cn(
+                  'flex size-4 items-center justify-center rounded-[5px]',
+                  item.done
+                    ? 'bg-foreground text-background'
+                    : 'border-card-border bg-card border',
+                )}
+              >
+                {item.done ? <CheckIcon size={11} weight="bold" /> : null}
+              </span>
             </button>
             <input
+              aria-label={`Task: ${item.text || 'Untitled task'}`}
               className={cn(
-                'min-w-0 flex-1 bg-transparent text-[13px] outline-none',
+                'focus-visible:ring-ring min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none focus-visible:ring-2',
                 item.done && 'text-muted-foreground line-through',
               )}
               onChange={(event) => updateItemText(item.id, event.target.value)}
@@ -109,8 +116,8 @@ function TaskEditor({
               value={item.text}
             />
             <button
-              aria-label="Remove task"
-              className="text-muted-foreground hover:text-destructive opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              aria-label={`Remove task: ${item.text || 'Untitled task'}`}
+              className="text-muted-foreground hover:text-destructive focus-visible:ring-ring flex size-8 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
               onClick={() => removeItem(item.id)}
               type="button"
             >
@@ -119,14 +126,15 @@ function TaskEditor({
           </li>
         ))}
       </ul>
-      <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5">
+      <div className="flex min-h-9 items-center gap-1.5 rounded-lg">
         <span
           aria-hidden="true"
-          className="border-card-border size-4 shrink-0 rounded-[5px] border border-dashed"
+          className="border-card-border mx-2 size-4 shrink-0 rounded-[5px] border border-dashed"
         />
         <input
           autoFocus={autoFocus}
-          className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none"
+          aria-label="New task"
+          className="placeholder:text-muted-foreground focus-visible:ring-ring min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none focus-visible:ring-2"
           onChange={(event) => setNewItemText(event.target.value)}
           onFocus={handleFocus}
           onKeyDown={handleAddKeyDown}

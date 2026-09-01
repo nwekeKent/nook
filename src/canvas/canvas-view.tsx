@@ -69,8 +69,13 @@ export function CanvasView({
             block={block}
             onDelete={() => blockActions.deleteBlock(block.id)}
             onEdit={() => blockActions.editBlock(block.id)}
+            onTitleCancel={() => blockActions.cancelTitleEdit()}
+            onTitleCommit={(title) => blockActions.commitTitle(block.id, title)}
+            onTitleEdit={() => blockActions.editTitle(block.id)}
+            onTitleSubmit={(title) => blockActions.submitTitle(block.id, title)}
             {...blockDrag.getBlockDragProps(block.id)}
             {...blockResize.getBlockResizeProps(block.id)}
+            titleEditing={blockActions.titleEditingBlockId === block.id}
           />
         ))}
       </div>

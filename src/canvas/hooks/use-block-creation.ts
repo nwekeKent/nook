@@ -33,7 +33,7 @@ export function useBlockCreation() {
 
     store.addBlock(block);
     store.selectBlock(block.id);
-    store.setEditingBlockId(block.id);
+    store.setTitleEditingBlockId(block.id);
 
     return block.id;
   }, []);

@@ -1,5 +1,5 @@
 import type { Icon } from '@phosphor-icons/react/dist/lib/types';
-import type { ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { DotsThreeIcon } from '@phosphor-icons/react/dist/csr/DotsThree';
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { TrashIcon } from '@phosphor-icons/react/dist/csr/Trash';
@@ -35,6 +35,11 @@ type CardShellProps = {
   dragging?: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  titleEditing?: boolean;
+  onTitleEdit: () => void;
+  onTitleCommit: (title: string) => void;
+  onTitleSubmit: (title: string) => void;
+  onTitleCancel: () => void;
   onHeaderPointerCancel: BlockDragProps['onHeaderPointerCancel'];
   onHeaderPointerDown: BlockDragProps['onHeaderPointerDown'];
   onHeaderPointerMove: BlockDragProps['onHeaderPointerMove'];
@@ -63,6 +68,11 @@ export function CardShell({
   dragging = false,
   onEdit,
   onDelete,
+  titleEditing = false,
+  onTitleEdit,
+  onTitleCommit,
+  onTitleSubmit,
+  onTitleCancel,
   onHeaderPointerCancel,
   onHeaderPointerDown,
   onHeaderPointerMove,
@@ -71,6 +81,30 @@ export function CardShell({
   resizing = false,
   children,
 }: CardShellProps) {
+  const [titleDraft, setTitleDraft] = useState(block.title ?? '');
+  const cancelTitleRef = useRef(false);
+
+  function commitTitle() {
+    if (cancelTitleRef.current) {
+      cancelTitleRef.current = false;
+      return;
+    }
+    onTitleCommit(titleDraft);
+  }
+
+  function handleTitleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      onTitleSubmit(titleDraft);
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      cancelTitleRef.current = true;
+      setTitleDraft(block.title ?? '');
+      onTitleCancel();
+    }
+  }
+
   return (
     <article
       aria-label={`${label} block: ${block.title ?? label}`}
@@ -109,9 +143,33 @@ export function CardShell({
             <span className="text-muted-foreground shrink-0 text-[11px] font-medium">
               {label}
             </span>
-            <h2 className="text-card-foreground truncate text-[13px] font-semibold tracking-[-0.01em]">
-              {block.title ?? label}
-            </h2>
+            {titleEditing ? (
+              <input
+                autoFocus
+                aria-label="Block title"
+                className="text-card-foreground min-w-0 flex-1 bg-transparent text-[13px] font-semibold tracking-[-0.01em] outline-none"
+                onBlur={commitTitle}
+                onChange={(event) => setTitleDraft(event.target.value)}
+                onKeyDown={handleTitleKeyDown}
+                onPointerDown={(event) => event.stopPropagation()}
+                placeholder={`Untitled ${label.toLowerCase()}`}
+                value={titleDraft}
+              />
+            ) : (
+              <button
+                className="text-card-foreground min-w-0 flex-1 truncate text-left text-[13px] font-semibold tracking-[-0.01em] outline-none hover:underline hover:underline-offset-2 focus-visible:underline focus-visible:underline-offset-2"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  cancelTitleRef.current = false;
+                  setTitleDraft(block.title ?? '');
+                  onTitleEdit();
+                }}
+                onPointerDown={(event) => event.stopPropagation()}
+                type="button"
+              >
+                {block.title ?? label}
+              </button>
+            )}
           </div>
           <span data-card-menu className="flex shrink-0 items-center">
             <DropdownMenu>
@@ -147,6 +205,7 @@ export function CardShell({
             'min-h-0 flex-1 overflow-y-auto',
             dragging && 'select-none',
           )}
+          data-card-scroll
         >
           {children}
         </div>
@@ -165,14 +224,14 @@ export function CardShell({
                     handle.className,
                     'absolute z-10 block border-0 bg-transparent p-0 opacity-0 transition-opacity focus-visible:opacity-100',
                     'hover:opacity-100',
-                    direction === 'n' && 'inset-x-3 -top-1.5 h-3',
-                    direction === 'e' && 'inset-y-3 -right-1.5 w-3',
-                    direction === 's' && 'inset-x-3 -bottom-1.5 h-3',
-                    direction === 'w' && 'inset-y-3 -left-1.5 w-3',
-                    direction === 'ne' && '-top-2 -right-2 size-4',
-                    direction === 'nw' && '-top-2 -left-2 size-4',
-                    direction === 'se' && '-right-2 -bottom-2 size-4',
-                    direction === 'sw' && '-bottom-2 -left-2 size-4',
+                    direction === 'n' && 'inset-x-4 -top-2 h-4',
+                    direction === 'e' && 'inset-y-4 -right-2 w-4',
+                    direction === 's' && 'inset-x-4 -bottom-2 h-4',
+                    direction === 'w' && 'inset-y-4 -left-2 w-4',
+                    direction === 'ne' && '-top-3 -right-3 size-6',
+                    direction === 'nw' && '-top-3 -left-3 size-6',
+                    direction === 'se' && '-right-3 -bottom-3 size-6',
+                    direction === 'sw' && '-bottom-3 -left-3 size-6',
                   )}
                 />
               );

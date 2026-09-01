@@ -1,0 +1,51 @@
+import type { Block } from '@/blocks/types';
+import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
+import type { Viewport } from '@/canvas/viewport-types';
+import { db, type NookDatabase } from './database';
+import { BACKUP_VERSION, isViewport } from './schema';
+
+export type StoredWorkspace = {
+  initialized: boolean;
+  blocks: Block[];
+  viewport: Viewport;
+};
+
+export async function loadWorkspace(
+  database: NookDatabase = db,
+): Promise<StoredWorkspace> {
+  const [initialized, blocks, viewport] = await Promise.all([
+    database.settings.get('initialized'),
+    database.blocks.toArray(),
+    database.settings.get('viewport'),
+  ]);
+
+  return {
+    initialized: initialized?.value === true,
+    blocks,
+    viewport: isViewport(viewport?.value) ? viewport.value : INITIAL_VIEWPORT,
+  };
+}
+
+export async function replaceWorkspace(
+  blocks: Block[],
+  viewport: Viewport,
+  database: NookDatabase = db,
+): Promise<void> {
+  const safeBlocks = structuredClone(blocks);
+  const safeViewport = structuredClone(viewport);
+
+  await database.transaction(
+    'rw',
+    database.blocks,
+    database.settings,
+    async () => {
+      await database.blocks.clear();
+      if (safeBlocks.length > 0) await database.blocks.bulkAdd(safeBlocks);
+      await database.settings.bulkPut([
+        { key: 'initialized', value: true },
+        { key: 'backupVersion', value: BACKUP_VERSION },
+        { key: 'viewport', value: safeViewport },
+      ]);
+    },
+  );
+}

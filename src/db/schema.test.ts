@@ -1,0 +1,42 @@
+import { demoBlocks } from '@/blocks/seed';
+import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
+import {
+  BACKUP_FORMAT,
+  BACKUP_VERSION,
+  createBackup,
+  parseBackup,
+} from './schema';
+
+describe('workspace backups', () => {
+  it('exports and parses the current version', () => {
+    const blocks = Object.fromEntries(
+      demoBlocks.map((block) => [block.id, block]),
+    );
+    const backup = createBackup(blocks, INITIAL_VIEWPORT);
+
+    expect(backup).toMatchObject({
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      viewport: INITIAL_VIEWPORT,
+      blocks: demoBlocks,
+    });
+    expect(parseBackup(JSON.parse(JSON.stringify(backup)))).toEqual(backup);
+  });
+
+  it('rejects unsupported, malformed, and duplicate data', () => {
+    expect(() => parseBackup({ format: BACKUP_FORMAT, version: 99 })).toThrow(
+      'valid Nook backup',
+    );
+
+    const backup = createBackup(
+      { [demoBlocks[0].id]: demoBlocks[0] },
+      INITIAL_VIEWPORT,
+    );
+    expect(() =>
+      parseBackup({ ...backup, blocks: [{ ...demoBlocks[0], width: -1 }] }),
+    ).toThrow('valid Nook backup');
+    expect(() =>
+      parseBackup({ ...backup, blocks: [demoBlocks[0], demoBlocks[0]] }),
+    ).toThrow('duplicate block IDs');
+  });
+});

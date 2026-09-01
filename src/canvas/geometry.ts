@@ -1,5 +1,9 @@
 import { MAX_ZOOM, MIN_ZOOM } from './viewport-constants';
 import type { Point, Viewport } from './viewport-types';
+import type { ResizeDirection } from './hooks/use-block-resize';
+
+type Rect = { x: number; y: number; width: number; height: number };
+type Size = Pick<Rect, 'width' | 'height'>;
 
 const LINE_HEIGHT = 16;
 const DELTA_LINE = 1;
@@ -35,6 +39,31 @@ export function screenDeltaToWorld(delta: Point, zoom: number): Point {
   return {
     x: delta.x / zoom,
     y: delta.y / zoom,
+  };
+}
+
+export function resizeRect(
+  rect: Rect,
+  direction: ResizeDirection,
+  delta: Point,
+  minSize: Size,
+): Rect {
+  const fromLeft = direction.includes('w');
+  const fromTop = direction.includes('n');
+  const horizontal = direction.includes('e') || fromLeft;
+  const vertical = direction.includes('s') || fromTop;
+  const width = horizontal
+    ? Math.max(minSize.width, rect.width + (fromLeft ? -delta.x : delta.x))
+    : rect.width;
+  const height = vertical
+    ? Math.max(minSize.height, rect.height + (fromTop ? -delta.y : delta.y))
+    : rect.height;
+
+  return {
+    x: horizontal && fromLeft ? rect.x + rect.width - width : rect.x,
+    y: vertical && fromTop ? rect.y + rect.height - height : rect.y,
+    width,
+    height,
   };
 }
 

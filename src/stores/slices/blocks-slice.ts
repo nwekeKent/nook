@@ -9,6 +9,7 @@ export type BlocksSlice = {
   selectedIds: Set<string>;
   draggingBlockId: string | null;
   editingBlockId: string | null;
+  titleEditingBlockId: string | null;
   addBlock: (block: Block) => void;
   moveBlock: (id: string, x: number, y: number) => void;
   resizeBlock: (
@@ -16,12 +17,14 @@ export type BlocksSlice = {
     size: Partial<Pick<Block, 'x' | 'y' | 'width' | 'height'>>,
   ) => void;
   updateBlockContent: (id: string, content: BlockContent) => void;
+  updateBlockTitle: (id: string, title?: string) => void;
   deleteBlock: (id: string) => void;
   bringToFront: (id: string) => void;
   selectBlock: (id: string) => void;
   clearSelection: () => void;
   setDraggingBlockId: (id: string | null) => void;
   setEditingBlockId: (id: string | null) => void;
+  setTitleEditingBlockId: (id: string | null) => void;
 };
 
 export const createBlocksSlice: StateCreator<
@@ -34,43 +37,70 @@ export const createBlocksSlice: StateCreator<
   selectedIds: new Set<string>(),
   draggingBlockId: null,
   editingBlockId: null,
+  titleEditingBlockId: null,
 
-  addBlock: (block) =>
-    set((state) => ({ blocks: { ...state.blocks, [block.id]: block } })),
+  addBlock: (block) => {
+    get().recordHistory(`add:${block.id}`);
+    set((state) => ({ blocks: { ...state.blocks, [block.id]: block } }));
+    get().schedulePersist(true);
+  },
 
   moveBlock: (id, x, y) => {
     const state = get();
     const block = state.blocks[id];
     if (!block) return;
+    state.recordHistory(`move:${id}`);
     set({
       blocks: { ...state.blocks, [id]: { ...block, x, y } },
     });
+    get().schedulePersist();
   },
 
   resizeBlock: (id, size) => {
     const state = get();
     const block = state.blocks[id];
     if (!block) return;
+    state.recordHistory(`resize:${id}`);
     set({
       blocks: { ...state.blocks, [id]: { ...block, ...size } },
     });
+    get().schedulePersist();
   },
 
   updateBlockContent: (id, content) => {
     const state = get();
     const block = state.blocks[id];
     if (!block) return;
+    state.recordHistory(`content:${id}`);
     set({
       blocks: {
         ...state.blocks,
         [id]: { ...block, content } as Block,
       },
     });
+    get().schedulePersist();
+  },
+
+  updateBlockTitle: (id, title) => {
+    const state = get();
+    const block = state.blocks[id];
+    if (!block) return;
+    const normalizedTitle = title?.trim() || undefined;
+    if (block.title === normalizedTitle) return;
+    state.recordHistory(`title:${id}`);
+    set({
+      blocks: {
+        ...state.blocks,
+        [id]: { ...block, title: normalizedTitle },
+      },
+    });
+    get().schedulePersist();
   },
 
   deleteBlock: (id) => {
     const state = get();
     if (!state.blocks[id]) return;
+    state.recordHistory(`delete:${id}`);
     const blocks = { ...state.blocks };
     delete blocks[id];
     const selectedIds = new Set(state.selectedIds);
@@ -81,7 +111,10 @@ export const createBlocksSlice: StateCreator<
       draggingBlockId:
         state.draggingBlockId === id ? null : state.draggingBlockId,
       editingBlockId: state.editingBlockId === id ? null : state.editingBlockId,
+      titleEditingBlockId:
+        state.titleEditingBlockId === id ? null : state.titleEditingBlockId,
     });
+    get().schedulePersist(true);
   },
 
   bringToFront: (id) => {
@@ -92,12 +125,15 @@ export const createBlocksSlice: StateCreator<
       (max, candidate) => Math.max(max, candidate.zIndex),
       0,
     );
+    if (block.zIndex === maxZIndex) return;
+    state.recordHistory(`front:${id}`);
     set({
       blocks: {
         ...state.blocks,
         [id]: { ...block, zIndex: maxZIndex + 1 },
       },
     });
+    get().schedulePersist();
   },
 
   selectBlock: (id) => set({ selectedIds: new Set([id]) }),
@@ -106,5 +142,15 @@ export const createBlocksSlice: StateCreator<
 
   setDraggingBlockId: (id) => set({ draggingBlockId: id }),
 
-  setEditingBlockId: (id) => set({ editingBlockId: id }),
+  setEditingBlockId: (id) =>
+    set({
+      editingBlockId: id,
+      ...(id ? { titleEditingBlockId: null } : {}),
+    }),
+
+  setTitleEditingBlockId: (id) =>
+    set({
+      titleEditingBlockId: id,
+      ...(id ? { editingBlockId: null } : {}),
+    }),
 });

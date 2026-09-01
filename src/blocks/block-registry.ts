@@ -31,6 +31,7 @@ export type BlockDefinition<TType extends BlockType, TContent> = {
   icon: Icon;
   body: ComponentType<BlockBodyProps>;
   defaultSize: { width: number; height: number };
+  minSize: { width: number; height: number };
   createBlock: (args: BlockFactoryArgs) => {
     id: string;
     type: TType;
@@ -55,6 +56,7 @@ export const blockRegistry: {
     icon: NotePencilIcon,
     body: NoteBlockBody,
     defaultSize: { width: 320, height: 190 },
+    minSize: { width: 220, height: 120 },
     createBlock: ({ id, x, y, zIndex }) => ({
       id,
       type: 'note',
@@ -72,6 +74,7 @@ export const blockRegistry: {
     icon: CodeIcon,
     body: CodeBlockBody,
     defaultSize: { width: 410, height: 230 },
+    minSize: { width: 280, height: 160 },
     createBlock: ({ id, x, y, zIndex }) => ({
       id,
       type: 'code',
@@ -89,6 +92,7 @@ export const blockRegistry: {
     icon: LinkSimpleIcon,
     body: LinkBlockBody,
     defaultSize: { width: 300, height: 130 },
+    minSize: { width: 240, height: 120 },
     createBlock: ({ id, x, y, zIndex }) => ({
       id,
       type: 'link',
@@ -106,6 +110,7 @@ export const blockRegistry: {
     icon: CheckSquareIcon,
     body: TaskBlockBody,
     defaultSize: { width: 290, height: 200 },
+    minSize: { width: 220, height: 140 },
     createBlock: ({ id, x, y, zIndex }) => ({
       id,
       type: 'task',
