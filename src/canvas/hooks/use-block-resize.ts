@@ -90,7 +90,6 @@ function restoreResizeStyle(
 export function useBlockResize(beginCanvasInteraction: () => Viewport) {
   const resizeRef = useRef<ResizeGesture | null>(null);
   const [resizingBlockId, setResizingBlockId] = useState<string | null>(null);
-  const blocks = useWorkspaceStore((state) => state.blocks);
 
   useEffect(
     () => () => {
@@ -237,7 +236,6 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
   }
 
   return {
-    blocks,
     getBlockResizeProps,
     resizingBlockId,
   };

@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { blockRegistry } from '@/blocks/block-registry';
 import type { Block } from '@/blocks/types';
 import { CardShell } from '@/canvas/card-shell';
@@ -14,10 +16,12 @@ type BlockRendererProps = {
   onTitleCommit?: (title: string) => void;
   onTitleSubmit?: (title: string) => void;
   onTitleCancel?: () => void;
+  selected?: boolean;
+  dragging?: boolean;
 } & BlockDragProps &
   Partial<BlockResizeProps>;
 
-export function BlockRenderer({
+export const BlockRenderer = memo(function BlockRenderer({
   block,
   autoFocus = false,
   onEdit,
@@ -63,4 +67,4 @@ export function BlockRenderer({
       <Body autoFocus={autoFocus} block={block} />
     </CardShell>
   );
-}
+});

@@ -4,11 +4,10 @@ import { BlockRenderer } from '@/canvas/block-renderer';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import { demoBlocks } from '@/blocks/seed';
 
-const noopDragProps: Omit<BlockDragProps, 'selected'> & {
+const noopDragProps: BlockDragProps & {
   onEdit: () => void;
   onDelete: () => void;
 } = {
-  dragging: false,
   onDelete: () => {},
   onEdit: () => {},
   onHeaderPointerCancel: () => {},

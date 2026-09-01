@@ -14,6 +14,52 @@ const dirname =
   typeof __dirname !== 'undefined'
     ? __dirname
     : path.dirname(fileURLToPath(import.meta.url));
+const isStorybook = process.argv.some((argument) =>
+  argument.includes('storybook'),
+);
+
+const pwaPlugins = isStorybook
+  ? []
+  : [
+      VitePWA({
+        registerType: 'prompt',
+        injectRegister: null,
+        includeAssets: [
+          'favicon.svg',
+          'pwa-icon.svg',
+          'pwa-192.png',
+          'pwa-512.png',
+        ],
+        manifest: {
+          name: 'Nook Personal Workspace',
+          short_name: 'Nook',
+          description:
+            'A local-first infinite workspace for notes, code, links, and tasks.',
+          theme_color: '#f3f3f3',
+          background_color: '#f3f3f3',
+          display: 'standalone',
+          start_url: '/',
+          icons: [
+            {
+              src: '/pwa-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/pwa-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+          ],
+        },
+        workbox: {
+          navigateFallback: '/index.html',
+          cleanupOutdatedCaches: true,
+        },
+      }),
+    ];
 
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
@@ -30,44 +76,7 @@ export default defineConfig({
     TanStackRouterVite({ autoCodeSplitting: true }),
     react(),
     tailwindcss(),
-    VitePWA({
-      registerType: 'prompt',
-      injectRegister: null,
-      includeAssets: [
-        'favicon.svg',
-        'pwa-icon.svg',
-        'pwa-192.png',
-        'pwa-512.png',
-      ],
-      manifest: {
-        name: 'Nook Personal Workspace',
-        short_name: 'Nook',
-        description:
-          'A local-first infinite workspace for notes, code, links, and tasks.',
-        theme_color: '#f3f3f3',
-        background_color: '#f3f3f3',
-        display: 'standalone',
-        start_url: '/',
-        icons: [
-          {
-            src: '/pwa-192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: '/pwa-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable',
-          },
-        ],
-      },
-      workbox: {
-        navigateFallback: '/index.html',
-        cleanupOutdatedCaches: true,
-      },
-    }),
+    ...pwaPlugins,
   ],
   test: {
     projects: [

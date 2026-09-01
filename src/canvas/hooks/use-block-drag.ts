@@ -5,7 +5,6 @@ import {
 } from 'react';
 
 import { screenDeltaToWorld } from '@/canvas/geometry';
-import type { Block } from '@/blocks/types';
 import type { Point } from '@/canvas/viewport-types';
 import type { Viewport } from '@/canvas/viewport-types';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -27,8 +26,6 @@ const INTERACTIVE_SELECTOR =
   'button,input,textarea,select,a,[contenteditable="true"],[role="button"],[data-card-menu]';
 
 export type BlockDragProps = {
-  selected: boolean;
-  dragging: boolean;
   onHeaderPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
   onHeaderPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
   onHeaderPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
@@ -37,9 +34,6 @@ export type BlockDragProps = {
 
 export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
   const dragRef = useRef<DragGesture | null>(null);
-  const blocks = useWorkspaceStore((state) => state.blocks);
-  const selectedIds = useWorkspaceStore((state) => state.selectedIds);
-  const draggingBlockId = useWorkspaceStore((state) => state.draggingBlockId);
 
   useEffect(
     () => () => {
@@ -134,8 +128,6 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
 
   function getBlockDragProps(blockId: string): BlockDragProps {
     return {
-      selected: selectedIds.has(blockId),
-      dragging: draggingBlockId === blockId,
       onHeaderPointerDown: (event) => startDrag(event, blockId),
       onHeaderPointerMove: moveDrag,
       onHeaderPointerUp: endDrag,
@@ -144,9 +136,6 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
   }
 
   return {
-    blocks,
-    blocksList: Object.values(blocks) as Block[],
-    draggingBlockId,
     getBlockDragProps,
   };
 }

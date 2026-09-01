@@ -3,12 +3,14 @@ import type {
   PointerEventHandler,
   RefObject,
 } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import { BlockRenderer } from '@/canvas/block-renderer';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import type { useBlockResize } from '@/canvas/hooks/use-block-resize';
 import { cn } from '@/lib/utils';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export type CanvasViewProps = {
   canvasRef: RefObject<HTMLElement | null>;
@@ -37,9 +39,13 @@ export function CanvasView({
   blockResize,
   blockActions,
 }: CanvasViewProps) {
+  const blockIds = useWorkspaceStore(
+    useShallow((state) => Object.keys(state.blocks)),
+  );
+  const draggingBlockId = useWorkspaceStore((state) => state.draggingBlockId);
   const suppressSelection =
     isPanning ||
-    blockDrag.draggingBlockId !== null ||
+    draggingBlockId !== null ||
     blockResize.resizingBlockId !== null;
 
   return (
@@ -70,20 +76,13 @@ export function CanvasView({
         data-canvas-world
         ref={worldRef}
       >
-        {blockDrag.blocksList.map((block) => (
-          <BlockRenderer
-            key={block.id}
-            autoFocus={blockActions.editingBlockId === block.id}
-            block={block}
-            onDelete={() => blockActions.deleteBlock(block.id)}
-            onEdit={() => blockActions.editBlock(block.id)}
-            onTitleCancel={() => blockActions.cancelTitleEdit()}
-            onTitleCommit={(title) => blockActions.commitTitle(block.id, title)}
-            onTitleEdit={() => blockActions.editTitle(block.id)}
-            onTitleSubmit={(title) => blockActions.submitTitle(block.id, title)}
-            {...blockDrag.getBlockDragProps(block.id)}
-            {...blockResize.getBlockResizeProps(block.id)}
-            titleEditing={blockActions.titleEditingBlockId === block.id}
+        {blockIds.map((blockId) => (
+          <CanvasBlock
+            key={blockId}
+            blockActions={blockActions}
+            blockDrag={blockDrag}
+            blockId={blockId}
+            blockResize={blockResize}
           />
         ))}
       </div>
@@ -93,5 +92,51 @@ export function CanvasView({
         zoom
       </div>
     </section>
+  );
+}
+
+type CanvasBlockProps = Pick<
+  CanvasViewProps,
+  'blockActions' | 'blockDrag' | 'blockResize'
+> & {
+  blockId: string;
+};
+
+function CanvasBlock({
+  blockActions,
+  blockDrag,
+  blockId,
+  blockResize,
+}: CanvasBlockProps) {
+  const block = useWorkspaceStore((state) => state.blocks[blockId]);
+  const selected = useWorkspaceStore((state) => state.selectedIds.has(blockId));
+  const dragging = useWorkspaceStore(
+    (state) => state.draggingBlockId === blockId,
+  );
+  const editing = useWorkspaceStore(
+    (state) => state.editingBlockId === blockId,
+  );
+  const titleEditing = useWorkspaceStore(
+    (state) => state.titleEditingBlockId === blockId,
+  );
+
+  if (!block) return null;
+
+  return (
+    <BlockRenderer
+      autoFocus={editing}
+      block={block}
+      dragging={dragging}
+      onDelete={() => blockActions.deleteBlock(block.id)}
+      onEdit={() => blockActions.editBlock(block.id)}
+      onTitleCancel={() => blockActions.cancelTitleEdit()}
+      onTitleCommit={(title) => blockActions.commitTitle(block.id, title)}
+      onTitleEdit={() => blockActions.editTitle(block.id)}
+      onTitleSubmit={(title) => blockActions.submitTitle(block.id, title)}
+      selected={selected}
+      {...blockDrag.getBlockDragProps(block.id)}
+      {...blockResize.getBlockResizeProps(block.id)}
+      titleEditing={titleEditing}
+    />
   );
 }

@@ -14,11 +14,6 @@ function isEditableTarget(target: EventTarget | null) {
 }
 
 export function useBlockActions(createBlock?: CreateBlock) {
-  const editingBlockId = useWorkspaceStore((state) => state.editingBlockId);
-  const titleEditingBlockId = useWorkspaceStore(
-    (state) => state.titleEditingBlockId,
-  );
-
   const editBlock = useCallback((id: string) => {
     const store = useWorkspaceStore.getState();
     store.selectBlock(id);
@@ -113,8 +108,6 @@ export function useBlockActions(createBlock?: CreateBlock) {
   }, [createBlock, deleteBlock]);
 
   return {
-    editingBlockId,
-    titleEditingBlockId,
     editBlock,
     editTitle,
     commitTitle,
