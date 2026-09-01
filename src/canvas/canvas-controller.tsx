@@ -3,14 +3,36 @@ import { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import { useBlockResize } from '@/canvas/hooks/use-block-resize';
 import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
+import { classifyPastedText } from '@/canvas/smart-paste';
 import { ZoomControls } from '@/canvas/zoom-controls';
 
-export function CanvasController() {
+type CanvasControllerProps = {
+  createBlock: (
+    type: BlockType,
+    options?: { content?: BlockContent; edit?: 'title' | 'body' | 'none' },
+  ) => string;
+};
+
+export function CanvasController({ createBlock }: CanvasControllerProps) {
   const { beginCanvasInteraction, canvasViewProps, zoomControlsProps } =
     useCanvasViewport();
   const blockDrag = useBlockDrag(beginCanvasInteraction);
   const blockResize = useBlockResize(beginCanvasInteraction);
-  const blockActions = useBlockActions();
+  const blockActions = useBlockActions(createBlock);
+
+  function handlePaste(event: ClipboardEvent<HTMLElement>) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('input,textarea,select,[contenteditable="true"]')
+    )
+      return;
+    const result = classifyPastedText(
+      event.clipboardData.getData('text/plain'),
+    );
+    if (!result) return;
+    event.preventDefault();
+    createBlock(result.type, { content: result.content, edit: 'body' });
+  }
 
   return (
     <>
@@ -19,8 +41,12 @@ export function CanvasController() {
         blockActions={blockActions}
         blockDrag={blockDrag}
         blockResize={blockResize}
+        onPaste={handlePaste}
       />
       <ZoomControls {...zoomControlsProps} />
     </>
   );
 }
+import type { ClipboardEvent } from 'react';
+
+import type { BlockContent, BlockType } from '@/blocks/types';

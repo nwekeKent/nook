@@ -1,4 +1,5 @@
 import { Outlet } from '@tanstack/react-router';
+import { Toaster } from 'sonner';
 
 import { useWorkspaceHydration } from '@/db/use-workspace-hydration';
 import { UpdatePrompt } from '@/pwa/update-prompt';
@@ -20,6 +21,7 @@ export default function RootLayout() {
         <Outlet />
       </main>
       <UpdatePrompt />
+      <Toaster position="bottom-center" />
     </div>
   );
 }

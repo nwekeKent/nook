@@ -431,6 +431,47 @@ describe('Workspace', () => {
     expect(state.selectedIds.has(newBlocks[0].id)).toBe(true);
   });
 
+  it('creates a link from a URL pasted on the canvas', () => {
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const canvas = screen.getByRole('region', {
+      name: 'Infinite canvas preview',
+    });
+    fireEvent.paste(canvas, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain' ? 'https://example.com/reference' : '',
+      },
+    });
+
+    const links = Object.values(useWorkspaceStore.getState().blocks).filter(
+      (block) =>
+        block.type === 'link' && block.content.url.includes('example.com'),
+    );
+    expect(links).toHaveLength(1);
+    expect(useWorkspaceStore.getState().editingBlockId).toBe(links[0].id);
+  });
+
+  it('deletes and restores a selected block from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    useWorkspaceStore.getState().selectBlock('demo-code');
+    await user.keyboard('{Delete}');
+    expect(useWorkspaceStore.getState().blocks['demo-code']).toBeUndefined();
+
+    await user.keyboard('{Control>}z{/Control}');
+    expect(useWorkspaceStore.getState().blocks['demo-code']).toBeDefined();
+  });
+
   it('types into a note and commits the text on blur', async () => {
     const user = userEvent.setup();
 

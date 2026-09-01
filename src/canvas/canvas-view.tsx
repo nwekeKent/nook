@@ -1,4 +1,8 @@
-import type { PointerEventHandler, RefObject } from 'react';
+import type {
+  ClipboardEventHandler,
+  PointerEventHandler,
+  RefObject,
+} from 'react';
 
 import { BlockRenderer } from '@/canvas/block-renderer';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
@@ -14,6 +18,7 @@ export type CanvasViewProps = {
   onPointerDown: PointerEventHandler<HTMLElement>;
   onPointerMove: PointerEventHandler<HTMLElement>;
   onPointerUp: PointerEventHandler<HTMLElement>;
+  onPaste: ClipboardEventHandler<HTMLElement>;
   blockDrag: ReturnType<typeof useBlockDrag>;
   blockResize: ReturnType<typeof useBlockResize>;
   blockActions: ReturnType<typeof useBlockActions>;
@@ -27,6 +32,7 @@ export function CanvasView({
   onPointerDown,
   onPointerMove,
   onPointerUp,
+  onPaste,
   blockDrag,
   blockResize,
   blockActions,
@@ -46,10 +52,12 @@ export function CanvasView({
       )}
       data-panning={isPanning}
       onPointerCancel={onPointerCancel}
+      onPaste={onPaste}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       ref={canvasRef}
+      tabIndex={0}
     >
       <div
         aria-hidden="true"

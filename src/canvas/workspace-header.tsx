@@ -22,6 +22,7 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 export function WorkspaceHeader() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const saveStatus = useWorkspaceStore((state) => state.saveStatus);
   const persistenceError = useWorkspaceStore((state) => state.persistenceError);
   const canUndo = useWorkspaceStore((state) => state.past.length > 0);
@@ -124,7 +125,7 @@ export function WorkspaceHeader() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem disabled>
+              <DropdownMenuItem onClick={() => setShowShortcuts(true)}>
                 <KeyboardIcon />
                 Keyboard shortcuts
               </DropdownMenuItem>
@@ -150,6 +151,31 @@ export function WorkspaceHeader() {
         >
           {restoreError}
         </p>
+      ) : null}
+      {showShortcuts ? (
+        <aside className="bg-popover ring-foreground/10 pointer-events-auto absolute top-14 right-0 w-72 rounded-xl p-4 shadow-lg ring-1">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold">Keyboard shortcuts</h2>
+            <Button
+              aria-label="Close keyboard shortcuts"
+              onClick={() => setShowShortcuts(false)}
+              size="sm"
+              variant="ghost"
+            >
+              Close
+            </Button>
+          </div>
+          <dl className="text-muted-foreground mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[13px]">
+            <dt>Undo / redo</dt>
+            <dd className="text-foreground">Mod Z / Mod Shift Z</dd>
+            <dt>Create note, code, link, task</dt>
+            <dd className="text-foreground">Mod Shift N/C/L/T</dd>
+            <dt>Delete selected card</dt>
+            <dd className="text-foreground">Delete</dd>
+            <dt>Clear editing and selection</dt>
+            <dd className="text-foreground">Escape</dd>
+          </dl>
+        </aside>
       ) : null}
     </header>
   );

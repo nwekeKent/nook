@@ -9,7 +9,7 @@ export default function Workspace() {
   return (
     <div className="bg-canvas relative h-full min-h-0 overflow-hidden">
       <h1 className="sr-only">Nook personal workspace</h1>
-      <CanvasController />
+      <CanvasController createBlock={createBlock} />
       <WorkspaceHeader />
       <CanvasToolbar onCreateBlock={createBlock} />
     </div>
