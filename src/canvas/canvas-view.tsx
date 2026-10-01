@@ -54,6 +54,7 @@ export function CanvasView({
         suppressSelection && 'select-none',
       )}
       data-panning={isPanning}
+      data-canvas
       onPointerCancel={onPointerCancel}
       onPaste={onPaste}
       onPointerDown={onPointerDown}
@@ -88,6 +89,9 @@ export function CanvasView({
         Scroll to pan <span aria-hidden="true">·</span> Ctrl/Cmd + scroll to
         zoom
       </div>
+      <span aria-atomic="true" aria-live="polite" className="sr-only">
+        {blockActions.announcement}
+      </span>
     </section>
   );
 }

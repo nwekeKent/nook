@@ -498,9 +498,59 @@ describe('Workspace', () => {
     act(() => useWorkspaceStore.getState().selectBlock('demo-code'));
     await user.keyboard('{Delete}');
     expect(useWorkspaceStore.getState().blocks['demo-code']).toBeUndefined();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('article', { name: 'Task block: Canvas prototype' }),
+      ).toHaveFocus();
+    });
 
     await user.keyboard('{Control>}z{/Control}');
     expect(useWorkspaceStore.getState().blocks['demo-code']).toBeDefined();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('article', { name: 'Code block: createBlock.ts' }),
+      ).toHaveFocus();
+    });
+  });
+
+  it('moves the selected block with Alt and arrow keys', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const before = useWorkspaceStore.getState().blocks['demo-note'];
+    act(() => useWorkspaceStore.getState().selectBlock('demo-note'));
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+
+    const moved = useWorkspaceStore.getState().blocks['demo-note'];
+    expect(moved.x).toBe(before.x + 1);
+    expect(moved.y).toBe(before.y);
+    expect(
+      await screen.findByText(/Launch notes moved to/),
+    ).toBeInTheDocument();
+  });
+
+  it('pans the focused canvas with arrow keys', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const canvas = screen.getByRole('region', {
+      name: 'Infinite canvas preview',
+    });
+    canvas.focus();
+    await user.keyboard('{ArrowRight}');
+
+    expect(useWorkspaceStore.getState().viewport.x).toBe(
+      INITIAL_VIEWPORT.x - 40,
+    );
+    expect(await screen.findByText('Canvas panned')).toBeInTheDocument();
   });
 
   it('types into a note and commits the text on blur', async () => {

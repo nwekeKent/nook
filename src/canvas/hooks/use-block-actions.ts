@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { BlockType } from '@/blocks/types';
@@ -13,7 +13,48 @@ function isEditableTarget(target: EventTarget | null) {
   );
 }
 
+function focusWorkspaceTarget(blockId?: string) {
+  requestAnimationFrame(() => {
+    const target = blockId
+      ? Array.from(
+          document.querySelectorAll<HTMLElement>('[data-block-id]'),
+        ).find((element) => element.dataset.blockId === blockId)
+      : document.querySelector<HTMLElement>('[data-canvas]');
+    target?.focus();
+  });
+}
+
 export function useBlockActions(createBlock?: CreateBlock) {
+  const [announcement, setAnnouncement] = useState('');
+
+  const announce = useCallback((message: string) => {
+    setAnnouncement('');
+    requestAnimationFrame(() => setAnnouncement(message));
+  }, []);
+
+  const runHistory = useCallback(
+    (direction: 'undo' | 'redo') => {
+      const store = useWorkspaceStore.getState();
+      const selectedId = store.selectedIds.values().next().value;
+      const beforeIds = new Set(Object.keys(store.blocks));
+      store[direction]();
+      const nextStore = useWorkspaceStore.getState();
+      const restoredId = Object.keys(nextStore.blocks).find(
+        (id) => !beforeIds.has(id),
+      );
+      const focusId = restoredId ?? selectedId;
+
+      if (focusId && nextStore.blocks[focusId]) {
+        nextStore.selectBlock(focusId);
+        focusWorkspaceTarget(focusId);
+      } else {
+        focusWorkspaceTarget();
+      }
+      announce(direction === 'undo' ? 'Undo complete' : 'Redo complete');
+    },
+    [announce],
+  );
+
   const editBlock = useCallback((id: string) => {
     const store = useWorkspaceStore.getState();
     store.selectBlock(id);
@@ -22,15 +63,31 @@ export function useBlockActions(createBlock?: CreateBlock) {
     store.setEditingBlockId(id);
   }, []);
 
-  const deleteBlock = useCallback((id: string) => {
-    const store = useWorkspaceStore.getState();
-    const block = store.blocks[id];
-    if (!block) return;
-    store.deleteBlock(id);
-    toast(`${block.title ?? block.type} deleted`, {
-      action: { label: 'Undo', onClick: () => store.undo() },
-    });
-  }, []);
+  const deleteBlock = useCallback(
+    (id: string) => {
+      const store = useWorkspaceStore.getState();
+      const block = store.blocks[id];
+      if (!block) return;
+      const ids = Object.keys(store.blocks);
+      const deletedIndex = ids.indexOf(id);
+      store.deleteBlock(id);
+      const remainingIds = Object.keys(useWorkspaceStore.getState().blocks);
+      const focusId =
+        remainingIds[Math.min(deletedIndex, remainingIds.length - 1)];
+
+      if (focusId) {
+        useWorkspaceStore.getState().selectBlock(focusId);
+        focusWorkspaceTarget(focusId);
+      } else {
+        focusWorkspaceTarget();
+      }
+      announce(`${block.title ?? block.type} deleted`);
+      toast(`${block.title ?? block.type} deleted`, {
+        action: { label: 'Undo', onClick: () => runHistory('undo') },
+      });
+    },
+    [announce, runHistory],
+  );
 
   const editTitle = useCallback((id: string) => {
     const store = useWorkspaceStore.getState();
@@ -65,8 +122,7 @@ export function useBlockActions(createBlock?: CreateBlock) {
       if (modifier && event.key.toLowerCase() === 'z') {
         if (isEditableTarget(event.target)) return;
         event.preventDefault();
-        if (event.shiftKey) store.redo();
-        else store.undo();
+        runHistory(event.shiftKey ? 'redo' : 'undo');
         return;
       }
 
@@ -89,6 +145,56 @@ export function useBlockActions(createBlock?: CreateBlock) {
         store.setEditingBlockId(null);
         store.setTitleEditingBlockId(null);
         store.clearSelection();
+        focusWorkspaceTarget();
+        return;
+      }
+
+      const arrowDelta =
+        event.key === 'ArrowLeft'
+          ? { x: -1, y: 0 }
+          : event.key === 'ArrowRight'
+            ? { x: 1, y: 0 }
+            : event.key === 'ArrowUp'
+              ? { x: 0, y: -1 }
+              : event.key === 'ArrowDown'
+                ? { x: 0, y: 1 }
+                : null;
+
+      if (
+        arrowDelta &&
+        event.altKey &&
+        !modifier &&
+        !isEditableTarget(event.target)
+      ) {
+        const selectedId = store.selectedIds.values().next().value;
+        const block = selectedId ? store.blocks[selectedId] : undefined;
+        if (!block) return;
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        const x = block.x + arrowDelta.x * step;
+        const y = block.y + arrowDelta.y * step;
+        store.moveBlock(block.id, x, y);
+        announce(
+          `${block.title ?? block.type} moved to ${Math.round(x)}, ${Math.round(y)}`,
+        );
+        return;
+      }
+
+      if (
+        arrowDelta &&
+        !event.altKey &&
+        !modifier &&
+        event.target instanceof HTMLElement &&
+        event.target.matches('[data-canvas]')
+      ) {
+        event.preventDefault();
+        const step = event.shiftKey ? 120 : 40;
+        store.setViewport({
+          ...store.viewport,
+          x: store.viewport.x - arrowDelta.x * step,
+          y: store.viewport.y - arrowDelta.y * step,
+        });
+        announce('Canvas panned');
         return;
       }
 
@@ -105,7 +211,7 @@ export function useBlockActions(createBlock?: CreateBlock) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [createBlock, deleteBlock]);
+  }, [announce, createBlock, deleteBlock, runHistory]);
 
   return {
     editBlock,
@@ -114,5 +220,6 @@ export function useBlockActions(createBlock?: CreateBlock) {
     submitTitle,
     cancelTitleEdit,
     deleteBlock,
+    announcement,
   };
 }

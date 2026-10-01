@@ -111,6 +111,7 @@ export function CardShell({
       className={cn('absolute', dragging && 'select-none')}
       data-block
       data-block-id={block.id}
+      tabIndex={-1}
       style={{
         left: block.x,
         top: block.y,
