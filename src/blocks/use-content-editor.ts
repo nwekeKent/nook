@@ -6,10 +6,19 @@ import {
   type SetStateAction,
 } from 'react';
 
-import type { BlockContent } from '@/blocks/types';
+import type {
+  BlockContent,
+  BlockContentByType,
+  BlockType,
+} from '@/blocks/types';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const COMMIT_DELAY = 400;
+const pendingEditors = new Map<string, () => void>();
+
+export function flushPendingEditors() {
+  for (const commit of Array.from(pendingEditors.values())) commit();
+}
 
 function contentEquals(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
@@ -43,10 +52,11 @@ function contentEquals(left: unknown, right: unknown): boolean {
   );
 }
 
-export function useContentEditor<T>(
+export function useContentEditor<T, TType extends BlockType>(
   blockId: string,
+  blockType: TType,
   initialDraft: T,
-  buildContent: (draft: T) => BlockContent,
+  buildContent: (draft: T) => BlockContentByType[TType],
 ) {
   const [draft, setDraft] = useState<T>(initialDraft);
   const draftRef = useRef<T>(initialDraft);
@@ -70,6 +80,7 @@ export function useContentEditor<T>(
 
   const commit = (value?: T) => {
     clearCommitTimer();
+    pendingEditors.delete(blockId);
     const next = value ?? draftRef.current;
     const nextContent = buildContentRef.current(next);
     const currentContent =
@@ -91,7 +102,9 @@ export function useContentEditor<T>(
 
     lastCommittedRef.current = next;
     storeContentRef.current = nextContent;
-    useWorkspaceStore.getState().updateBlockContent(blockId, nextContent);
+    useWorkspaceStore
+      .getState()
+      .updateBlockContent(blockId, blockType, nextContent);
   };
 
   const updateDraft: Dispatch<SetStateAction<T>> = (nextValue) => {
@@ -102,6 +115,7 @@ export function useContentEditor<T>(
     draftRef.current = next;
     setDraft(next);
     clearCommitTimer();
+    pendingEditors.set(blockId, () => commit(next));
     commitTimerRef.current = setTimeout(() => commit(next), COMMIT_DELAY);
   };
 
@@ -123,7 +137,14 @@ export function useContentEditor<T>(
     setDraft(initialDraft);
   }, [blockId, initialDraft]);
 
-  useEffect(() => () => clearCommitTimer(), []);
+  useEffect(
+    () => () => {
+      pendingEditors.get(blockId)?.();
+      pendingEditors.delete(blockId);
+      clearCommitTimer();
+    },
+    [blockId],
+  );
 
   return { draft, setDraft: updateDraft, commit, resetDraft };
 }

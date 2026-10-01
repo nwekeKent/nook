@@ -20,8 +20,9 @@ function TaskEditor({
   block: TaskBlockData;
   autoFocus?: boolean;
 }) {
-  const { draft, setDraft, commit } = useContentEditor<TaskItem[]>(
+  const { draft, setDraft, commit } = useContentEditor<TaskItem[], 'task'>(
     block.id,
+    'task',
     block.content.items,
     (items) => ({ items }),
   );

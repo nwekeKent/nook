@@ -24,6 +24,16 @@ describe('blocks slice', () => {
     });
   });
 
+  it('can resize internal layout without adding history', () => {
+    const before = useWorkspaceStore.getState().past.length;
+    useWorkspaceStore
+      .getState()
+      .resizeBlock(noteId, { height: 300 }, { history: false });
+
+    expect(useWorkspaceStore.getState().blocks[noteId].height).toBe(300);
+    expect(useWorkspaceStore.getState().past).toHaveLength(before);
+  });
+
   it('selects and clears selection', () => {
     useWorkspaceStore.getState().selectBlock(noteId);
     expect(useWorkspaceStore.getState().selectedIds.has(noteId)).toBe(true);
@@ -69,11 +79,25 @@ describe('blocks slice', () => {
   it('updates block content', () => {
     useWorkspaceStore
       .getState()
-      .updateBlockContent(noteId, { text: 'edited note' });
+      .updateBlockContent(noteId, 'note', { text: 'edited note' });
 
     expect(useWorkspaceStore.getState().blocks[noteId].content).toEqual({
       text: 'edited note',
     });
+  });
+
+  it('rejects content that does not match the block type at runtime', () => {
+    const update = useWorkspaceStore.getState()
+      .updateBlockContent as unknown as (
+      id: string,
+      type: string,
+      content: unknown,
+    ) => void;
+    const before = useWorkspaceStore.getState().blocks[noteId].content;
+
+    update(noteId, 'task', { items: [] });
+
+    expect(useWorkspaceStore.getState().blocks[noteId].content).toEqual(before);
   });
 
   it('deletes a block and clears related state', () => {

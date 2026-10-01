@@ -37,6 +37,7 @@ function CodeEditor({
   const isEditing = editingBlockId === block.id;
   const { draft, setDraft, commit } = useContentEditor(
     block.id,
+    'code',
     { language: block.content.language, code: block.content.code },
     (content) => content,
   );

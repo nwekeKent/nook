@@ -175,6 +175,7 @@ describe('Workspace', () => {
     expect(moved.y).toBeCloseTo(before.y + 40);
     expect(useWorkspaceStore.getState().draggingBlockId).toBeNull();
     expect(note.style.transform).toBe('');
+    expect(useWorkspaceStore.getState().past).toHaveLength(1);
   });
 
   it('resizes a selected block horizontally and vertically', () => {

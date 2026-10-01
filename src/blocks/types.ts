@@ -58,6 +58,13 @@ export type BlockContent =
   | LinkContent
   | TaskContent;
 
+export type BlockContentByType = {
+  note: NoteContent;
+  code: CodeContent;
+  link: LinkContent;
+  task: TaskContent;
+};
+
 export type BlockBodyProps = {
   block: Block;
   autoFocus?: boolean;

@@ -33,7 +33,7 @@ export function useAutoGrow(
       const desired = scrollHeight + (block.height - element.clientHeight);
       const target = Math.min(desired, AUTO_GROW_CAP);
       if (target > block.height + 1) {
-        store.resizeBlock(blockId, { height: target });
+        store.resizeBlock(blockId, { height: target }, { history: false });
       }
     };
 

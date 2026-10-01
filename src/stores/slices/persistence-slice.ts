@@ -15,6 +15,7 @@ export type PersistenceSlice = {
   persistenceError: string | null;
   hydrateWorkspace: () => Promise<void>;
   schedulePersist: (immediate?: boolean) => void;
+  flushPersistence: () => Promise<void>;
   exportBackup: () => WorkspaceBackup;
   restoreBackup: (value: unknown) => Promise<void>;
 };
@@ -118,6 +119,19 @@ export const createPersistenceSlice: StateCreator<
           persistSnapshot(get().blocks, get().viewport, currentRevision);
         }, 300);
       }
+    },
+
+    flushPersistence: async () => {
+      if (!persistenceEnabled) return;
+      revision += 1;
+      const currentRevision = revision;
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = undefined;
+      }
+      set({ saveStatus: 'saving', persistenceError: null });
+      persistSnapshot(get().blocks, get().viewport, currentRevision);
+      await saveQueue;
     },
 
     exportBackup: () => createBackup(get().blocks, get().viewport),

@@ -14,7 +14,7 @@ describe('workspace history', () => {
 
   it('undoes and redoes a content change', () => {
     const store = useWorkspaceStore.getState();
-    store.updateBlockContent('demo-note', { text: 'Changed' });
+    store.updateBlockContent('demo-note', 'note', { text: 'Changed' });
 
     expect(useWorkspaceStore.getState().past).toHaveLength(1);
     useWorkspaceStore.getState().undo();

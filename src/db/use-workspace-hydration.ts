@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import { flushPendingEditors } from '@/blocks/use-content-editor';
 
 export function useWorkspaceHydration() {
   const hydrationStatus = useWorkspaceStore((state) => state.hydrationStatus);
@@ -9,6 +10,23 @@ export function useWorkspaceHydration() {
   useEffect(() => {
     void hydrateWorkspace();
   }, [hydrateWorkspace]);
+
+  useEffect(() => {
+    const flushWorkspace = () => {
+      flushPendingEditors();
+      void useWorkspaceStore.getState().flushPersistence();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushWorkspace();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', flushWorkspace);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', flushWorkspace);
+    };
+  }, []);
 
   return hydrationStatus;
 }

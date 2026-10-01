@@ -20,6 +20,7 @@ type DragGesture = {
   nextX: number;
   nextY: number;
   previousUserSelect: string;
+  historyRecorded: boolean;
 };
 
 const INTERACTIVE_SELECTOR =
@@ -70,8 +71,14 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
 
+    const maxZIndex = Object.values(store.blocks).reduce(
+      (max, candidate) => Math.max(max, candidate.zIndex),
+      0,
+    );
+    const historyRecorded = block.zIndex !== maxZIndex;
+    if (historyRecorded) store.recordHistory(`drag:${blockId}`);
     store.selectBlock(blockId);
-    store.bringToFront(blockId);
+    store.bringToFront(blockId, { history: false, persist: false });
     store.setDraggingBlockId(blockId);
 
     dragRef.current = {
@@ -85,6 +92,7 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       nextX: block.x,
       nextY: block.y,
       previousUserSelect: document.body.style.userSelect,
+      historyRecorded,
     };
 
     document.body.style.userSelect = 'none';
@@ -120,7 +128,15 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
 
     dragRef.current = null;
     const store = useWorkspaceStore.getState();
-    store.moveBlock(drag.blockId, drag.nextX, drag.nextY);
+    const moved = drag.nextX !== drag.startX || drag.nextY !== drag.startY;
+    if (moved && !drag.historyRecorded) {
+      store.recordHistory(`drag:${drag.blockId}`);
+    }
+    store.moveBlock(drag.blockId, drag.nextX, drag.nextY, {
+      history: false,
+      persist: false,
+    });
+    if (moved || drag.historyRecorded) store.schedulePersist();
     drag.element.style.removeProperty('transform');
     store.setDraggingBlockId(null);
     document.body.style.userSelect = drag.previousUserSelect;

@@ -1,7 +1,12 @@
 import type { StateCreator } from 'zustand';
 
 import { demoBlocks } from '@/blocks/seed';
-import type { Block, BlockContent } from '@/blocks/types';
+import type {
+  Block,
+  BlockContent,
+  BlockContentByType,
+  BlockType,
+} from '@/blocks/types';
 import type { WorkspaceStore } from '../workspace-store';
 
 export type BlocksSlice = {
@@ -11,21 +16,53 @@ export type BlocksSlice = {
   editingBlockId: string | null;
   titleEditingBlockId: string | null;
   addBlock: (block: Block) => void;
-  moveBlock: (id: string, x: number, y: number) => void;
+  moveBlock: (
+    id: string,
+    x: number,
+    y: number,
+    options?: MutationOptions,
+  ) => void;
   resizeBlock: (
     id: string,
     size: Partial<Pick<Block, 'x' | 'y' | 'width' | 'height'>>,
+    options?: MutationOptions,
   ) => void;
-  updateBlockContent: (id: string, content: BlockContent) => void;
+  updateBlockContent: <TType extends BlockType>(
+    id: string,
+    type: TType,
+    content: BlockContentByType[TType],
+  ) => void;
   updateBlockTitle: (id: string, title?: string) => void;
   deleteBlock: (id: string) => void;
-  bringToFront: (id: string) => void;
+  bringToFront: (id: string, options?: MutationOptions) => void;
   selectBlock: (id: string) => void;
   clearSelection: () => void;
   setDraggingBlockId: (id: string | null) => void;
   setEditingBlockId: (id: string | null) => void;
   setTitleEditingBlockId: (id: string | null) => void;
 };
+
+type MutationOptions = {
+  history?: boolean;
+  persist?: boolean;
+};
+
+function contentForBlock(block: Block, content: BlockContent): Block | null {
+  const updatedAt = Date.now();
+  if (block.type === 'note' && 'text' in content) {
+    return { ...block, content, updatedAt };
+  }
+  if (block.type === 'code' && 'language' in content && 'code' in content) {
+    return { ...block, content, updatedAt };
+  }
+  if (block.type === 'link' && 'url' in content) {
+    return { ...block, content, updatedAt };
+  }
+  if (block.type === 'task' && 'items' in content) {
+    return { ...block, content, updatedAt };
+  }
+  return null;
+}
 
 export const createBlocksSlice: StateCreator<
   WorkspaceStore,
@@ -45,43 +82,46 @@ export const createBlocksSlice: StateCreator<
     get().schedulePersist(true);
   },
 
-  moveBlock: (id, x, y) => {
+  moveBlock: (id, x, y, options = {}) => {
     const state = get();
     const block = state.blocks[id];
     if (!block) return;
-    state.recordHistory(`move:${id}`);
+    if (block.x === x && block.y === y) return;
+    if (options.history !== false) state.recordHistory(`move:${id}`);
     set({
       blocks: {
         ...state.blocks,
         [id]: { ...block, x, y, updatedAt: Date.now() },
       },
     });
-    get().schedulePersist();
+    if (options.persist !== false) get().schedulePersist();
   },
 
-  resizeBlock: (id, size) => {
+  resizeBlock: (id, size, options = {}) => {
     const state = get();
     const block = state.blocks[id];
     if (!block) return;
-    state.recordHistory(`resize:${id}`);
+    if (options.history !== false) state.recordHistory(`resize:${id}`);
     set({
       blocks: {
         ...state.blocks,
         [id]: { ...block, ...size, updatedAt: Date.now() },
       },
     });
-    get().schedulePersist();
+    if (options.persist !== false) get().schedulePersist();
   },
 
-  updateBlockContent: (id, content) => {
+  updateBlockContent: (id, type, content) => {
     const state = get();
     const block = state.blocks[id];
-    if (!block) return;
+    if (!block || block.type !== type) return;
+    const nextBlock = contentForBlock(block, content);
+    if (!nextBlock) return;
     state.recordHistory(`content:${id}`);
     set({
       blocks: {
         ...state.blocks,
-        [id]: { ...block, content, updatedAt: Date.now() } as Block,
+        [id]: nextBlock,
       },
     });
     get().schedulePersist();
@@ -123,7 +163,7 @@ export const createBlocksSlice: StateCreator<
     get().schedulePersist(true);
   },
 
-  bringToFront: (id) => {
+  bringToFront: (id, options = {}) => {
     const state = get();
     const block = state.blocks[id];
     if (!block) return;
@@ -132,14 +172,14 @@ export const createBlocksSlice: StateCreator<
       0,
     );
     if (block.zIndex === maxZIndex) return;
-    state.recordHistory(`front:${id}`);
+    if (options.history !== false) state.recordHistory(`front:${id}`);
     set({
       blocks: {
         ...state.blocks,
         [id]: { ...block, zIndex: maxZIndex + 1, updatedAt: Date.now() },
       },
     });
-    get().schedulePersist();
+    if (options.persist !== false) get().schedulePersist();
   },
 
   selectBlock: (id) => set({ selectedIds: new Set([id]) }),

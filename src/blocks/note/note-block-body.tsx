@@ -69,6 +69,7 @@ function NoteEditor({
   const isEditing = editingBlockId === block.id;
   const { draft, setDraft, commit } = useContentEditor(
     block.id,
+    'note',
     block.content.text,
     (text) => ({ text }),
   );

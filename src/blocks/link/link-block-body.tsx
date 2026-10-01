@@ -25,6 +25,7 @@ function LinkEditor({
   const isEditing = editingBlockId === block.id;
   const { draft, setDraft, commit } = useContentEditor(
     block.id,
+    'link',
     { url: block.content.url, pageTitle: block.content.pageTitle ?? '' },
     ({ url, pageTitle }) => ({
       url,
