@@ -65,8 +65,21 @@ export type BlockContentByType = {
   task: TaskContent;
 };
 
+export type BlockBodyRuntime = {
+  editing: boolean;
+  startEditing: () => void;
+  stopEditing: () => void;
+  getBlock: () => Block | undefined;
+  commitContent: <TType extends BlockType>(
+    type: TType,
+    content: BlockContentByType[TType],
+  ) => void;
+  resizeHeight: (height: number) => void;
+};
+
 export type BlockBodyProps = {
   block: Block;
   autoFocus?: boolean;
+  runtime: BlockBodyRuntime;
   children?: ReactNode;
 };

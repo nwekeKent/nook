@@ -1,10 +1,12 @@
 import { CanvasView } from '@/canvas/canvas-view';
+import { useShallow } from 'zustand/react/shallow';
 import { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import { useBlockResize } from '@/canvas/hooks/use-block-resize';
 import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
 import { classifyPastedText } from '@/canvas/smart-paste';
 import { ZoomControls } from '@/canvas/zoom-controls';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type CanvasControllerProps = {
   createBlock: (
@@ -14,6 +16,10 @@ type CanvasControllerProps = {
 };
 
 export function CanvasController({ createBlock }: CanvasControllerProps) {
+  const blockIds = useWorkspaceStore(
+    useShallow((state) => Object.keys(state.blocks)),
+  );
+  const draggingBlockId = useWorkspaceStore((state) => state.draggingBlockId);
   const { beginCanvasInteraction, canvasViewProps, zoomControlsProps } =
     useCanvasViewport();
   const blockDrag = useBlockDrag(beginCanvasInteraction);
@@ -40,7 +46,9 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
         {...canvasViewProps}
         blockActions={blockActions}
         blockDrag={blockDrag}
+        blockIds={blockIds}
         blockResize={blockResize}
+        draggingBlockId={draggingBlockId}
         onPaste={handlePaste}
       />
       <ZoomControls {...zoomControlsProps} />

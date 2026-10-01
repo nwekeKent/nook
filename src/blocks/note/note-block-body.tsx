@@ -9,7 +9,6 @@ import type { BlockBodyProps, NoteBlockData } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
 import { useAutoGrow } from '@/canvas/hooks/use-auto-grow';
 import { renderMarkdown } from '@/lib/markdown';
-import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type FormatKind = 'bold' | 'italic' | 'heading' | 'list';
 
@@ -52,43 +51,39 @@ function applyFormat(
   };
 }
 
-export function NoteBlockBody({ block, autoFocus }: BlockBodyProps) {
+export function NoteBlockBody({ block, autoFocus, runtime }: BlockBodyProps) {
   if (block.type !== 'note') return null;
 
-  return <NoteEditor block={block} autoFocus={autoFocus} />;
+  return <NoteEditor block={block} autoFocus={autoFocus} runtime={runtime} />;
 }
 
 function NoteEditor({
   block,
   autoFocus,
+  runtime,
 }: {
   block: NoteBlockData;
   autoFocus?: boolean;
+  runtime: BlockBodyProps['runtime'];
 }) {
-  const editingBlockId = useWorkspaceStore((state) => state.editingBlockId);
-  const isEditing = editingBlockId === block.id;
+  const isEditing = runtime.editing;
   const { draft, setDraft, commit } = useContentEditor(
     block.id,
-    'note',
     block.content.text,
     (text) => ({ text }),
+    () => {
+      const current = runtime.getBlock();
+      return current?.type === 'note' ? current.content : undefined;
+    },
+    (content) => runtime.commitContent('note', content),
   );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useAutoGrow(block.id, textareaRef);
-
-  const focusBlock = () => {
-    const store = useWorkspaceStore.getState();
-    store.selectBlock(block.id);
-    store.setEditingBlockId(block.id);
-  };
+  useAutoGrow(textareaRef, block.height, isEditing, runtime.resizeHeight);
 
   const handleBlur = () => {
     commit();
-    const store = useWorkspaceStore.getState();
-    if (store.editingBlockId === block.id) {
-      store.setEditingBlockId(null);
-    }
+    runtime.stopEditing();
   };
 
   if (!isEditing) {
@@ -99,7 +94,7 @@ function NoteEditor({
         className="group/note relative h-full"
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a, button')) return;
-          focusBlock();
+          runtime.startEditing();
         }}
       >
         <div
@@ -109,7 +104,7 @@ function NoteEditor({
         <button
           aria-label="Edit note"
           className="text-muted-foreground bg-card/90 hover:bg-accent hover:text-foreground focus-visible:ring-ring absolute top-2 right-2 flex size-8 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/note:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
-          onClick={focusBlock}
+          onClick={runtime.startEditing}
           type="button"
         >
           <PencilSimpleIcon size={15} />
@@ -153,7 +148,7 @@ function NoteEditor({
         className="text-card-foreground placeholder:text-muted-foreground focus-visible:ring-ring min-h-0 w-full flex-1 resize-none bg-transparent px-4 py-3.5 text-[14px] leading-[1.55] outline-none focus-visible:ring-2 focus-visible:ring-inset"
         onBlur={handleBlur}
         onChange={(event) => setDraft(event.target.value)}
-        onFocus={focusBlock}
+        onFocus={runtime.startEditing}
         placeholder="Write a note… (markdown supported)"
         value={draft}
       />

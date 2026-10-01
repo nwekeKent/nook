@@ -5,34 +5,33 @@ import { XIcon } from '@phosphor-icons/react/dist/csr/X';
 import type { BlockBodyProps, TaskBlockData, TaskItem } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
 import { cn } from '@/lib/utils';
-import { useWorkspaceStore } from '@/stores/workspace-store';
 
-export function TaskBlockBody({ block, autoFocus }: BlockBodyProps) {
+export function TaskBlockBody({ block, autoFocus, runtime }: BlockBodyProps) {
   if (block.type !== 'task') return null;
 
-  return <TaskEditor block={block} autoFocus={autoFocus} />;
+  return <TaskEditor block={block} autoFocus={autoFocus} runtime={runtime} />;
 }
 
 function TaskEditor({
   block,
   autoFocus,
+  runtime,
 }: {
   block: TaskBlockData;
   autoFocus?: boolean;
+  runtime: BlockBodyProps['runtime'];
 }) {
-  const { draft, setDraft, commit } = useContentEditor<TaskItem[], 'task'>(
+  const { draft, setDraft, commit } = useContentEditor(
     block.id,
-    'task',
     block.content.items,
     (items) => ({ items }),
+    () => {
+      const current = runtime.getBlock();
+      return current?.type === 'task' ? current.content : undefined;
+    },
+    (content) => runtime.commitContent('task', content),
   );
   const [newItemText, setNewItemText] = useState('');
-
-  const handleFocus = () => {
-    const store = useWorkspaceStore.getState();
-    store.selectBlock(block.id);
-    store.setEditingBlockId(block.id);
-  };
 
   const commitItems = (items: TaskItem[]) => {
     setDraft(items);
@@ -71,10 +70,7 @@ function TaskEditor({
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node)) return;
     commit();
-    const store = useWorkspaceStore.getState();
-    if (store.editingBlockId === block.id) {
-      store.setEditingBlockId(null);
-    }
+    runtime.stopEditing();
   };
 
   return (
@@ -112,7 +108,7 @@ function TaskEditor({
                 item.done && 'text-muted-foreground line-through',
               )}
               onChange={(event) => updateItemText(item.id, event.target.value)}
-              onFocus={handleFocus}
+              onFocus={runtime.startEditing}
               placeholder="Task"
               value={item.text}
             />
@@ -137,7 +133,7 @@ function TaskEditor({
           aria-label="New task"
           className="placeholder:text-muted-foreground focus-visible:ring-ring min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none focus-visible:ring-2"
           onChange={(event) => setNewItemText(event.target.value)}
-          onFocus={handleFocus}
+          onFocus={runtime.startEditing}
           onKeyDown={handleAddKeyDown}
           placeholder="Add a task…"
           value={newItemText}

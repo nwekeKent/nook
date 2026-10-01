@@ -1,13 +1,14 @@
 import { memo } from 'react';
 
 import { blockRegistry } from '@/blocks/block-registry';
-import type { Block } from '@/blocks/types';
+import type { Block, BlockBodyRuntime } from '@/blocks/types';
 import { CardShell } from '@/canvas/card-shell';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
 
 type BlockRendererProps = {
   block: Block;
+  bodyRuntime: BlockBodyRuntime;
   autoFocus?: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -23,6 +24,7 @@ type BlockRendererProps = {
 
 export const BlockRenderer = memo(function BlockRenderer({
   block,
+  bodyRuntime,
   autoFocus = false,
   onEdit,
   onDelete,
@@ -64,7 +66,7 @@ export const BlockRenderer = memo(function BlockRenderer({
       resizing={resizing}
       titleEditing={titleEditing}
     >
-      <Body autoFocus={autoFocus} block={block} />
+      <Body autoFocus={autoFocus} block={block} runtime={bodyRuntime} />
     </CardShell>
   );
 });

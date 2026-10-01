@@ -6,12 +6,7 @@ import {
   type SetStateAction,
 } from 'react';
 
-import type {
-  BlockContent,
-  BlockContentByType,
-  BlockType,
-} from '@/blocks/types';
-import { useWorkspaceStore } from '@/stores/workspace-store';
+import type { BlockContent } from '@/blocks/types';
 
 const COMMIT_DELAY = 400;
 const pendingEditors = new Map<string, () => void>();
@@ -52,25 +47,29 @@ function contentEquals(left: unknown, right: unknown): boolean {
   );
 }
 
-export function useContentEditor<T, TType extends BlockType>(
+export function useContentEditor<T, TContent extends BlockContent>(
   blockId: string,
-  blockType: TType,
   initialDraft: T,
-  buildContent: (draft: T) => BlockContentByType[TType],
+  buildContent: (draft: T) => TContent,
+  getCurrentContent: () => TContent | undefined,
+  commitContent: (content: TContent) => void,
 ) {
   const [draft, setDraft] = useState<T>(initialDraft);
   const draftRef = useRef<T>(initialDraft);
   const lastCommittedRef = useRef<T>(initialDraft);
-  const storeContentRef = useRef<BlockContent>(
-    useWorkspaceStore.getState().blocks[blockId]?.content ??
-      buildContent(initialDraft),
+  const storeContentRef = useRef<TContent>(
+    getCurrentContent() ?? buildContent(initialDraft),
   );
   const buildContentRef = useRef(buildContent);
+  const getCurrentContentRef = useRef(getCurrentContent);
+  const commitContentRef = useRef(commitContent);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     buildContentRef.current = buildContent;
-  }, [buildContent]);
+    getCurrentContentRef.current = getCurrentContent;
+    commitContentRef.current = commitContent;
+  }, [buildContent, commitContent, getCurrentContent]);
 
   const clearCommitTimer = () => {
     if (commitTimerRef.current === null) return;
@@ -83,8 +82,7 @@ export function useContentEditor<T, TType extends BlockType>(
     pendingEditors.delete(blockId);
     const next = value ?? draftRef.current;
     const nextContent = buildContentRef.current(next);
-    const currentContent =
-      useWorkspaceStore.getState().blocks[blockId]?.content;
+    const currentContent = getCurrentContentRef.current();
 
     // A store update that has not reached this render wins over a stale draft.
     if (
@@ -102,9 +100,7 @@ export function useContentEditor<T, TType extends BlockType>(
 
     lastCommittedRef.current = next;
     storeContentRef.current = nextContent;
-    useWorkspaceStore
-      .getState()
-      .updateBlockContent(blockId, blockType, nextContent);
+    commitContentRef.current(nextContent);
   };
 
   const updateDraft: Dispatch<SetStateAction<T>> = (nextValue) => {
@@ -130,8 +126,7 @@ export function useContentEditor<T, TType extends BlockType>(
 
     clearCommitTimer();
     storeContentRef.current =
-      useWorkspaceStore.getState().blocks[blockId]?.content ??
-      buildContentRef.current(initialDraft);
+      getCurrentContentRef.current() ?? buildContentRef.current(initialDraft);
     lastCommittedRef.current = initialDraft;
     draftRef.current = initialDraft;
     setDraft(initialDraft);

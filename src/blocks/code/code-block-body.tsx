@@ -6,7 +6,6 @@ import type { BlockBodyProps, CodeBlockData } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
 import { useAutoGrow } from '@/canvas/hooks/use-auto-grow';
 import { escapeHtml, highlightCode } from '@/lib/highlighter';
-import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const LANGUAGES = [
   'typescript',
@@ -20,26 +19,31 @@ const LANGUAGES = [
   'json',
 ];
 
-export function CodeBlockBody({ block, autoFocus }: BlockBodyProps) {
+export function CodeBlockBody({ block, autoFocus, runtime }: BlockBodyProps) {
   if (block.type !== 'code') return null;
 
-  return <CodeEditor block={block} autoFocus={autoFocus} />;
+  return <CodeEditor block={block} autoFocus={autoFocus} runtime={runtime} />;
 }
 
 function CodeEditor({
   block,
   autoFocus,
+  runtime,
 }: {
   block: CodeBlockData;
   autoFocus?: boolean;
+  runtime: BlockBodyProps['runtime'];
 }) {
-  const editingBlockId = useWorkspaceStore((state) => state.editingBlockId);
-  const isEditing = editingBlockId === block.id;
+  const isEditing = runtime.editing;
   const { draft, setDraft, commit } = useContentEditor(
     block.id,
-    'code',
     { language: block.content.language, code: block.content.code },
     (content) => content,
+    () => {
+      const current = runtime.getBlock();
+      return current?.type === 'code' ? current.content : undefined;
+    },
+    (content) => runtime.commitContent('code', content),
   );
   const measureRef = useRef<HTMLDivElement>(null);
   const preScrollRef = useRef<HTMLDivElement>(null);
@@ -51,7 +55,7 @@ function CodeEditor({
   } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useAutoGrow(block.id, textareaRef);
+  useAutoGrow(textareaRef, block.height, isEditing, runtime.resizeHeight);
 
   useEffect(() => {
     if (isEditing || !draft.code) return;
@@ -87,26 +91,13 @@ function CodeEditor({
     }
   };
 
-  const handleFocus = () => {
-    const store = useWorkspaceStore.getState();
-    store.selectBlock(block.id);
-    store.setEditingBlockId(block.id);
-  };
-
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node)) return;
     commit();
-    const store = useWorkspaceStore.getState();
-    if (store.editingBlockId === block.id) {
-      store.setEditingBlockId(null);
-    }
+    runtime.stopEditing();
   };
 
-  const enterEdit = () => {
-    const store = useWorkspaceStore.getState();
-    store.selectBlock(block.id);
-    store.setEditingBlockId(block.id);
-  };
+  const enterEdit = runtime.startEditing;
 
   const handleScroll = () => {
     if (preScrollRef.current && textareaRef.current) {
@@ -130,7 +121,7 @@ function CodeEditor({
           onChange={(event) =>
             setDraft({ ...draft, language: event.target.value })
           }
-          onFocus={handleFocus}
+          onFocus={runtime.startEditing}
           value={draft.language}
         >
           {LANGUAGES.map((language) => (
@@ -196,7 +187,7 @@ function CodeEditor({
             onChange={(event) =>
               setDraft({ ...draft, code: event.target.value })
             }
-            onFocus={handleFocus}
+            onFocus={runtime.startEditing}
             onScroll={handleScroll}
             spellCheck={false}
             style={{

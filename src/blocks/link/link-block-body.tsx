@@ -6,38 +6,42 @@ import type { BlockBodyProps, LinkBlockData } from '@/blocks/types';
 import { normalizeHttpUrl } from '@/blocks/link/url';
 import { useContentEditor } from '@/blocks/use-content-editor';
 import { useAutoGrow } from '@/canvas/hooks/use-auto-grow';
-import { useWorkspaceStore } from '@/stores/workspace-store';
 
-export function LinkBlockBody({ block, autoFocus }: BlockBodyProps) {
+export function LinkBlockBody({ block, autoFocus, runtime }: BlockBodyProps) {
   if (block.type !== 'link') return null;
 
-  return <LinkEditor block={block} autoFocus={autoFocus} />;
+  return <LinkEditor block={block} autoFocus={autoFocus} runtime={runtime} />;
 }
 
 function LinkEditor({
   block,
   autoFocus,
+  runtime,
 }: {
   block: LinkBlockData;
   autoFocus?: boolean;
+  runtime: BlockBodyProps['runtime'];
 }) {
-  const editingBlockId = useWorkspaceStore((state) => state.editingBlockId);
-  const isEditing = editingBlockId === block.id;
+  const isEditing = runtime.editing;
   const { draft, setDraft, commit } = useContentEditor(
     block.id,
-    'link',
     { url: block.content.url, pageTitle: block.content.pageTitle ?? '' },
     ({ url, pageTitle }) => ({
       url,
       pageTitle: pageTitle.trim() || undefined,
       ...faviconContent(url, block.content.favicon),
     }),
+    () => {
+      const current = runtime.getBlock();
+      return current?.type === 'link' ? current.content : undefined;
+    },
+    (content) => runtime.commitContent('link', content),
   );
   const measureRef = useRef<HTMLDivElement>(null);
   const normalizedUrl = normalizeHttpUrl(draft.url);
   const urlError = normalizedUrl.error;
 
-  useAutoGrow(block.id, measureRef, true);
+  useAutoGrow(measureRef, block.height, isEditing, runtime.resizeHeight, true);
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node)) return;
@@ -47,10 +51,7 @@ function LinkEditor({
     };
     setDraft(nextDraft);
     commit(nextDraft);
-    const store = useWorkspaceStore.getState();
-    if (store.editingBlockId === block.id) {
-      store.setEditingBlockId(null);
-    }
+    runtime.stopEditing();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

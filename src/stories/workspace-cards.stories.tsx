@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react';
 import { BlockRenderer } from '@/canvas/block-renderer';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import { demoBlocks } from '@/blocks/seed';
+import type { BlockBodyRuntime } from '@/blocks/types';
 
 const noopDragProps: BlockDragProps & {
   onEdit: () => void;
@@ -23,6 +24,16 @@ function WorkspaceCards() {
         <BlockRenderer
           key={block.id}
           block={{ ...block, x: 0, y: index * 250 }}
+          bodyRuntime={
+            {
+              editing: false,
+              startEditing: () => {},
+              stopEditing: () => {},
+              getBlock: () => block,
+              commitContent: () => {},
+              resizeHeight: () => {},
+            } satisfies BlockBodyRuntime
+          }
           selected={index === 0}
           {...noopDragProps}
         />
