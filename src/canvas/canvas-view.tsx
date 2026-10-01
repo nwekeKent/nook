@@ -47,7 +47,7 @@ export function CanvasView({
 
   return (
     <section
-      aria-label="Infinite canvas preview"
+      aria-label="Workspace canvas"
       className={cn(
         'canvas-grid bg-canvas relative h-full touch-none overflow-hidden',
         isPanning ? 'cursor-grabbing' : 'cursor-grab',
@@ -69,7 +69,7 @@ export function CanvasView({
       />
 
       <div
-        aria-label="Example blocks"
+        aria-label="Workspace blocks"
         className="absolute inset-0 origin-top-left"
         data-canvas-world
         ref={worldRef}

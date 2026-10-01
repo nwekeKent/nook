@@ -24,7 +24,7 @@ export function ZoomControls({
   return (
     <div
       aria-label="Zoom controls"
-      className="bg-popover/95 ring-foreground/10 pointer-events-auto absolute right-4 bottom-4 z-20 flex h-10 items-center gap-0.5 rounded-xl p-0.5 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm"
+      className="bg-popover/95 ring-foreground/10 pointer-events-auto absolute right-3 bottom-3 z-20 flex h-10 items-center gap-0.5 rounded-xl p-0.5 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm sm:right-4 sm:bottom-4"
       role="group"
     >
       <ToolButton label="Reset view" onClick={onReset} tooltipSide="top">

@@ -1,6 +1,5 @@
 import type { StateCreator } from 'zustand';
 
-import { demoBlocks } from '@/blocks/seed';
 import type {
   Block,
   BlockContent,
@@ -70,7 +69,7 @@ export const createBlocksSlice: StateCreator<
   [],
   BlocksSlice
 > = (set, get) => ({
-  blocks: Object.fromEntries(demoBlocks.map((block) => [block.id, block])),
+  blocks: {},
   selectedIds: new Set<string>(),
   draggingBlockId: null,
   editingBlockId: null,

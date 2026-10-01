@@ -6,6 +6,7 @@ import { useBlockResize } from '@/canvas/hooks/use-block-resize';
 import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
 import { classifyPastedText } from '@/canvas/smart-paste';
 import { ZoomControls } from '@/canvas/zoom-controls';
+import { WorkspaceEmptyState } from '@/canvas/workspace-empty-state';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type CanvasControllerProps = {
@@ -51,6 +52,9 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
         draggingBlockId={draggingBlockId}
         onPaste={handlePaste}
       />
+      {blockIds.length === 0 ? (
+        <WorkspaceEmptyState onCreateNote={() => createBlock('note')} />
+      ) : null}
       <ZoomControls {...zoomControlsProps} />
     </>
   );

@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react';
 
 import { BlockRenderer } from '@/canvas/block-renderer';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
-import { demoBlocks } from '@/blocks/seed';
 import type { BlockBodyRuntime } from '@/blocks/types';
+import { representativeBlocks as demoBlocks } from '@/test/fixtures/workspace-fixtures';
 
 const noopDragProps: BlockDragProps & {
   onEdit: () => void;

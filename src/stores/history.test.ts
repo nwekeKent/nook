@@ -1,4 +1,4 @@
-import { demoBlocks } from '@/blocks/seed';
+import { representativeBlocks as demoBlocks } from '@/test/fixtures/workspace-fixtures';
 import { useWorkspaceStore } from './workspace-store';
 
 describe('workspace history', () => {

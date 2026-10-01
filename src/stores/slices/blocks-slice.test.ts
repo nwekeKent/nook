@@ -1,7 +1,25 @@
+import { representativeBlocks } from '@/test/fixtures/workspace-fixtures';
+
 import { useWorkspaceStore } from '../workspace-store';
 
 describe('blocks slice', () => {
   const noteId = 'demo-note';
+
+  beforeEach(() => {
+    useWorkspaceStore.setState({
+      blocks: Object.fromEntries(
+        structuredClone(representativeBlocks).map((block) => [block.id, block]),
+      ),
+      selectedIds: new Set(),
+      draggingBlockId: null,
+      editingBlockId: null,
+      titleEditingBlockId: null,
+      past: [],
+      future: [],
+      historyKey: null,
+      historyTimestamp: 0,
+    });
+  });
 
   it('moves a block', () => {
     useWorkspaceStore.getState().moveBlock(noteId, 500, 300);

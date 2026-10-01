@@ -31,7 +31,7 @@ export function CanvasToolbar({ onCreateBlock }: CanvasToolbarProps) {
   return (
     <aside
       aria-label="Canvas tools"
-      className="bg-popover/95 ring-foreground/10 pointer-events-auto absolute top-1/2 left-4 z-20 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[20px] p-1.5 shadow-[0_12px_34px_rgb(31_35_31/0.11)] ring-1 backdrop-blur-sm"
+      className="bg-popover/95 ring-foreground/10 pointer-events-auto absolute bottom-3 left-3 z-20 flex flex-row items-center gap-0.5 rounded-[20px] p-1.5 shadow-[0_12px_34px_rgb(31_35_31/0.11)] ring-1 backdrop-blur-sm lg:top-1/2 lg:bottom-auto lg:left-4 lg:-translate-y-1/2 lg:flex-col"
     >
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -65,17 +65,22 @@ export function CanvasToolbar({ onCreateBlock }: CanvasToolbarProps) {
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <span aria-hidden="true" className="bg-border my-1 h-px w-5" />
-      {toolbarItems.map(({ type, icon: IconComponent, label }) => (
-        <ToolButton
-          key={type}
-          label={`New ${label.toLowerCase()}`}
-          onClick={() => onCreateBlock(type)}
-          tooltipSide="right"
-        >
-          <IconComponent />
-        </ToolButton>
-      ))}
+      <span
+        aria-hidden="true"
+        className="bg-border mx-1 h-5 w-px lg:my-1 lg:h-px lg:w-5"
+      />
+      <div className="flex items-center gap-0.5 lg:flex-col">
+        {toolbarItems.map(({ type, icon: IconComponent, label }) => (
+          <ToolButton
+            key={type}
+            label={`New ${label.toLowerCase()}`}
+            onClick={() => onCreateBlock(type)}
+            tooltipSide="right"
+          >
+            <IconComponent />
+          </ToolButton>
+        ))}
+      </div>
     </aside>
   );
 }

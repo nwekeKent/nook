@@ -1,4 +1,4 @@
-import { demoBlocks } from '@/blocks/seed';
+import { representativeBlocks as demoBlocks } from '@/test/fixtures/workspace-fixtures';
 import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import { NookDatabase } from './database';
 import { loadWorkspace, replaceWorkspace } from './workspace-repository';

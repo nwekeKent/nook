@@ -68,17 +68,23 @@ export function WorkspaceHeader() {
         : 'Saved locally';
 
   return (
-    <header className="pointer-events-none absolute inset-x-4 top-4 z-20 flex items-center justify-between gap-4">
-      <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-3 rounded-xl px-3.5 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm">
+    <header className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-3 sm:inset-x-4 sm:top-4 sm:gap-4">
+      <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-2.5 rounded-xl px-3 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm sm:gap-3 sm:px-3.5">
         <span className="text-foreground text-[15px] font-semibold tracking-[-0.03em]">
           nook
         </span>
-        <span aria-hidden="true" className="bg-border h-4 w-px" />
         <span
+          aria-hidden="true"
+          className="bg-border hidden h-4 w-px sm:block"
+        />
+        <span
+          aria-label={statusLabel}
           className="text-muted-foreground flex items-center gap-2 text-[11px] font-medium"
+          role="status"
           title={persistenceError ?? undefined}
         >
           <span
+            aria-hidden="true"
             className={`size-1.5 rounded-full ${
               saveStatus === 'error'
                 ? 'bg-destructive'
@@ -87,7 +93,7 @@ export function WorkspaceHeader() {
                   : 'bg-foreground/35'
             }`}
           />
-          {statusLabel}
+          <span className="hidden sm:inline">{statusLabel}</span>
         </span>
       </div>
 
@@ -153,7 +159,7 @@ export function WorkspaceHeader() {
         </p>
       ) : null}
       {showShortcuts ? (
-        <aside className="bg-popover ring-foreground/10 pointer-events-auto absolute top-14 right-0 w-72 rounded-xl p-4 shadow-lg ring-1">
+        <aside className="bg-popover ring-foreground/10 pointer-events-auto absolute top-14 right-0 w-[min(18rem,calc(100vw-1.5rem))] rounded-xl p-4 shadow-lg ring-1">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold">Keyboard shortcuts</h2>
             <Button
@@ -172,6 +178,10 @@ export function WorkspaceHeader() {
             <dd className="text-foreground">Mod Shift N/C/L/T</dd>
             <dt>Delete selected card</dt>
             <dd className="text-foreground">Delete</dd>
+            <dt>Move selected card</dt>
+            <dd className="text-foreground">Alt + arrows</dd>
+            <dt>Pan focused canvas</dt>
+            <dd className="text-foreground">Arrow keys</dd>
             <dt>Clear editing and selection</dt>
             <dd className="text-foreground">Escape</dd>
           </dl>

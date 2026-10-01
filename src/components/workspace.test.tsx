@@ -10,10 +10,10 @@ import {
 import userEvent from '@testing-library/user-event';
 
 import type { Block } from '@/blocks/types';
-import { demoBlocks } from '@/blocks/seed';
 import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import { representativeBlocks } from '@/test/fixtures/workspace-fixtures';
 
 import Workspace from './workspace';
 
@@ -37,7 +37,10 @@ describe('Workspace', () => {
     act(() => {
       useWorkspaceStore.setState({
         blocks: Object.fromEntries(
-          structuredClone(demoBlocks).map((block) => [block.id, block]),
+          structuredClone(representativeBlocks).map((block) => [
+            block.id,
+            block,
+          ]),
         ),
         selectedIds: new Set(),
         draggingBlockId: null,
@@ -62,7 +65,7 @@ describe('Workspace', () => {
     );
 
     expect(
-      screen.getByRole('region', { name: 'Infinite canvas preview' }),
+      screen.getByRole('region', { name: 'Workspace canvas' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('article', { name: 'Note block: Launch notes' }),
@@ -83,6 +86,30 @@ describe('Workspace', () => {
         screen.getByRole('menuitem', { name: new RegExp(`^${blockType}`) }),
       ).toBeInTheDocument();
     }
+  });
+
+  it('invites creation when the workspace is empty', async () => {
+    const user = userEvent.setup();
+    act(() => useWorkspaceStore.setState({ blocks: {} }));
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText('Your nook is clear')).toBeInTheDocument();
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    expect(
+      screen.getByRole('region', { name: 'Workspace canvas' }),
+    ).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Zoom controls' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Create a note' }));
+
+    expect(screen.queryByText('Your nook is clear')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: 'Block title' })).toHaveFocus();
   });
 
   it('zooms in and resets through the visible controls', async () => {
@@ -111,7 +138,7 @@ describe('Workspace', () => {
     );
 
     const canvas = screen.getByRole('region', {
-      name: 'Infinite canvas preview',
+      name: 'Workspace canvas',
     });
     const world = canvas.querySelector('[data-canvas-world]') as HTMLElement;
 
@@ -265,7 +292,7 @@ describe('Workspace', () => {
     );
 
     const canvas = screen.getByRole('region', {
-      name: 'Infinite canvas preview',
+      name: 'Workspace canvas',
     });
     const note = screen.getByRole('article', {
       name: 'Note block: Launch notes',
@@ -470,7 +497,7 @@ describe('Workspace', () => {
     );
 
     const canvas = screen.getByRole('region', {
-      name: 'Infinite canvas preview',
+      name: 'Workspace canvas',
     });
     fireEvent.paste(canvas, {
       clipboardData: {
@@ -542,7 +569,7 @@ describe('Workspace', () => {
     );
 
     const canvas = screen.getByRole('region', {
-      name: 'Infinite canvas preview',
+      name: 'Workspace canvas',
     });
     canvas.focus();
     await user.keyboard('{ArrowRight}');
@@ -624,7 +651,7 @@ describe('Workspace', () => {
 
     await user.type(codeTextarea, ' // edited');
     fireEvent.pointerDown(
-      screen.getByRole('region', { name: 'Infinite canvas preview' }),
+      screen.getByRole('region', { name: 'Workspace canvas' }),
       {
         button: 0,
         pointerId: 1,
@@ -633,7 +660,7 @@ describe('Workspace', () => {
       },
     );
     fireEvent.pointerUp(
-      screen.getByRole('region', { name: 'Infinite canvas preview' }),
+      screen.getByRole('region', { name: 'Workspace canvas' }),
       {
         pointerId: 1,
         clientX: 0,
@@ -666,7 +693,7 @@ describe('Workspace', () => {
     await user.type(urlInput, 'modified');
 
     const canvas = screen.getByRole('region', {
-      name: 'Infinite canvas preview',
+      name: 'Workspace canvas',
     });
     fireEvent.pointerDown(canvas, {
       button: 0,
