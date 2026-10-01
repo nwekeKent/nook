@@ -57,6 +57,8 @@ The core v1 workflow is implemented:
 - Session undo/redo, deletion recovery, JSON backup/restore, smart paste, and keyboard commands are active.
 - The app manifest, app icons, service worker, offline shell, and controlled update prompt are configured.
 - Unit/component tests, lint, formatting, type-check, app build, and Storybook build are automated.
+- New profiles start with an empty workspace, while deterministic 100, 250, and 500-block fixtures are available only in tests and Storybook.
+- Keyboard card movement, focused-canvas panning, focus recovery, and live announcements are active.
 
 Manual validation remains required for current Chrome, Safari, and Firefox canvas behavior, installation, update prompts, and offline reopening. Large-workspace profiling remains an ongoing quality task rather than a release-blocking abstraction mandate.
 
@@ -159,10 +161,10 @@ Use the tools already installed:
 - Vitest for state, geometry, registry, and persistence unit tests
 - Testing Library for block editing and toolbar interactions
 - Storybook for isolated card shells and block variants
-- Playwright through Storybook/Vitest for browser-level interaction tests
+- Static Storybook builds for isolated UI and manual profiling surfaces
 - React DevTools Profiler and browser Performance tools for drag, pan, and zoom profiling
 
-Add standalone Playwright end-to-end tests only when full canvas workflows outgrow Storybook tests.
+Browser automation is not part of the current workflow. Cross-browser canvas and PWA acceptance use the maintained manual checklist.
 
 ## Proposed Source Structure
 
@@ -455,7 +457,7 @@ Meet the v1 quality bar before extending scope.
 ### Acceptance Criteria
 
 - The app remains usable and visually stable with 100+ blocks
-- Reload restoration is covered by an automated browser test
+- Reload restoration is covered by repository tests and manual browser validation
 - Persistence failures are visible and do not silently lose in-memory work
 - A valid JSON backup can replace and restore the workspace
 - The installed app reopens offline after its first successful load
@@ -538,7 +540,7 @@ Ship a coherent local-only MVP rather than a collection of prototypes.
 - Task item keyboard interactions
 - Creation toolbar accessibility
 
-### Browser Tests
+### Manual Browser Validation
 
 - Pan and zoom interaction
 - Drag and resize at multiple zoom levels
@@ -625,8 +627,8 @@ These items remain outside v1 unless requirements change:
 
 ## Next Hardening Work
 
-1. Manually verify current Chrome, Safari, and Firefox with mouse and trackpad input.
-2. Verify installation, offline reopening, and controlled update prompts on a production deployment.
-3. Profile representative workspaces containing 100, 250, and 500 blocks.
+1. Follow `docs/manual-validation.md` in current Chrome, Safari, and Firefox with mouse and trackpad input.
+2. Verify installation, offline reopening, and controlled update prompts on a production deployment using the same checklist.
+3. Profile the Storybook 100, 250, and 500-block fixtures using `docs/performance.md`.
 4. Add viewport culling only if profiling demonstrates that it is necessary.
 5. Continue expanding Storybook states and accessibility checks as UI variants are added.

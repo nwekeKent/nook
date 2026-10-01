@@ -61,7 +61,7 @@ Viewport culling may be added after profiling, but DOM rendering remains the v1 
 | Spatial gestures | Native Pointer and Wheel Events | One coordinate and gesture system with full control over editable cards |
 | Code highlighting | Shiki | High-quality syntax highlighting outside active text editing |
 | Offline delivery | vite-plugin-pwa | Installable app shell, offline reopening, and controlled updates |
-| Testing | Vitest, Testing Library, Storybook, Playwright | Existing unit, component, accessibility, and browser testing stack |
+| Testing | Vitest, Testing Library, and Storybook | Unit/component coverage, static UI builds, and manual browser profiling surfaces |
 
 v1 ships with a light theme only. Colors still use semantic tokens so a future dark theme can be added without rewriting component styles. There is no theme toggle, system-theme detection, or persisted theme preference in v1.
 
@@ -341,7 +341,7 @@ IndexedDB stores workspace data independently from the service-worker asset cach
 - Save status
 - Block-specific editors
 
-### Browser Tests
+### Manual Browser Validation
 
 - Pan and zoom in Chrome, Safari, and Firefox where automation permits
 - Drag and resize at multiple zoom levels
@@ -351,6 +351,8 @@ IndexedDB stores workspace data independently from the service-worker asset cach
 - JSON export and replacement import
 
 Performance is profiled with 100, 250, and 500-block fixtures. Viewport culling is added only when measurements demonstrate the need.
+
+The release checklist is maintained in `docs/manual-validation.md`; the repeatable profiling procedure is maintained in `docs/performance.md`.
 
 ## 16. Suggested Source Structure
 
