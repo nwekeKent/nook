@@ -3,6 +3,8 @@ import type {
   PointerEventHandler,
   RefObject,
 } from 'react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
+
 import { ConnectedBlock } from '@/canvas/connected-block';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
@@ -74,15 +76,19 @@ export function CanvasView({
         data-canvas-world
         ref={worldRef}
       >
-        {blockIds.map((blockId) => (
-          <ConnectedBlock
-            key={blockId}
-            blockActions={blockActions}
-            blockDrag={blockDrag}
-            blockId={blockId}
-            blockResize={blockResize}
-          />
-        ))}
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence initial={false}>
+            {blockIds.map((blockId) => (
+              <ConnectedBlock
+                key={blockId}
+                blockActions={blockActions}
+                blockDrag={blockDrag}
+                blockId={blockId}
+                blockResize={blockResize}
+              />
+            ))}
+          </AnimatePresence>
+        </MotionConfig>
       </div>
 
       <div className="bg-popover/75 text-muted-foreground ring-foreground/8 pointer-events-none absolute bottom-4 left-4 z-10 hidden rounded-lg px-2.5 py-1.5 text-[10px] font-medium ring-1 backdrop-blur-sm lg:block">

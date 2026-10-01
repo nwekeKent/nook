@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 
 import type { BlockBodyRuntime } from '@/blocks/types';
 import { BlockRenderer } from '@/canvas/block-renderer';
@@ -32,43 +32,50 @@ export const ConnectedBlock = memo(function ConnectedBlock({
     (state) => state.titleEditingBlockId === blockId,
   );
 
-  if (!block) return null;
+  // Keep the last known record so the exit animation can still render after
+  // the block has been removed from the store.
+  const lastBlockRef = useRef(block);
+  if (block) lastBlockRef.current = block;
+  const renderBlock = block ?? lastBlockRef.current;
 
+  if (!renderBlock) return null;
+
+  const id = renderBlock.id;
   const bodyRuntime: BlockBodyRuntime = {
     editing,
     startEditing: () => {
       const store = useWorkspaceStore.getState();
-      store.selectBlock(block.id);
-      store.setEditingBlockId(block.id);
+      store.selectBlock(id);
+      store.setEditingBlockId(id);
     },
     stopEditing: () => {
       const store = useWorkspaceStore.getState();
-      if (store.editingBlockId === block.id) store.setEditingBlockId(null);
+      if (store.editingBlockId === id) store.setEditingBlockId(null);
     },
-    getBlock: () => useWorkspaceStore.getState().blocks[block.id],
+    getBlock: () => useWorkspaceStore.getState().blocks[id],
     commitContent: (type, content) =>
-      useWorkspaceStore.getState().updateBlockContent(block.id, type, content),
+      useWorkspaceStore.getState().updateBlockContent(id, type, content),
     resizeHeight: (height) =>
       useWorkspaceStore
         .getState()
-        .resizeBlock(block.id, { height }, { history: false }),
+        .resizeBlock(id, { height }, { history: false }),
   };
 
   return (
     <BlockRenderer
       autoFocus={editing}
-      block={block}
+      block={renderBlock}
       bodyRuntime={bodyRuntime}
       dragging={dragging}
-      onDelete={() => blockActions.deleteBlock(block.id)}
-      onEdit={() => blockActions.editBlock(block.id)}
+      onDelete={() => blockActions.deleteBlock(id)}
+      onEdit={() => blockActions.editBlock(id)}
       onTitleCancel={() => blockActions.cancelTitleEdit()}
-      onTitleCommit={(title) => blockActions.commitTitle(block.id, title)}
-      onTitleEdit={() => blockActions.editTitle(block.id)}
-      onTitleSubmit={(title) => blockActions.submitTitle(block.id, title)}
+      onTitleCommit={(title) => blockActions.commitTitle(id, title)}
+      onTitleEdit={() => blockActions.editTitle(id)}
+      onTitleSubmit={(title) => blockActions.submitTitle(id, title)}
       selected={selected}
-      {...blockDrag.getBlockDragProps(block.id)}
-      {...blockResize.getBlockResizeProps(block.id)}
+      {...blockDrag.getBlockDragProps(id)}
+      {...blockResize.getBlockResizeProps(id)}
       titleEditing={titleEditing}
     />
   );

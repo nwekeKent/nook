@@ -85,7 +85,7 @@ function TaskEditor({
               aria-label={`${item.done ? 'Mark as incomplete' : 'Mark as complete'}: ${item.text || 'Untitled task'}`}
               aria-pressed={item.done}
               className={cn(
-                'focus-visible:ring-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none focus-visible:ring-2',
+                'focus-visible:ring-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md transition-transform duration-150 outline-none focus-visible:ring-2 active:scale-90',
               )}
               onClick={() => toggleItem(item.id)}
               type="button"

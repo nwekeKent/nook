@@ -13,7 +13,7 @@ export function WorkspaceEmptyState({
     <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-6 pb-20 lg:pb-0">
       <section
         aria-labelledby="empty-workspace-title"
-        className="pointer-events-auto w-full max-w-[22rem] text-center"
+        className="animate-in fade-in zoom-in-95 slide-in-from-bottom-2 pointer-events-auto w-full max-w-[22rem] text-center duration-300"
       >
         <div className="border-foreground/15 bg-popover/75 mx-auto mb-5 flex size-12 rotate-2 items-center justify-center rounded-[14px] border border-dashed shadow-[5px_6px_0_var(--canvas-edge)] backdrop-blur-sm">
           <NotePencilIcon

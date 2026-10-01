@@ -540,6 +540,29 @@ describe('Workspace', () => {
     });
   });
 
+  it('plays an exit animation before removing a deleted card', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    act(() => useWorkspaceStore.getState().selectBlock('demo-note'));
+    await user.keyboard('{Delete}');
+
+    expect(useWorkspaceStore.getState().blocks['demo-note']).toBeUndefined();
+    expect(
+      screen.getByRole('article', { name: 'Note block: Launch notes' }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('article', { name: 'Note block: Launch notes' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it('moves the selected block with Alt and arrow keys', async () => {
     const user = userEvent.setup();
     render(

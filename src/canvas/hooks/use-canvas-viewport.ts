@@ -211,9 +211,9 @@ export function useCanvasViewport() {
     };
     const controls = animate(start.zoom, zoom, {
       type: 'spring',
-      visualDuration: 0.22,
+      visualDuration: 0.3,
       stiffness: 180,
-      damping: 28,
+      damping: 26,
       onUpdate: (nextZoom) => {
         previewViewport({
           x: anchor.x - worldPoint.x * nextZoom,
@@ -245,9 +245,9 @@ export function useCanvasViewport() {
 
     const controls = animate(0, 1, {
       type: 'spring',
-      visualDuration: 0.22,
-      stiffness: 130,
-      damping: 24,
+      visualDuration: 0.3,
+      stiffness: 180,
+      damping: 26,
       onUpdate: (progress) => {
         previewViewport({
           x: start.x + (target.x - start.x) * progress,
@@ -286,16 +286,16 @@ export function useCanvasViewport() {
     };
     const xControls = animate(0, distance.x, {
       type: 'spring',
-      stiffness: 80,
-      damping: 24,
+      stiffness: 120,
+      damping: 26,
       velocity: velocity.x,
       onUpdate: (value) => update('x', value),
       onComplete,
     });
     const yControls = animate(0, distance.y, {
       type: 'spring',
-      stiffness: 80,
-      damping: 24,
+      stiffness: 120,
+      damping: 26,
       velocity: velocity.y,
       onUpdate: (value) => update('y', value),
       onComplete,

@@ -1,5 +1,6 @@
 import type { Icon } from '@phosphor-icons/react/dist/lib/types';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { motion } from 'motion/react';
 import { DotsThreeIcon } from '@phosphor-icons/react/dist/csr/DotsThree';
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { TrashIcon } from '@phosphor-icons/react/dist/csr/Trash';
@@ -120,12 +121,21 @@ export function CardShell({
         zIndex: block.zIndex,
       }}
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{
+          opacity: 0,
+          scale: 0.94,
+          y: 4,
+          transition: { duration: 0.15, ease: 'easeIn' },
+        }}
+        transition={{ type: 'spring', visualDuration: 0.25, bounce: 0 }}
         className={cn(
-          'border-card-border bg-card flex h-full flex-col overflow-hidden rounded-[14px] border shadow-[0_12px_34px_rgb(31_35_31/0.09),0_2px_6px_rgb(31_35_31/0.04)]',
+          'border-card-border bg-card flex h-full flex-col overflow-hidden rounded-[14px] border shadow-[0_12px_34px_rgb(31_35_31/0.09),0_2px_6px_rgb(31_35_31/0.04)] transition-[box-shadow,border-color,scale] duration-150 ease-out',
           selected &&
             'border-foreground/35 ring-foreground/10 ring-offset-canvas ring-2 ring-offset-2',
-          dragging && 'shadow-[0_20px_48px_rgb(31_35_31/0.16)]',
+          dragging && '[scale:1.02] shadow-[0_20px_48px_rgb(31_35_31/0.16)]',
           resizing && 'ring-foreground/15 ring-2 ring-offset-2',
         )}
       >
@@ -210,7 +220,7 @@ export function CardShell({
         >
           {children}
         </div>
-      </div>
+      </motion.div>
 
       {selected && getResizeHandleProps
         ? resizeDirections.map((direction) =>
