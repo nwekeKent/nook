@@ -1,4 +1,5 @@
-import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PlusIcon } from '@hugeicons/core-free-icons';
 
 import { blockRegistry } from '@/blocks/block-registry';
 import type { BlockType } from '@/blocks/types';
@@ -37,19 +38,19 @@ export function CanvasToolbar({ onCreateBlock }: CanvasToolbarProps) {
         <DropdownMenuTrigger
           render={<Button aria-label="Add a block" size="icon" />}
         >
-          <PlusIcon weight="bold" />
+          <HugeiconsIcon icon={PlusIcon} strokeWidth={2.5} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="right" sideOffset={10}>
           <DropdownMenuGroup>
             <DropdownMenuLabel>Add a block</DropdownMenuLabel>
             {toolbarItems.map(
-              ({ type, description, icon: IconComponent, label }) => (
+              ({ type, description, icon, label }) => (
                 <DropdownMenuItem
                   key={type}
                   onClick={() => onCreateBlock(type)}
                 >
                   <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-                    <IconComponent size={16} weight="bold" />
+                    <HugeiconsIcon icon={icon} size={16} strokeWidth={2.5} />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[13px] font-medium">
@@ -70,14 +71,14 @@ export function CanvasToolbar({ onCreateBlock }: CanvasToolbarProps) {
         className="bg-border mx-1 h-5 w-px lg:my-1 lg:h-px lg:w-5"
       />
       <div className="flex items-center gap-0.5 lg:flex-col">
-        {toolbarItems.map(({ type, icon: IconComponent, label }) => (
+        {toolbarItems.map(({ type, icon, label }) => (
           <ToolButton
             key={type}
             label={`New ${label.toLowerCase()}`}
             onClick={() => onCreateBlock(type)}
             tooltipSide="right"
           >
-            <IconComponent />
+            <HugeiconsIcon icon={icon} />
           </ToolButton>
         ))}
       </div>

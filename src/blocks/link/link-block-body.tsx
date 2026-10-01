@@ -1,6 +1,6 @@
 import { useRef, type FocusEvent, type KeyboardEvent } from 'react';
-import { ArrowUpRightIcon } from '@phosphor-icons/react/dist/csr/ArrowUpRight';
-import { GlobeSimpleIcon } from '@phosphor-icons/react/dist/csr/GlobeSimple';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowUpRight01Icon, GlobeIcon } from '@hugeicons/core-free-icons';
 
 import type { BlockBodyProps, LinkBlockData } from '@/blocks/types';
 import { normalizeHttpUrl } from '@/blocks/link/url';
@@ -159,7 +159,7 @@ function LinkReadView({ block }: { block: LinkBlockData }) {
       target="_blank"
     >
       <span className="bg-card-header text-muted-foreground ring-card-border relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1">
-        <GlobeSimpleIcon size={19} />
+        <HugeiconsIcon icon={GlobeIcon} size={19} />
         {favicon ? <LinkFavicon key={favicon} src={favicon} /> : null}
       </span>
       <span className="min-w-0 flex-1">
@@ -170,7 +170,8 @@ function LinkReadView({ block }: { block: LinkBlockData }) {
           {hostname}
         </span>
       </span>
-      <ArrowUpRightIcon
+      <HugeiconsIcon
+        icon={ArrowUpRight01Icon}
         className="text-muted-foreground mt-0.5 shrink-0 transition-transform duration-150 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
         size={16}
       />

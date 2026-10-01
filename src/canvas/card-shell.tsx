@@ -1,9 +1,7 @@
-import type { Icon } from '@phosphor-icons/react/dist/lib/types';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { Delete01Icon, MoreHorizontalIcon, PencilEdit01Icon } from '@hugeicons/core-free-icons';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { DotsThreeIcon } from '@phosphor-icons/react/dist/csr/DotsThree';
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
-import { TrashIcon } from '@phosphor-icons/react/dist/csr/Trash';
 
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type {
@@ -30,7 +28,7 @@ type CardShellProps = {
     zIndex: number;
     title?: string;
   };
-  icon: Icon;
+  icon: IconSvgElement;
   label: string;
   selected?: boolean;
   dragging?: boolean;
@@ -63,7 +61,7 @@ const resizeDirections: ResizeDirection[] = [
 
 export function CardShell({
   block,
-  icon: IconComponent,
+  icon,
   label,
   selected = false,
   dragging = false,
@@ -148,7 +146,7 @@ export function CardShell({
           onPointerUp={onHeaderPointerUp}
         >
           <span className="bg-card text-muted-foreground ring-card-border flex size-6 items-center justify-center rounded-md ring-1">
-            <IconComponent size={15} weight="bold" />
+            <HugeiconsIcon icon={icon} size={15} strokeWidth={2.5} />
           </span>
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
             <span className="text-muted-foreground shrink-0 text-[11px] font-medium">
@@ -194,16 +192,16 @@ export function CardShell({
                   />
                 }
               >
-                <DotsThreeIcon size={16} weight="bold" />
+                <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={2.5} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" side="bottom" sideOffset={6}>
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={onEdit}>
-                    <PencilSimpleIcon />
+                    <HugeiconsIcon icon={PencilEdit01Icon} />
                     Edit
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onDelete}>
-                    <TrashIcon />
+                    <HugeiconsIcon icon={Delete01Icon} />
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuGroup>

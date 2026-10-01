@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
-import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ChevronRightIcon } from '@hugeicons/core-free-icons';
 
 import { cn } from '@/lib/utils';
 
@@ -36,7 +37,7 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            'bg-popover text-popover-foreground ring-foreground/10 max-h-(--available-height) min-w-44 origin-(--transform-origin) overflow-y-auto rounded-xl p-1.5 shadow-[0_12px_32px_rgb(31_35_31/0.12)] ring-1 transition-[transform,opacity] duration-150 ease-out outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:[will-change:transform,opacity]',
+            'bg-popover text-popover-foreground ring-foreground/10 max-h-(--available-height) min-w-44 origin-(--transform-origin) overflow-y-auto rounded-xl p-1.5 shadow-[0_12px_32px_rgb(31_35_31/0.12)] ring-1 transition-[transform,opacity] duration-100 ease-out [will-change:transform,opacity] outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0',
             className,
           )}
           {...props}
@@ -111,7 +112,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon className="ml-auto" />
+      <HugeiconsIcon icon={ChevronRightIcon} className="ml-auto" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

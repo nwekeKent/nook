@@ -1,6 +1,6 @@
 import { useState, type FocusEvent, type KeyboardEvent } from 'react';
-import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check';
-import { XIcon } from '@phosphor-icons/react/dist/csr/X';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CheckIcon, XIcon } from '@hugeicons/core-free-icons';
 
 import type { BlockBodyProps, TaskBlockData, TaskItem } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
@@ -98,7 +98,7 @@ function TaskEditor({
                     : 'border-card-border bg-card border',
                 )}
               >
-                {item.done ? <CheckIcon size={11} weight="bold" /> : null}
+                {item.done ? <HugeiconsIcon icon={CheckIcon} size={11} strokeWidth={2.5} /> : null}
               </span>
             </button>
             <input
@@ -118,7 +118,7 @@ function TaskEditor({
               onClick={() => removeItem(item.id)}
               type="button"
             >
-              <XIcon size={13} />
+              <HugeiconsIcon icon={XIcon} size={13} />
             </button>
           </li>
         ))}

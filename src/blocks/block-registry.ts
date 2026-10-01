@@ -1,9 +1,6 @@
 import type { ComponentType } from 'react';
-import type { Icon } from '@phosphor-icons/react/dist/lib/types';
-import { CheckSquareIcon } from '@phosphor-icons/react/dist/csr/CheckSquare';
-import { CodeIcon } from '@phosphor-icons/react/dist/csr/Code';
-import { LinkSimpleIcon } from '@phosphor-icons/react/dist/csr/LinkSimple';
-import { NotePencilIcon } from '@phosphor-icons/react/dist/csr/NotePencil';
+import type { IconSvgElement } from '@hugeicons/react';
+import { CodeIcon, Link01Icon, NoteEditIcon, SquareCheckIcon } from '@hugeicons/core-free-icons';
 
 import { CodeBlockBody } from '@/blocks/code/code-block-body';
 import { LinkBlockBody } from '@/blocks/link/link-block-body';
@@ -28,7 +25,7 @@ type BlockFactoryArgs = {
 export type BlockDefinition<TType extends BlockType, TContent> = {
   label: string;
   description: string;
-  icon: Icon;
+  icon: IconSvgElement;
   body: ComponentType<BlockBodyProps>;
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
@@ -55,7 +52,7 @@ export const blockRegistry: {
   note: {
     label: 'Note',
     description: 'Capture a thought or explanation',
-    icon: NotePencilIcon,
+    icon: NoteEditIcon,
     body: NoteBlockBody,
     defaultSize: { width: 320, height: 190 },
     minSize: { width: 220, height: 120 },
@@ -101,7 +98,7 @@ export const blockRegistry: {
   link: {
     label: 'Link',
     description: 'Keep a useful reference nearby',
-    icon: LinkSimpleIcon,
+    icon: Link01Icon,
     body: LinkBlockBody,
     defaultSize: { width: 300, height: 130 },
     minSize: { width: 240, height: 120 },
@@ -124,7 +121,7 @@ export const blockRegistry: {
   task: {
     label: 'Task',
     description: 'Track a short checklist',
-    icon: CheckSquareIcon,
+    icon: SquareCheckIcon,
     body: TaskBlockBody,
     defaultSize: { width: 290, height: 200 },
     minSize: { width: 220, height: 140 },

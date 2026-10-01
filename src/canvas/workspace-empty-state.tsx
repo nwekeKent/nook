@@ -1,4 +1,5 @@
-import { NotePencilIcon } from '@phosphor-icons/react/dist/csr/NotePencil';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { NoteEditIcon } from '@hugeicons/core-free-icons';
 
 import { Button } from '@/components/ui/button';
 
@@ -16,10 +17,11 @@ export function WorkspaceEmptyState({
         className="animate-in fade-in zoom-in-95 slide-in-from-bottom-2 pointer-events-auto w-full max-w-[22rem] text-center duration-300"
       >
         <div className="border-foreground/15 bg-popover/75 mx-auto mb-5 flex size-12 rotate-2 items-center justify-center rounded-[14px] border border-dashed shadow-[5px_6px_0_var(--canvas-edge)] backdrop-blur-sm">
-          <NotePencilIcon
+          <HugeiconsIcon
+            icon={NoteEditIcon}
             className="text-muted-foreground -rotate-2"
             size={21}
-            weight="bold"
+            strokeWidth={2.5}
           />
         </div>
         <p className="text-muted-foreground mb-2 font-mono text-[10px] font-medium tracking-[0.14em] uppercase">
@@ -36,7 +38,7 @@ export function WorkspaceEmptyState({
           anywhere on the canvas.
         </p>
         <Button className="mt-5" onClick={onCreateNote}>
-          <NotePencilIcon />
+          <HugeiconsIcon icon={NoteEditIcon} />
           Create a note
         </Button>
         <p className="text-muted-foreground mt-3 text-[11px]">

@@ -1,9 +1,12 @@
-import { ArrowClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowClockwise';
-import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise';
-import { DownloadSimpleIcon } from '@phosphor-icons/react/dist/csr/DownloadSimple';
-import { GearSixIcon } from '@phosphor-icons/react/dist/csr/GearSix';
-import { KeyboardIcon } from '@phosphor-icons/react/dist/csr/Keyboard';
-import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Download01Icon,
+  KeyboardIcon,
+  RotateCcwIcon,
+  RotateClockwiseIcon,
+  Settings01Icon,
+  Upload01Icon,
+} from '@hugeicons/core-free-icons';
 import { useRef, useState } from 'react';
 
 import { ToolButton } from '@/canvas/tool-button';
@@ -99,10 +102,10 @@ export function WorkspaceHeader() {
 
       <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-0.5 rounded-xl p-1 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm">
         <ToolButton disabled={!canUndo} label="Undo" onClick={undo}>
-          <ArrowCounterClockwiseIcon />
+          <HugeiconsIcon icon={RotateCcwIcon} />
         </ToolButton>
         <ToolButton disabled={!canRedo} label="Redo" onClick={redo}>
-          <ArrowClockwiseIcon />
+          <HugeiconsIcon icon={RotateClockwiseIcon} />
         </ToolButton>
         <span aria-hidden="true" className="bg-border mx-1 h-4 w-px" />
         <DropdownMenu>
@@ -115,24 +118,24 @@ export function WorkspaceHeader() {
               />
             }
           >
-            <GearSixIcon />
+            <HugeiconsIcon icon={Settings01Icon} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="bottom" sideOffset={8}>
             <DropdownMenuGroup>
               <DropdownMenuLabel>Workspace</DropdownMenuLabel>
               <DropdownMenuItem onClick={downloadBackup}>
-                <DownloadSimpleIcon />
+                <HugeiconsIcon icon={Download01Icon} />
                 Export backup
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
-                <UploadSimpleIcon />
+                <HugeiconsIcon icon={Upload01Icon} />
                 Restore backup
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => setShowShortcuts(true)}>
-                <KeyboardIcon />
+                <HugeiconsIcon icon={KeyboardIcon} />
                 Keyboard shortcuts
               </DropdownMenuItem>
             </DropdownMenuGroup>

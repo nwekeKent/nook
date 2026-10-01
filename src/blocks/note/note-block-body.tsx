@@ -1,9 +1,12 @@
 import { useRef } from 'react';
-import { ListBulletsIcon } from '@phosphor-icons/react/dist/csr/ListBullets';
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple';
-import { TextBIcon } from '@phosphor-icons/react/dist/csr/TextB';
-import { TextHOneIcon } from '@phosphor-icons/react/dist/csr/TextHOne';
-import { TextItalicIcon } from '@phosphor-icons/react/dist/csr/TextItalic';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  BoldIcon,
+  Heading01Icon,
+  ItalicIcon,
+  LeftToRightListBulletIcon,
+  PencilEdit01Icon,
+} from '@hugeicons/core-free-icons';
 
 import type { BlockBodyProps, NoteBlockData } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
@@ -14,13 +17,13 @@ type FormatKind = 'bold' | 'italic' | 'heading' | 'list';
 
 const FORMAT_BUTTONS: {
   label: string;
-  icon: typeof TextBIcon;
+  icon: IconSvgElement;
   kind: FormatKind;
 }[] = [
-  { label: 'Bold', icon: TextBIcon, kind: 'bold' },
-  { label: 'Italic', icon: TextItalicIcon, kind: 'italic' },
-  { label: 'Heading', icon: TextHOneIcon, kind: 'heading' },
-  { label: 'List', icon: ListBulletsIcon, kind: 'list' },
+  { label: 'Bold', icon: BoldIcon, kind: 'bold' },
+  { label: 'Italic', icon: ItalicIcon, kind: 'italic' },
+  { label: 'Heading', icon: Heading01Icon, kind: 'heading' },
+  { label: 'List', icon: LeftToRightListBulletIcon, kind: 'list' },
 ];
 
 function applyFormat(
@@ -107,7 +110,7 @@ function NoteEditor({
           onClick={runtime.startEditing}
           type="button"
         >
-          <PencilSimpleIcon size={15} />
+          <HugeiconsIcon icon={PencilEdit01Icon} size={15} />
         </button>
       </div>
     );
@@ -116,7 +119,7 @@ function NoteEditor({
   return (
     <div className="flex h-full flex-col">
       <div className="border-card-border bg-card-header flex h-8 shrink-0 items-center gap-0.5 border-b px-2">
-        {FORMAT_BUTTONS.map(({ label, icon: IconComponent, kind }) => (
+        {FORMAT_BUTTONS.map(({ label, icon, kind }) => (
           <button
             aria-label={label}
             className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring flex size-7 items-center justify-center rounded-md outline-none focus-visible:ring-2"
@@ -137,7 +140,7 @@ function NoteEditor({
             onMouseDown={(event) => event.preventDefault()}
             type="button"
           >
-            <IconComponent size={14} weight="bold" />
+            <HugeiconsIcon icon={icon} size={14} strokeWidth={2.5} />
           </button>
         ))}
       </div>

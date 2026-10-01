@@ -1,6 +1,5 @@
-import { CornersOutIcon } from '@phosphor-icons/react/dist/csr/CornersOut';
-import { MinusIcon } from '@phosphor-icons/react/dist/csr/Minus';
-import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowExpandIcon, MinusIcon, PlusIcon } from '@hugeicons/core-free-icons';
 
 import { ToolButton } from '@/canvas/tool-button';
 
@@ -28,7 +27,7 @@ export function ZoomControls({
       role="group"
     >
       <ToolButton label="Reset view" onClick={onReset} tooltipSide="top">
-        <CornersOutIcon />
+        <HugeiconsIcon icon={ArrowExpandIcon} />
       </ToolButton>
       <span aria-hidden="true" className="bg-border mx-0.5 h-4 w-px" />
       <ToolButton
@@ -37,7 +36,7 @@ export function ZoomControls({
         onClick={onZoomOut}
         tooltipSide="top"
       >
-        <MinusIcon />
+        <HugeiconsIcon icon={MinusIcon} />
       </ToolButton>
       <output className="text-muted-foreground min-w-11 text-center text-[11px] font-medium tabular-nums">
         {zoomPercent}%
@@ -48,7 +47,7 @@ export function ZoomControls({
         onClick={onZoomIn}
         tooltipSide="top"
       >
-        <PlusIcon />
+        <HugeiconsIcon icon={PlusIcon} />
       </ToolButton>
     </div>
   );

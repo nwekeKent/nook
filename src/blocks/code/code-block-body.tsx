@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent } from 'react';
-import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check';
-import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CheckIcon, Copy01Icon } from '@hugeicons/core-free-icons';
 
 import type { BlockBodyProps, CodeBlockData } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
@@ -137,9 +137,9 @@ function CodeEditor({
           type="button"
         >
           {copied ? (
-            <CheckIcon size={15} weight="bold" />
+            <HugeiconsIcon icon={CheckIcon} size={15} strokeWidth={2.5} />
           ) : (
-            <CopyIcon size={15} />
+            <HugeiconsIcon icon={Copy01Icon} size={15} />
           )}
         </button>
         <span className="sr-only" role="status">
