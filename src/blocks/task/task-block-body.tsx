@@ -94,18 +94,21 @@ function TaskEditor({
                 className={cn(
                   'flex size-4 items-center justify-center rounded-[5px]',
                   item.done
-                    ? 'bg-foreground text-background'
+                    ? 'bg-accent-brand text-accent-brand-foreground'
                     : 'border-card-border bg-card border',
                 )}
               >
-                {item.done ? <HugeiconsIcon icon={CheckIcon} size={11} strokeWidth={2.5} /> : null}
+                {item.done ? (
+                  <HugeiconsIcon icon={CheckIcon} size={11} strokeWidth={2.5} />
+                ) : null}
               </span>
             </button>
             <input
               aria-label={`Task: ${item.text || 'Untitled task'}`}
               className={cn(
                 'focus-visible:ring-ring min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none focus-visible:ring-2',
-                item.done && 'text-muted-foreground line-through',
+                item.done &&
+                  'text-muted-foreground decoration-muted-foreground/60 line-through',
               )}
               onChange={(event) => updateItemText(item.id, event.target.value)}
               onFocus={runtime.startEditing}

@@ -29,14 +29,16 @@ const pwaPlugins = isStorybook
           'pwa-icon.svg',
           'pwa-192.png',
           'pwa-512.png',
+          'pwa-maskable-512.png',
+          'apple-touch-icon.png',
         ],
         manifest: {
           name: 'Nook Personal Workspace',
           short_name: 'Nook',
           description:
             'A local-first infinite workspace for notes, code, links, and tasks.',
-          theme_color: '#f3f3f3',
-          background_color: '#f3f3f3',
+          theme_color: '#f6f6f4',
+          background_color: '#f6f6f4',
           display: 'standalone',
           start_url: '/',
           icons: [
@@ -50,7 +52,13 @@ const pwaPlugins = isStorybook
               src: '/pwa-512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any maskable',
+              purpose: 'any',
+            },
+            {
+              src: '/pwa-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
             },
           ],
         },

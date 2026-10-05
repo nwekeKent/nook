@@ -1,7 +1,31 @@
 import type { Preview } from '@storybook/tanstack-react';
+import '@fontsource-variable/geist-mono';
 import '@/index.css';
 
 const preview: Preview = {
+  globalTypes: {
+    theme: {
+      description: 'Color theme',
+      toolbar: {
+        title: 'Theme',
+        icon: 'circlehollow',
+        items: [
+          { value: 'light', title: 'Light' },
+          { value: 'dark', title: 'Dark' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: { theme: 'light' },
+  decorators: [
+    (Story, context) => {
+      const dark = context.globals.theme === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      return <Story />;
+    },
+  ],
   parameters: {
     controls: {
       matchers: {

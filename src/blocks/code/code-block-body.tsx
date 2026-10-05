@@ -107,16 +107,19 @@ function CodeEditor({
   };
 
   return (
-    <div className="flex h-full flex-col" onBlur={handleBlur}>
-      <div className="border-card-border bg-card-header flex min-h-9 shrink-0 items-center gap-2 border-b px-2">
+    <div
+      className="code-surface bg-code flex h-full flex-col"
+      onBlur={handleBlur}
+    >
+      <div className="flex min-h-9 shrink-0 items-center gap-2 border-b border-white/10 px-2">
         <label
-          className="text-muted-foreground text-[12px] font-medium"
+          className="text-code-foreground/70 font-mono text-[11px] font-medium"
           htmlFor={`${block.id}-language`}
         >
           Language
         </label>
         <select
-          className="text-card-foreground focus-visible:ring-ring rounded-sm bg-transparent px-1 py-1 text-[12px] font-medium outline-none focus-visible:ring-2"
+          className="text-code-foreground focus-visible:ring-ring [&>option]:bg-code rounded-sm bg-transparent px-1 py-1 font-mono text-[11px] font-medium outline-none focus-visible:ring-2"
           id={`${block.id}-language`}
           onChange={(event) =>
             setDraft({ ...draft, language: event.target.value })
@@ -132,7 +135,7 @@ function CodeEditor({
         </select>
         <button
           aria-label={copied ? 'Code copied' : 'Copy code'}
-          className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+          className="text-code-foreground/70 hover:text-code-foreground focus-visible:ring-ring ml-auto flex size-8 items-center justify-center rounded-md outline-none hover:bg-white/10 focus-visible:ring-2"
           onClick={copyCode}
           type="button"
         >
@@ -171,7 +174,7 @@ function CodeEditor({
         <div
           ref={measureRef}
           aria-hidden={isEditing}
-          className="shiki-surface bg-code col-start-1 row-start-1 min-h-0 overflow-hidden px-4 py-3.5 font-mono text-[13px] leading-6 [tab-size:2]"
+          className="shiki-surface bg-code col-start-1 row-start-1 min-h-0 overflow-hidden px-4 py-3.5 font-mono text-[12.5px] leading-6 [tab-size:2]"
           dangerouslySetInnerHTML={{
             __html:
               (highlighted?.key === highlightKey ? highlighted.html : null) ??
@@ -183,7 +186,7 @@ function CodeEditor({
             ref={textareaRef}
             aria-label="Code"
             autoFocus={autoFocus}
-            className="code-overlay bg-code text-code-foreground focus-visible:ring-ring col-start-1 row-start-1 min-h-0 w-full resize-none overflow-auto px-4 py-3.5 font-mono text-[13px] leading-6 whitespace-pre-wrap [tab-size:2] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className="code-overlay bg-code text-code-foreground focus-visible:ring-ring col-start-1 row-start-1 min-h-0 w-full resize-none overflow-auto px-4 py-3.5 font-mono text-[12.5px] leading-6 whitespace-pre-wrap [tab-size:2] outline-none focus-visible:ring-2 focus-visible:ring-inset"
             onChange={(event) =>
               setDraft({ ...draft, code: event.target.value })
             }

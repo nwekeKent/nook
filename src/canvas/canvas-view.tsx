@@ -91,7 +91,7 @@ export function CanvasView({
         </MotionConfig>
       </div>
 
-      <div className="bg-popover/75 text-muted-foreground ring-foreground/8 pointer-events-none absolute bottom-4 left-4 z-10 hidden rounded-lg px-2.5 py-1.5 text-[10px] font-medium ring-1 backdrop-blur-sm lg:block">
+      <div className="surface-floating text-muted-foreground pointer-events-none absolute bottom-4 left-4 z-10 hidden px-2.5 py-1.5 text-[10px] font-medium lg:block">
         Scroll to pan <span aria-hidden="true">·</span> Ctrl/Cmd + scroll to
         zoom
       </div>

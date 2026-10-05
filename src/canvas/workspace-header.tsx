@@ -1,14 +1,18 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  ComputerIcon,
   Download01Icon,
   KeyboardIcon,
+  Moon02Icon,
   RotateCcwIcon,
   RotateClockwiseIcon,
   Settings01Icon,
+  Sun01Icon,
   Upload01Icon,
 } from '@hugeicons/core-free-icons';
 import { useRef, useState } from 'react';
 
+import { NookWordmark } from '@/components/nook-wordmark';
 import { ToolButton } from '@/canvas/tool-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,9 +21,12 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useThemeStore, type ThemePreference } from '@/stores/theme-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export function WorkspaceHeader() {
@@ -30,6 +37,8 @@ export function WorkspaceHeader() {
   const persistenceError = useWorkspaceStore((state) => state.persistenceError);
   const canUndo = useWorkspaceStore((state) => state.past.length > 0);
   const canRedo = useWorkspaceStore((state) => state.future.length > 0);
+  const themePreference = useThemeStore((state) => state.preference);
+  const setThemePreference = useThemeStore((state) => state.setPreference);
   const undo = useWorkspaceStore((state) => state.undo);
   const redo = useWorkspaceStore((state) => state.redo);
 
@@ -72,10 +81,8 @@ export function WorkspaceHeader() {
 
   return (
     <header className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-3 sm:inset-x-4 sm:top-4 sm:gap-4">
-      <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-2.5 rounded-xl px-3 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm sm:gap-3 sm:px-3.5">
-        <span className="text-foreground text-[15px] font-semibold tracking-[-0.03em]">
-          nook
-        </span>
+      <div className="surface-floating pointer-events-auto flex h-11 items-center gap-2.5 px-3 sm:gap-3 sm:px-3.5">
+        <NookWordmark className="text-foreground h-[18px] w-auto" />
         <span
           aria-hidden="true"
           className="bg-border hidden h-4 w-px sm:block"
@@ -100,7 +107,7 @@ export function WorkspaceHeader() {
         </span>
       </div>
 
-      <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-0.5 rounded-xl p-1 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm">
+      <div className="surface-floating pointer-events-auto flex h-11 items-center gap-0.5 p-1">
         <ToolButton disabled={!canUndo} label="Undo" onClick={undo}>
           <HugeiconsIcon icon={RotateCcwIcon} />
         </ToolButton>
@@ -134,6 +141,29 @@ export function WorkspaceHeader() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+              <DropdownMenuLabel>Theme</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                onValueChange={(value) =>
+                  setThemePreference(value as ThemePreference)
+                }
+                value={themePreference}
+              >
+                <DropdownMenuRadioItem value="system">
+                  <HugeiconsIcon icon={ComputerIcon} />
+                  System
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="light">
+                  <HugeiconsIcon icon={Sun01Icon} />
+                  Light
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dark">
+                  <HugeiconsIcon icon={Moon02Icon} />
+                  Dark
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => setShowShortcuts(true)}>
                 <HugeiconsIcon icon={KeyboardIcon} />
                 Keyboard shortcuts
@@ -155,14 +185,14 @@ export function WorkspaceHeader() {
       </div>
       {restoreError ? (
         <p
-          className="bg-popover text-destructive ring-foreground/10 pointer-events-auto absolute top-14 right-0 max-w-xs rounded-lg px-3 py-2 text-xs shadow-sm ring-1"
+          className="surface-popup text-destructive pointer-events-auto absolute top-14 right-0 max-w-xs px-3 py-2 text-xs"
           role="alert"
         >
           {restoreError}
         </p>
       ) : null}
       {showShortcuts ? (
-        <aside className="bg-popover ring-foreground/10 pointer-events-auto absolute top-14 right-0 w-[min(18rem,calc(100vw-1.5rem))] rounded-xl p-4 shadow-lg ring-1">
+        <aside className="surface-popup pointer-events-auto absolute top-14 right-0 w-[min(18rem,calc(100vw-1.5rem))] p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold">Keyboard shortcuts</h2>
             <Button
