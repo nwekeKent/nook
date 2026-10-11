@@ -175,7 +175,7 @@ function CodeEditor({
             ref={textareaRef}
             aria-label="Code"
             autoFocus={autoFocus}
-            className="code-overlay bg-code text-code-foreground focus-visible:ring-ring col-start-1 row-start-1 min-h-0 w-full resize-none overflow-auto px-4 py-3.5 font-mono text-[12.5px] leading-6 whitespace-pre-wrap [tab-size:2] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className="code-overlay bg-code text-code-foreground col-start-1 row-start-1 min-h-0 w-full resize-none overflow-auto px-4 py-3.5 font-mono text-[12.5px] leading-6 whitespace-pre-wrap [tab-size:2] outline-none"
             onChange={(event) =>
               setDraft({ ...draft, code: event.target.value })
             }

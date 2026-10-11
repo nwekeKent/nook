@@ -106,7 +106,7 @@ function TaskEditor({
             <input
               aria-label={`Task: ${item.text || 'Untitled task'}`}
               className={cn(
-                'focus-visible:ring-ring min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none focus-visible:ring-2',
+                'min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none',
                 item.done &&
                   'text-muted-foreground decoration-muted-foreground/60 line-through',
               )}
@@ -134,7 +134,7 @@ function TaskEditor({
         <input
           autoFocus={autoFocus}
           aria-label="New task"
-          className="placeholder:text-muted-foreground focus-visible:ring-ring min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none focus-visible:ring-2"
+          className="placeholder:text-muted-foreground min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none"
           onChange={(event) => setNewItemText(event.target.value)}
           onFocus={runtime.startEditing}
           onKeyDown={handleAddKeyDown}

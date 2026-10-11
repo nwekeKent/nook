@@ -74,7 +74,7 @@ function LinkEditor({
             aria-describedby={urlError ? `${block.id}-url-error` : undefined}
             aria-invalid={urlError ? true : undefined}
             autoFocus={autoFocus}
-            className="border-card-border bg-card focus-visible:ring-ring aria-invalid:border-destructive w-full rounded-md border px-2.5 py-2 text-[16px] outline-none focus-visible:ring-2 sm:text-[14px]"
+            className="border-card-border bg-card aria-invalid:border-destructive w-full rounded-md border px-2.5 py-2 text-[16px] outline-none sm:text-[14px]"
             id={`${block.id}-url`}
             inputMode="url"
             onChange={(event) =>
@@ -100,7 +100,7 @@ function LinkEditor({
             Title
           </label>
           <input
-            className="border-card-border bg-card focus-visible:ring-ring w-full rounded-md border px-2.5 py-2 text-[16px] outline-none focus-visible:ring-2 sm:text-[14px]"
+            className="border-card-border bg-card w-full rounded-md border px-2.5 py-2 text-[16px] outline-none sm:text-[14px]"
             id={`${block.id}-title`}
             onChange={(event) =>
               setDraft({ ...draft, pageTitle: event.target.value })

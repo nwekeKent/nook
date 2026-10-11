@@ -148,7 +148,7 @@ function NoteEditor({
         ref={textareaRef}
         aria-label="Note content"
         autoFocus={autoFocus}
-        className="text-card-foreground placeholder:text-muted-foreground focus-visible:ring-ring min-h-0 w-full flex-1 resize-none bg-transparent px-4 py-3.5 text-[14px] leading-[1.55] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="text-card-foreground placeholder:text-muted-foreground min-h-0 w-full flex-1 resize-none bg-transparent px-4 py-3.5 text-[14px] leading-[1.55] outline-none"
         onBlur={handleBlur}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={runtime.startEditing}
