@@ -4,6 +4,8 @@ import { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import { useBlockResize } from '@/canvas/hooks/use-block-resize';
 import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
+import { rectIntersectsViewport } from '@/canvas/geometry';
+import { OffscreenHint } from '@/canvas/offscreen-hint';
 import { classifyPastedText } from '@/canvas/smart-paste';
 import { ZoomControls } from '@/canvas/zoom-controls';
 import { WorkspaceEmptyState } from '@/canvas/workspace-empty-state';
@@ -21,8 +23,23 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
     useShallow((state) => Object.keys(state.blocks)),
   );
   const draggingBlockId = useWorkspaceStore((state) => state.draggingBlockId);
-  const { beginCanvasInteraction, canvasViewProps, zoomControlsProps } =
-    useCanvasViewport();
+  // Counts cards only when none of them is visible; otherwise 0.
+  const offscreenCount = useWorkspaceStore((state) => {
+    const blocks = Object.values(state.blocks);
+    const { canvasSize, viewport } = state;
+    if (blocks.length === 0 || canvasSize.width === 0) return 0;
+    return blocks.some((block) =>
+      rectIntersectsViewport(block, viewport, canvasSize),
+    )
+      ? 0
+      : blocks.length;
+  });
+  const {
+    beginCanvasInteraction,
+    canvasViewProps,
+    fitToContent,
+    zoomControlsProps,
+  } = useCanvasViewport();
   const blockDrag = useBlockDrag(beginCanvasInteraction);
   const blockResize = useBlockResize(beginCanvasInteraction);
   const blockActions = useBlockActions(createBlock);
@@ -54,6 +71,9 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
       />
       {blockIds.length === 0 ? (
         <WorkspaceEmptyState onCreateNote={() => createBlock('note')} />
+      ) : null}
+      {offscreenCount > 0 ? (
+        <OffscreenHint count={offscreenCount} onShowAll={fitToContent} />
       ) : null}
       <ZoomControls {...zoomControlsProps} />
     </>

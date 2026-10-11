@@ -9,7 +9,9 @@ import {
 import { animate } from 'motion/react';
 
 import {
+  boundsOfRects,
   clampZoom,
+  fitBounds,
   normalizeWheelDelta,
   panByScreenDelta,
   zoomAtPoint,
@@ -37,6 +39,8 @@ type ViewportAnimation = {
 const MOMENTUM_THRESHOLD = 0.35;
 const MOMENTUM_MAX_VELOCITY = 2.5;
 const MOMENTUM_DISTANCE = 180;
+// Leaves room for the floating header, toolbar, and zoom controls.
+const FIT_PADDING = 96;
 
 function pointsMatch(a: Point, b: Point) {
   return a.x === b.x && a.y === b.y;
@@ -52,6 +56,9 @@ export function useCanvasViewport() {
   const viewportAnimationRef = useRef<ViewportAnimation | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const zoom = useWorkspaceStore((state) => state.viewport.zoom);
+  const hasBlocks = useWorkspaceStore(
+    (state) => Object.keys(state.blocks).length > 0,
+  );
 
   const renderViewport = useCallback((viewport: Viewport) => {
     pendingViewportRef.current = viewport;
@@ -438,6 +445,36 @@ export function useCanvasViewport() {
     animateTo(INITIAL_VIEWPORT);
   }
 
+  function fitToContent() {
+    const { blocks, canvasSize } = useWorkspaceStore.getState();
+    const bounds = boundsOfRects(Object.values(blocks));
+    if (!bounds) return;
+    animateTo(fitBounds(bounds, canvasSize, FIT_PADDING));
+  }
+
+  const handleFitShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.code !== 'Digit1' ||
+      !event.shiftKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          'input,textarea,select,[contenteditable="true"],[role="menu"],[role="dialog"]',
+        ))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    fitToContent();
+  });
+
+  useLayoutEffect(() => {
+    window.addEventListener('keydown', handleFitShortcut);
+    return () => window.removeEventListener('keydown', handleFitShortcut);
+  }, []);
+
   return {
     canvasViewProps: {
       canvasRef,
@@ -449,9 +486,12 @@ export function useCanvasViewport() {
       worldRef,
     },
     beginCanvasInteraction,
+    fitToContent,
     zoomControlsProps: {
+      canFit: hasBlocks,
       canZoomIn: zoom < MAX_ZOOM,
       canZoomOut: zoom > MIN_ZOOM,
+      onFit: fitToContent,
       onReset: resetView,
       onZoomIn: () => changeZoom(ZOOM_STEP),
       onZoomOut: () => changeZoom(-ZOOM_STEP),

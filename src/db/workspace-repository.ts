@@ -26,6 +26,41 @@ export async function loadWorkspace(
   };
 }
 
+export type WorkspaceChanges = {
+  put: Block[];
+  deleteIds: string[];
+  viewport?: Viewport;
+};
+
+export async function saveWorkspaceChanges(
+  changes: WorkspaceChanges,
+  database: NookDatabase = db,
+): Promise<void> {
+  const put = structuredClone(changes.put);
+  const viewport = changes.viewport && structuredClone(changes.viewport);
+
+  await database.transaction(
+    'rw',
+    database.blocks,
+    database.settings,
+    async () => {
+      if (put.length > 0) await database.blocks.bulkPut(put);
+      if (changes.deleteIds.length > 0) {
+        await database.blocks.bulkDelete(changes.deleteIds);
+      }
+      if (viewport)
+        await database.settings.put({ key: 'viewport', value: viewport });
+    },
+  );
+}
+
+export async function loadBlocks(
+  ids: string[],
+  database: NookDatabase = db,
+): Promise<Array<Block | undefined>> {
+  return database.blocks.bulkGet(ids);
+}
+
 export async function replaceWorkspace(
   blocks: Block[],
   viewport: Viewport,

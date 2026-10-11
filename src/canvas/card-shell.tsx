@@ -286,10 +286,10 @@ export function CardShell({
 
       {selected ? (
         <>
-          <span className="border-accent-brand absolute -top-1.5 -left-1.5 size-2 rounded-[2px] border-[1.5px] bg-white" />
-          <span className="border-accent-brand absolute -top-1.5 -right-1.5 size-2 rounded-[2px] border-[1.5px] bg-white" />
-          <span className="border-accent-brand absolute -bottom-1.5 -left-1.5 size-2 rounded-[2px] border-[1.5px] bg-white" />
-          <span className="border-accent-brand absolute -right-1.5 -bottom-1.5 size-2 rounded-[2px] border-[1.5px] bg-white" />
+          <span className="border-accent-brand bg-card absolute -top-1.5 -left-1.5 size-2 rounded-[2px] border-[1.5px]" />
+          <span className="border-accent-brand bg-card absolute -top-1.5 -right-1.5 size-2 rounded-[2px] border-[1.5px]" />
+          <span className="border-accent-brand bg-card absolute -bottom-1.5 -left-1.5 size-2 rounded-[2px] border-[1.5px]" />
+          <span className="border-accent-brand bg-card absolute -right-1.5 -bottom-1.5 size-2 rounded-[2px] border-[1.5px]" />
         </>
       ) : null}
     </article>

@@ -6,18 +6,7 @@ import type { BlockBodyProps, CodeBlockData } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
 import { useAutoGrow } from '@/canvas/hooks/use-auto-grow';
 import { escapeHtml, highlightCode } from '@/lib/highlighter';
-
-const LANGUAGES = [
-  'typescript',
-  'javascript',
-  'python',
-  'go',
-  'sql',
-  'css',
-  'html',
-  'bash',
-  'json',
-];
+import { CODE_LANGUAGES } from '@/lib/languages';
 
 export function CodeBlockBody({ block, autoFocus, runtime }: BlockBodyProps) {
   if (block.type !== 'code') return null;
@@ -127,7 +116,7 @@ function CodeEditor({
           onFocus={runtime.startEditing}
           value={draft.language}
         >
-          {LANGUAGES.map((language) => (
+          {CODE_LANGUAGES.map((language) => (
             <option key={language} value={language}>
               {language}
             </option>

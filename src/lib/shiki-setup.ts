@@ -1,4 +1,8 @@
-import { createHighlighterCore, type HighlighterCore } from 'shiki/core';
+import {
+  createHighlighterCore,
+  type HighlighterCore,
+  type LanguageRegistration,
+} from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import githubDark from 'shiki/themes/github-dark.mjs';
 import bash from 'shiki/langs/bash.mjs';
@@ -11,7 +15,9 @@ import python from 'shiki/langs/python.mjs';
 import sql from 'shiki/langs/sql.mjs';
 import typescript from 'shiki/langs/typescript.mjs';
 
-const LANGUAGE_MODULES = {
+import type { CodeLanguage } from './languages';
+
+const LANGUAGE_MODULES: Record<CodeLanguage, LanguageRegistration[]> = {
   bash,
   css,
   go,
@@ -22,7 +28,6 @@ const LANGUAGE_MODULES = {
   sql,
   typescript,
 };
-const LANGUAGES = Object.keys(LANGUAGE_MODULES);
 
 let highlighterPromise: Promise<HighlighterCore> | null = null;
 
@@ -39,5 +44,3 @@ export function createCoreHighlighter() {
   }
   return highlighterPromise;
 }
-
-export { LANGUAGES };

@@ -393,6 +393,49 @@ describe('Workspace', () => {
     expect(state.selectedIds.has(newBlocks[0].id)).toBe(true);
   });
 
+  it('creates blocks with single-key shortcuts outside editors', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const countOf = (type: Block['type']) =>
+      Object.values(useWorkspaceStore.getState().blocks).filter(
+        (block) => block.type === type,
+      ).length;
+    const before = { code: countOf('code'), task: countOf('task') };
+
+    screen.getByRole('region', { name: 'Workspace canvas' }).focus();
+    await user.keyboard('c');
+    expect(countOf('code')).toBe(before.code + 1);
+
+    // The new block's title input now has focus, so letters are typed into it.
+    const title = screen.getByRole('textbox', { name: 'Block title' });
+    expect(title).toHaveFocus();
+    await user.keyboard('t');
+    expect(countOf('task')).toBe(before.task);
+    expect(title).toHaveValue('t');
+  });
+
+  it('ignores browser-reserved Mod+Shift creation shortcuts', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const before = Object.keys(useWorkspaceStore.getState().blocks).length;
+
+    screen.getByRole('region', { name: 'Workspace canvas' }).focus();
+    await user.keyboard('{Control>}{Shift>}n{/Shift}{/Control}');
+
+    expect(Object.keys(useWorkspaceStore.getState().blocks)).toHaveLength(
+      before,
+    );
+  });
+
   it('names a new block before entering body editing', async () => {
     const user = userEvent.setup();
     const beforeIds = new Set(Object.keys(useWorkspaceStore.getState().blocks));
@@ -514,7 +557,7 @@ describe('Workspace', () => {
     expect(useWorkspaceStore.getState().editingBlockId).toBe(links[0].id);
   });
 
-  it('deletes and restores a selected block from the keyboard', async () => {
+  it('deletes a selected block, focuses the nearest card, and restores it', async () => {
     const user = userEvent.setup();
     render(
       <TooltipProvider>
@@ -525,9 +568,10 @@ describe('Workspace', () => {
     act(() => useWorkspaceStore.getState().selectBlock('demo-code'));
     await user.keyboard('{Delete}');
     expect(useWorkspaceStore.getState().blocks['demo-code']).toBeUndefined();
+    // The link card's center is closest to the deleted code card's center.
     await waitFor(() => {
       expect(
-        screen.getByRole('article', { name: 'Task block: Canvas prototype' }),
+        screen.getByRole('article', { name: /^Link block:/ }),
       ).toHaveFocus();
     });
 

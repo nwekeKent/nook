@@ -18,7 +18,7 @@ Nook is a local-first infinite workspace for arranging notes, code snippets, lin
 
 ## Local Data
 
-Nook has no account, backend, analytics, or cloud synchronization. Blocks and viewport state are stored in IndexedDB in the current browser profile.
+Nook has no account, backend, analytics, or cloud synchronization. Blocks and viewport state are stored in IndexedDB in the current browser profile. Saves write only the blocks that changed, and tabs open on the same profile (including the installed app) pick up each other's changes instead of overwriting them.
 
 Browser storage can be cleared by browser settings or storage policies. Use **Workspace options → Export backup** to download a versioned JSON backup. Restoring a backup replaces the active workspace after validation and confirmation.
 
@@ -53,6 +53,7 @@ The development server runs at `http://localhost:5500`.
 | `pnpm type-check` | Run TypeScript checks |
 | `pnpm storybook` | Start Storybook on port 6006 |
 | `pnpm build-storybook` | Build Storybook |
+| `pnpm test:e2e` | Run the Playwright end-to-end suite in Chromium (starts the dev server) |
 
 ## Keyboard Shortcuts
 
@@ -60,12 +61,13 @@ The development server runs at `http://localhost:5500`.
 | --- | --- |
 | `Mod + Z` | Undo |
 | `Mod + Shift + Z` | Redo |
-| `Mod + Shift + N` | Create Note |
-| `Mod + Shift + C` | Create Code |
-| `Mod + Shift + L` | Create Link |
-| `Mod + Shift + T` | Create Task |
+| `N` | Create Note (when no field is focused) |
+| `C` | Create Code |
+| `L` | Create Link |
+| `T` | Create Task |
 | `Delete` / `Backspace` | Delete selected card when an editor is not focused |
 | `Escape` | Leave editing and clear selection |
+| `Shift + 1` | Zoom to fit all cards |
 | `Alt` + arrow | Move the selected card by one world unit |
 | `Alt + Shift` + arrow | Move the selected card by ten world units |
 | Arrow keys while canvas is focused | Pan the canvas |
@@ -95,6 +97,6 @@ Canvas transforms are rendered imperatively through `requestAnimationFrame`. Tra
 - Desktop browsers are the v1 target; phone and tablet editing are not optimized.
 - Workspace data does not synchronize between browsers or devices.
 - Link metadata is limited to user-entered titles, hostname derivation, and favicon attempts because arbitrary metadata requests are restricted by CORS.
-- Automated browser tests are not part of the current workflow; cross-browser canvas, PWA installation, and offline reopening are verified manually.
+- A small Playwright suite (`e2e/`) covers core flows in Chromium. Safari and Firefox canvas behavior, PWA installation, and offline reopening are still verified manually.
 
 See `docs/plan.md` and `docs/tech-stack.md` for product constraints and technical decisions. Use `docs/manual-validation.md` for browser/PWA release acceptance and `docs/performance.md` for large-workspace profiling.

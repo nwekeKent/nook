@@ -16,5 +16,7 @@ describe('normalizeHttpUrl', () => {
     expect(normalizeHttpUrl('javascript:alert(1)').url).toBeNull();
     expect(normalizeHttpUrl('file:///etc/passwd').url).toBeNull();
     expect(normalizeHttpUrl('https://').url).toBeNull();
+    expect(normalizeHttpUrl('Remember to call back').url).toBeNull();
+    expect(normalizeHttpUrl('https://bad%20host.com').url).toBeNull();
   });
 });

@@ -58,7 +58,7 @@ export function WorkspaceEmptyState({
           Create a note
         </Button>
         <p className="text-muted-foreground mt-3 text-[11px]">
-          Shortcut: <kbd className="font-mono">Mod Shift N</kbd>
+          Shortcut: <kbd className="font-mono">N</kbd>
         </p>
       </section>
     </div>

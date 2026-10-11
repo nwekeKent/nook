@@ -12,7 +12,13 @@ export function normalizeHttpUrl(value: string): NormalizedHttpUrl {
 
   try {
     const parsed = new URL(candidate);
-    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) {
+    // Chromium percent-encodes spaces in hosts instead of rejecting them, so
+    // "Remember to call back" would otherwise parse as a URL.
+    if (
+      !['http:', 'https:'].includes(parsed.protocol) ||
+      !parsed.hostname ||
+      /[\s%]/.test(parsed.hostname)
+    ) {
       return { url: null, error: 'Enter a valid HTTP or HTTPS URL.' };
     }
     return { url: parsed.href, error: null };
