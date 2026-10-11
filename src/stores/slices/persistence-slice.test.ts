@@ -1,6 +1,7 @@
 import type { Block } from '@/blocks/types';
 import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import { representativeBlocks as demoBlocks } from '@/test/fixtures/workspace-fixtures';
+import { SAVE_DEBOUNCE_MS } from './persistence-slice';
 
 // The persistence slice keeps module-level state (hydration, persisted
 // baseline), so every test loads a fresh copy of the store and database.
@@ -17,7 +18,26 @@ async function loadFreshWorkspace() {
 
 describe('workspace persistence', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('debounces rapid changes into one write after the delay', async () => {
+    const { db, useWorkspaceStore } = await loadFreshWorkspace();
+    const bulkPut = vi.spyOn(db.blocks, 'bulkPut');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    useWorkspaceStore.getState().moveBlock('demo-note', 10, 10);
+    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS - 1);
+    useWorkspaceStore.getState().moveBlock('demo-note', 20, 20);
+    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS - 1);
+    expect(bulkPut).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    await vi.waitFor(() => expect(bulkPut).toHaveBeenCalledTimes(1));
+    expect(bulkPut.mock.calls[0][0]).toEqual([
+      expect.objectContaining({ id: 'demo-note', x: 20, y: 20 }),
+    ]);
   });
 
   it('writes only the blocks that changed', async () => {

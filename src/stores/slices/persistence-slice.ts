@@ -32,6 +32,10 @@ export type PersistenceSlice = {
   applyRemoteChange: (change: WorkspaceChange) => Promise<void>;
 };
 
+// How long edits and view changes settle before they are written. Hiding or
+// closing the tab flushes immediately, so this only bounds crash exposure.
+export const SAVE_DEBOUNCE_MS = 500;
+
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let saveQueue = Promise.resolve();
 let revision = 0;
@@ -198,7 +202,7 @@ export const createPersistenceSlice: StateCreator<
         saveTimer = setTimeout(() => {
           saveTimer = undefined;
           persistSnapshot(get().blocks, get().viewport, currentRevision);
-        }, 300);
+        }, SAVE_DEBOUNCE_MS);
       }
     },
 
