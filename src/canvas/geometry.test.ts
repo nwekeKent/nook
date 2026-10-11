@@ -6,6 +6,7 @@ import {
   normalizeWheelDelta,
   panByScreenDelta,
   rectIntersectsViewport,
+  releaseVelocity,
   resizeRect,
   screenDeltaToWorld,
   screenToWorld,
@@ -157,5 +158,38 @@ describe('canvas geometry', () => {
         canvas,
       )?.id,
     ).toBe('far');
+  });
+
+  describe('releaseVelocity', () => {
+    const start = { x: 0, y: 0 };
+    const sample = (x: number, time: number) => ({ point: { x, y: 0 }, time });
+
+    it('ignores the wobble of a click', () => {
+      expect(
+        releaseVelocity(start, [sample(0, 0), sample(3, 8)], 8, 5, 2.5),
+      ).toEqual({ x: 0, y: 0 });
+    });
+
+    it('ignores a flick followed by a pause before release', () => {
+      expect(
+        releaseVelocity(
+          start,
+          [sample(0, 0), sample(30, 10), sample(60, 20)],
+          320,
+          5,
+          2.5,
+        ),
+      ).toEqual({ x: 0, y: 0 });
+    });
+
+    it('measures a recent flick over the sample window, clamped', () => {
+      const flick = [sample(0, 0), sample(20, 10), sample(40, 20)];
+      expect(releaseVelocity(start, flick, 22, 5, 2.5)).toEqual({ x: 2, y: 0 });
+      const fast = [sample(0, 0), sample(100, 10)];
+      expect(releaseVelocity(start, fast, 12, 5, 2.5)).toEqual({
+        x: 2.5,
+        y: 0,
+      });
+    });
   });
 });

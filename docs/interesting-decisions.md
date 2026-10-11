@@ -25,6 +25,10 @@ The hook separates `previewViewport` (updates only the ref and the DOM) from `co
 
 There's no React render and no IndexedDB write per `pointermove`. Pointer capture keeps the gesture alive when the cursor leaves the card. Both hooks restore DOM styles on unmount, so an interrupted gesture doesn't leave a card stuck mid-transform.
 
+**Hold to drag.** A press on a header or resize handle only becomes a gesture after it has been held for 150ms without wandering more than 5px (`src/canvas/hooks/pointer.ts`). Moving away first abandons the press, so a quick click while the cursor is sweeping stays a click. Before this, the card moved by however far the cursor travelled during the click. The card lifts when the hold registers, which gives feedback before it moves. Canvas panning stays immediate, since wheel and trackpad are the main way to pan.
+
+**Stuck-gesture guards.** Drag, resize, and pan all end on a `pointermove` that reports no primary button held, and on `lostpointercapture`. If a release is swallowed (a context menu, switching windows mid-drag), plain hovering can no longer keep moving things.
+
 ### 5. Exponential zoom that treats wheels and trackpads the same
 
 Zoom uses `zoom * Math.exp(-deltaY * 0.0025)` instead of fixed steps. Trackpad pinch arrives as `wheel` events with `ctrlKey: true`, so one code path handles mouse wheels, pinch gestures, and `Cmd+scroll`. You don't need fragile "is this a trackpad?" heuristics. Wheel deltas are also normalized across `deltaMode` (pixel, line, page) in `geometry.ts#normalizeWheelDelta`, because Firefox reports line units.
@@ -35,7 +39,7 @@ Zoom uses `zoom * Math.exp(-deltaY * 0.0025)` instead of fixed steps. Trackpad p
 
 ### 7. Momentum panning with clamped, sampled velocity
 
-Pan gestures keep the last 4 pointer samples. On release, velocity comes from the final two samples, is clamped to ±2.5 px/ms, and only triggers a pair of Motion springs (one per axis) above a 0.35 threshold. A shared completion counter commits the final viewport after both axes settle. Reduced motion skips momentum entirely.
+Pan gestures keep the last 100ms of pointer samples. On release, `releaseVelocity` (`geometry.ts`) returns zero if the total travel is within the 5px click slop, or if the newest sample is more than 80ms old (the pointer paused before release). Otherwise it averages over the sample window and clamps to ±2.5 px/ms. Only a result above 0.35 triggers a pair of Motion springs (one per axis). Before this, a click with 3px of wobble could coast the scene ~60px, and a drag that paused before release still flew off using its last two samples. A shared completion counter commits the final viewport after both axes settle. Reduced motion skips momentum entirely.
 
 ### 8. Card scroll passes through to the canvas
 

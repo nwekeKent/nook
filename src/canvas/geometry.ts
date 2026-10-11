@@ -187,3 +187,42 @@ export function rectIntersectsViewport(
     topLeft.y < canvas.height
   );
 }
+
+export type PointerSample = { point: Point; time: number };
+
+const VELOCITY_WINDOW_MS = 100;
+const MAX_SAMPLE_AGE_MS = 80;
+
+/**
+ * Release velocity for pan momentum, in px/ms. Returns zero for a click with a
+ * little wobble (total travel within `slop`) and when the pointer paused
+ * before release, so only a real, recent flick coasts.
+ */
+export function releaseVelocity(
+  start: Point,
+  samples: PointerSample[],
+  releasedAt: number,
+  slop: number,
+  maxVelocity: number,
+): Point {
+  const last = samples.at(-1);
+  if (!last) return { x: 0, y: 0 };
+  const travel = Math.hypot(last.point.x - start.x, last.point.y - start.y);
+  if (travel <= slop || releasedAt - last.time > MAX_SAMPLE_AGE_MS) {
+    return { x: 0, y: 0 };
+  }
+
+  const recent = samples.filter(
+    (sample) => last.time - sample.time <= VELOCITY_WINDOW_MS,
+  );
+  const first = recent[0];
+  const elapsed = last.time - first.time;
+  if (elapsed <= 0) return { x: 0, y: 0 };
+
+  const clamp = (value: number) =>
+    Math.max(-maxVelocity, Math.min(maxVelocity, value));
+  return {
+    x: clamp((last.point.x - first.point.x) / elapsed),
+    y: clamp((last.point.y - first.point.y) / elapsed),
+  };
+}

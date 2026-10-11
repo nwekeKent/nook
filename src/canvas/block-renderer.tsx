@@ -35,6 +35,7 @@ export const BlockRenderer = memo(function BlockRenderer({
   onTitleCancel = () => {},
   selected,
   dragging,
+  onHeaderLostPointerCapture,
   onHeaderPointerCancel,
   onHeaderPointerDown,
   onHeaderPointerMove,
@@ -58,6 +59,7 @@ export const BlockRenderer = memo(function BlockRenderer({
       onTitleCommit={onTitleCommit}
       onTitleEdit={onTitleEdit}
       onTitleSubmit={onTitleSubmit}
+      onHeaderLostPointerCapture={onHeaderLostPointerCapture}
       onHeaderPointerCancel={onHeaderPointerCancel}
       onHeaderPointerDown={onHeaderPointerDown}
       onHeaderPointerMove={onHeaderPointerMove}

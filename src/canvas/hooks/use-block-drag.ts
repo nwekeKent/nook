@@ -5,6 +5,11 @@ import {
 } from 'react';
 
 import { screenDeltaToWorld } from '@/canvas/geometry';
+import {
+  exceedsSlop,
+  HOLD_TO_DRAG_MS,
+  isPrimaryButtonHeld,
+} from '@/canvas/hooks/pointer';
 import type { Point } from '@/canvas/viewport-types';
 import type { Viewport } from '@/canvas/viewport-types';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -21,6 +26,9 @@ type DragGesture = {
   nextY: number;
   previousUserSelect: string;
   historyRecorded: boolean;
+  // A press only moves the card once it has been held (see pointer.ts).
+  active: boolean;
+  holdTimer: ReturnType<typeof setTimeout>;
 };
 
 const INTERACTIVE_SELECTOR =
@@ -31,6 +39,7 @@ export type BlockDragProps = {
   onHeaderPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
   onHeaderPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
   onHeaderPointerCancel: (event: ReactPointerEvent<HTMLElement>) => void;
+  onHeaderLostPointerCapture: (event: ReactPointerEvent<HTMLElement>) => void;
 };
 
 export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
@@ -40,6 +49,7 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
     () => () => {
       const drag = dragRef.current;
       if (!drag) return;
+      clearTimeout(drag.holdTimer);
       drag.element.style.removeProperty('transform');
       document.body.style.userSelect = drag.previousUserSelect;
       dragRef.current = null;
@@ -79,9 +89,8 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
     if (historyRecorded) store.recordHistory(`drag:${blockId}`);
     store.selectBlock(blockId);
     store.bringToFront(blockId, { history: false, persist: false });
-    store.setDraggingBlockId(blockId);
 
-    dragRef.current = {
+    const drag: DragGesture = {
       pointerId: event.pointerId,
       blockId,
       startX: block.x,
@@ -93,7 +102,14 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       nextY: block.y,
       previousUserSelect: document.body.style.userSelect,
       historyRecorded,
+      active: false,
+      holdTimer: setTimeout(() => {
+        if (dragRef.current !== drag) return;
+        drag.active = true;
+        useWorkspaceStore.getState().setDraggingBlockId(blockId);
+      }, HOLD_TO_DRAG_MS),
     };
+    dragRef.current = drag;
 
     document.body.style.userSelect = 'none';
   }
@@ -101,6 +117,19 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
   function moveDrag(event: ReactPointerEvent<HTMLElement>) {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+
+    // The release was missed (context menu, another window): stop following.
+    if (!isPrimaryButtonHeld(event)) {
+      endDrag(event);
+      return;
+    }
+    if (!drag.active) {
+      // Moving away before the hold registers means this was a click.
+      if (exceedsSlop(drag.startPointer, event.clientX, event.clientY)) {
+        endDrag(event);
+      }
+      return;
+    }
 
     const delta = screenDeltaToWorld(
       {
@@ -127,15 +156,19 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
     }
 
     dragRef.current = null;
+    clearTimeout(drag.holdTimer);
     const store = useWorkspaceStore.getState();
-    const moved = drag.nextX !== drag.startX || drag.nextY !== drag.startY;
+    const moved =
+      drag.active && (drag.nextX !== drag.startX || drag.nextY !== drag.startY);
     if (moved && !drag.historyRecorded) {
       store.recordHistory(`drag:${drag.blockId}`);
     }
-    store.moveBlock(drag.blockId, drag.nextX, drag.nextY, {
-      history: false,
-      persist: false,
-    });
+    if (moved) {
+      store.moveBlock(drag.blockId, drag.nextX, drag.nextY, {
+        history: false,
+        persist: false,
+      });
+    }
     if (moved || drag.historyRecorded) store.schedulePersist();
     drag.element.style.removeProperty('transform');
     store.setDraggingBlockId(null);
@@ -148,6 +181,7 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       onHeaderPointerMove: moveDrag,
       onHeaderPointerUp: endDrag,
       onHeaderPointerCancel: endDrag,
+      onHeaderLostPointerCapture: endDrag,
     };
   }
 

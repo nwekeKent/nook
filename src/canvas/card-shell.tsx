@@ -50,6 +50,7 @@ type CardShellProps = {
   onTitleCommit: (title: string) => void;
   onTitleSubmit: (title: string) => void;
   onTitleCancel: () => void;
+  onHeaderLostPointerCapture: BlockDragProps['onHeaderLostPointerCapture'];
   onHeaderPointerCancel: BlockDragProps['onHeaderPointerCancel'];
   onHeaderPointerDown: BlockDragProps['onHeaderPointerDown'];
   onHeaderPointerMove: BlockDragProps['onHeaderPointerMove'];
@@ -84,6 +85,7 @@ export function CardShell({
   onTitleCommit,
   onTitleSubmit,
   onTitleCancel,
+  onHeaderLostPointerCapture,
   onHeaderPointerCancel,
   onHeaderPointerDown,
   onHeaderPointerMove,
@@ -156,8 +158,12 @@ export function CardShell({
         )}
       >
         <div
-          className="border-card-border bg-card-header relative flex h-10 shrink-0 cursor-grab touch-none items-center gap-2 border-b px-3 select-none"
+          className={cn(
+            'border-card-border bg-card-header relative flex h-10 shrink-0 touch-none items-center gap-2 border-b px-3 select-none',
+            dragging ? 'cursor-grabbing' : 'cursor-grab',
+          )}
           data-card-header
+          onLostPointerCapture={onHeaderLostPointerCapture}
           onPointerCancel={onHeaderPointerCancel}
           onPointerDown={onHeaderPointerDown}
           onPointerMove={onHeaderPointerMove}

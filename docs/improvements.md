@@ -20,9 +20,55 @@ These were implemented after the initial review:
 - **Selection markers:** use the `bg-card` token instead of white.
 - **Delete focus:** moves to the nearest on-screen card.
 - **Smart paste:** language rules are ordered by specificity with tests for each language. Single words and sentences no longer become links (the new e2e suite caught Chromium accepting spaces in hostnames).
-- **End-to-end tests:** `pnpm test:e2e` runs 7 Playwright tests in Chromium.
+- **End-to-end tests:** `pnpm test:e2e` runs 9 Playwright tests in Chromium.
+- **Interaction bugs found in testing:** cards drifting, moving without a held click, and the canvas coasting. See the next section.
 
 The original write-ups are kept below for context.
+
+---
+
+## Bugs Found in Testing
+
+These came from hands-on use rather than the code review. Each one was reproduced in headless Chromium by sending pointer events with realistic timing, then fixed and covered by a regression test.
+
+### ✅ Quick clicks on a header dragged the card
+
+- **Symptom:** moving the cursor quickly over a card could move it without a deliberate press-and-hold. Clicking back and forth between a note's text and its header made the note drift a few pixels each time.
+- **Cause:** a header drag started on the very first `pointermove` after pointerdown, with no hold or dead zone. Whatever distance the cursor covered during a click became a drag. In the repro, a 60ms click during a 40px sweep moved the card 40px.
+- **Fix:** card drags and resizes now need a click-and-hold: 150ms with no more than 5px of movement (`HOLD_TO_DRAG_MS` and `HOLD_SLOP_PX` in `src/canvas/hooks/pointer.ts`). Moving away before the hold registers abandons the press, so it stays a click that selects and raises the card. The card lifts when the hold registers. Canvas panning is still immediate.
+- **Tests:** `workspace.test.tsx` checks that a quick moving press on a header or resize handle never moves the card. An e2e test reproduces the 40px sweep.
+
+### ✅ Gestures could keep going with no button held
+
+- **Symptom:** after a press whose release was lost, hovering kept moving the card (or panning the canvas) with no button down.
+- **Cause:** the drag, resize, and pan move handlers never checked `event.buttons`, and nothing handled `lostpointercapture`. If the pointerup was swallowed (a macOS Ctrl-click context menu, switching windows mid-drag), the gesture never ended. In the repro, moves with `buttons: 0` after a press kept translating the card.
+- **Fix:** all three handlers end the gesture on a move with no primary button held (`isPrimaryButtonHeld`), and on `lostpointercapture` (`onHeaderLostPointerCapture`, the resize handles' `onLostPointerCapture`, and the canvas's `onLostPointerCapture`).
+- **Tests:** `workspace.test.tsx` covers a stuck card drag and a stuck canvas pan.
+
+### ✅ The canvas coasted after clicks and pauses
+
+- **Symptom:** clicking empty canvas to leave a note could make every card glide to a new spot. Dragging the canvas, stopping, then letting go still flew it off.
+- **Cause:** release velocity came from only the last two pointer samples, with no minimum travel and no check of how old those samples were. A click with 3px of wobble over 8ms coasted the scene ~63px. A 60px drag with a 300ms pause before release coasted to ~498px.
+- **Fix:** `releaseVelocity` in `src/canvas/geometry.ts` returns zero when total travel is within the 5px slop or the newest sample is more than 80ms old. Otherwise it averages over the last 100ms of samples (kept by time, not count) and clamps as before. Real flicks still glide.
+- **Tests:** `geometry.test.ts` covers click wobble, a pause before release, and a clamped flick. An e2e test reproduces the jittery click.
+
+### ✅ The grab cursor showed on empty canvas
+
+- **Symptom:** the open-hand cursor appeared everywhere, suggesting the whole canvas was something to grab.
+- **Fix:** the canvas uses the default cursor. Only card headers, the drag area, show `cursor-grab`, which switches to `cursor-grabbing` while dragging.
+
+### ✅ Sentences and single words pasted as links
+
+- **Symptom:** pasting "Remember to call back" on the canvas created a Link card in Chrome.
+- **Cause:** Chromium percent-encodes spaces in URL hosts instead of rejecting them, so the sentence parsed as a URL. Unit tests run in Node, which rejects it, so they passed. Separately, in every browser a bare word like `hello` normalizes to the valid URL `https://hello/`.
+- **Fix:** `normalizeHttpUrl` rejects hostnames containing whitespace or `%`. Smart paste only makes a link from text with no whitespace and either an explicit `http(s)://` or a dotted host such as `example.com`.
+- **Tests:** caught by the e2e paste test; unit tests in `url.test.ts` and `smart-paste.test.ts`.
+
+### Open: focusing an off-screen card shifts the canvas
+
+- **Symptom:** after Tab, undo, or delete moves focus to a card that is completely off-screen, every card stays visually offset until reload.
+- **Cause:** the canvas `section` uses `overflow-hidden`, which can still be scrolled from code. Focusing an off-screen element makes the browser scroll it into view: the repro scrolled the section by 1440px. That offset isn't part of the viewport state, so nothing corrects it. Partly visible cards don't trigger it.
+- **Proposed fix:** use `overflow-clip` instead of `overflow-hidden` on the canvas section, the workspace wrapper, and the root layout (a clipped box is not a scroll container). Pass `{ preventScroll: true }` to the explicit `focus()` calls in `use-block-actions.ts` and `note-block-body.tsx`.
 
 ---
 

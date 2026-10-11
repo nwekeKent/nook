@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { canvas, createNote, openWorkspace, storedBlocks } from './helpers';
 
@@ -43,6 +43,8 @@ test('drags a card by world units at 200% zoom', async ({ page }) => {
   const grab = { x: box.x + 12, y: box.y + box.height / 2 };
   await page.mouse.move(grab.x, grab.y);
   await page.mouse.down();
+  // Cards only move after a click-and-hold.
+  await page.waitForTimeout(250);
   await page.mouse.move(grab.x + 200, grab.y + 100, { steps: 8 });
   await page.mouse.up();
 
@@ -174,4 +176,85 @@ test('opens keyboard shortcuts as a dialog that closes with Escape', async ({
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(options).toBeFocused();
+});
+
+// Dispatches a press-move-release with mouse-like timing, which Playwright's
+// instant mouse moves can't reproduce.
+function timedPress(
+  page: Page,
+  selector: string,
+  from: { x: number; y: number },
+  dx: number,
+  durationMs: number,
+) {
+  return page.evaluate(
+    async ({ selector, from, dx, durationMs }) => {
+      const target = document.querySelector(selector) as HTMLElement;
+      const init = (x: number, buttons: number) => ({
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        buttons,
+        clientX: x,
+        clientY: from.y,
+      });
+      target.dispatchEvent(new PointerEvent('pointerdown', init(from.x, 1)));
+      const steps = 4;
+      for (let step = 1; step <= steps; step += 1) {
+        await new Promise((resolve) => setTimeout(resolve, durationMs / steps));
+        target.dispatchEvent(
+          new PointerEvent(
+            'pointermove',
+            init(from.x + (dx * step) / steps, 1),
+          ),
+        );
+      }
+      target.dispatchEvent(new PointerEvent('pointerup', init(from.x + dx, 0)));
+      await new Promise((resolve) => setTimeout(resolve, 900));
+    },
+    { selector, from, dx, durationMs },
+  );
+}
+
+test('a quick click while the cursor moves does not drag a card', async ({
+  page,
+}) => {
+  const note = await createNote(page, 'Stay put');
+  await page.keyboard.press('Escape');
+  const header = await note.locator('[data-card-header]').boundingBox();
+  if (!header) throw new Error('Card header is not visible');
+  const left = () =>
+    note.evaluate((element) => (element as HTMLElement).style.left);
+  const before = await left();
+
+  await timedPress(
+    page,
+    '[data-card-header]',
+    { x: header.x + 12, y: header.y + header.height / 2 },
+    40,
+    60,
+  );
+
+  expect(await left()).toBe(before);
+  await expect(note).toHaveCSS('transform', 'none');
+});
+
+test('clicking the canvas with a small wobble does not coast', async ({
+  page,
+}) => {
+  await createNote(page, 'Anchor');
+  await page.keyboard.press('Escape');
+  const world = () =>
+    page.evaluate(
+      () =>
+        (document.querySelector('[data-canvas-world]') as HTMLElement).style
+          .transform,
+    );
+
+  await timedPress(page, '[data-canvas]', { x: 200, y: 400 }, 3, 8);
+
+  // The 3px wobble itself pans; nothing more.
+  expect(await world()).toBe('translate3d(3px, 0px, 0px) scale(1)');
 });

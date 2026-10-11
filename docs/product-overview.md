@@ -18,7 +18,7 @@ This document describes what a user can do with the app in its current state (br
 | Action | How |
 | --- | --- |
 | Pan | Drag empty canvas space, use the scroll wheel, or scroll with two fingers on a trackpad |
-| Pan with momentum | Flick-drag the canvas and it glides to a stop (disabled with reduced motion) |
+| Pan with momentum | Flick-drag the canvas and it glides to a stop. Clicks and drags that pause before release don't glide (disabled with reduced motion) |
 | Zoom toward cursor | `Ctrl/Cmd + scroll` or trackpad pinch. The point under the cursor stays fixed |
 | Zoom in / out | `+` / `−` buttons in the bottom-right zoom controls (10% steps, animated) |
 | See zoom level | Live percentage between the zoom buttons |
@@ -56,9 +56,9 @@ Every block type shares the same card shell:
 
 - **Title:** click the title in the card header to rename it. `Enter` saves the title and moves into editing the body. `Escape` cancels. Clicking away saves. An empty title falls back to the type label, for example "Note".
 - **Select:** click a card to select it. A brand-colored ring and corner markers appear. Clicking empty canvas clears the selection.
-- **Move:** drag a card by its header. The card lifts with a larger shadow, comes to the front, and lands where you release it.
+- **Move:** press and hold a card's header (the hand cursor shows there), then drag. The card lifts with a larger shadow once the hold registers, comes to the front, and lands where you release it. A quick click on the header just selects the card, even if the cursor is moving.
 - **Move with keyboard:** with a card selected, `Alt + arrow` moves it 1 unit and `Alt + Shift + arrow` moves it 10 units. A screen reader announces the new position.
-- **Resize:** a selected card has invisible resize handles on all 4 edges and 4 corners. Each type has a minimum size, so content stays usable.
+- **Resize:** a selected card has invisible resize handles on all 4 edges and 4 corners. Press and hold a handle briefly, then drag. Each type has a minimum size, so content stays usable.
 - **Resize with keyboard:** tab to a resize handle and use the arrow keys (1 unit), or `Shift` + arrows (10 units).
 - **Auto-grow:** cards grow taller while you type, up to 560px. After that their content scrolls.
 - **Card menu (`⋯`):** **Edit** and **Delete**.

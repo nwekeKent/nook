@@ -7,6 +7,11 @@ import {
 } from 'react';
 
 import { resizeRect, screenDeltaToWorld } from '@/canvas/geometry';
+import {
+  exceedsSlop,
+  HOLD_TO_DRAG_MS,
+  isPrimaryButtonHeld,
+} from '@/canvas/hooks/pointer';
 import { blockRegistry } from '@/blocks/block-registry';
 import type { Block } from '@/blocks/types';
 import type { Point } from '@/canvas/viewport-types';
@@ -19,6 +24,7 @@ type ResizeHandleProps = {
   'aria-label': string;
   className: string;
   onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
+  onLostPointerCapture: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => void;
@@ -36,6 +42,9 @@ type ResizeGesture = {
   element: HTMLElement;
   nextBlock: Pick<Block, 'x' | 'y' | 'width' | 'height'>;
   previousUserSelect: string;
+  // A press only resizes once it has been held (see pointer.ts).
+  active: boolean;
+  holdTimer: ReturnType<typeof setTimeout>;
 };
 
 export type BlockResizeProps = {
@@ -95,6 +104,7 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
     () => () => {
       const resize = resizeRef.current;
       if (!resize) return;
+      clearTimeout(resize.holdTimer);
       restoreResizeStyle(resize, resize.startBlock);
       delete resize.element.dataset.resizing;
       document.body.style.userSelect = resize.previousUserSelect;
@@ -120,7 +130,7 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     useWorkspaceStore.getState().selectBlock(blockId);
-    resizeRef.current = {
+    const resize: ResizeGesture = {
       pointerId: event.pointerId,
       blockId,
       direction,
@@ -141,10 +151,16 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
         height: block.height,
       },
       previousUserSelect: document.body.style.userSelect,
+      active: false,
+      holdTimer: setTimeout(() => {
+        if (resizeRef.current !== resize) return;
+        resize.active = true;
+        element.dataset.resizing = 'true';
+        setResizingBlockId(blockId);
+      }, HOLD_TO_DRAG_MS),
     };
-    element.dataset.resizing = 'true';
+    resizeRef.current = resize;
     document.body.style.userSelect = 'none';
-    setResizingBlockId(blockId);
   }
 
   function moveResize(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -152,6 +168,18 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
     if (!resize || resize.pointerId !== event.pointerId) return;
 
     event.preventDefault();
+    // The release was missed (context menu, another window): stop resizing.
+    if (!isPrimaryButtonHeld(event)) {
+      endResize(event);
+      return;
+    }
+    if (!resize.active) {
+      // Moving away before the hold registers means this was a click.
+      if (exceedsSlop(resize.startPointer, event.clientX, event.clientY)) {
+        endResize(event);
+      }
+      return;
+    }
     const delta = screenDeltaToWorld(
       {
         x: event.clientX - resize.startPointer.x,
@@ -176,8 +204,13 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     resizeRef.current = null;
-    useWorkspaceStore.getState().resizeBlock(resize.blockId, resize.nextBlock);
-    restoreResizeStyle(resize, resize.nextBlock);
+    clearTimeout(resize.holdTimer);
+    if (resize.active) {
+      useWorkspaceStore
+        .getState()
+        .resizeBlock(resize.blockId, resize.nextBlock);
+      restoreResizeStyle(resize, resize.nextBlock);
+    }
     delete resize.element.dataset.resizing;
     document.body.style.userSelect = resize.previousUserSelect;
     setResizingBlockId(null);
@@ -220,6 +253,7 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
       'aria-label': directionLabels[direction],
       className: directionCursors[direction],
       onKeyDown: (event) => resizeWithKeyboard(event, blockId, direction),
+      onLostPointerCapture: endResize,
       onPointerCancel: endResize,
       onPointerDown: (event) => startResize(event, blockId, direction),
       onPointerMove: moveResize,

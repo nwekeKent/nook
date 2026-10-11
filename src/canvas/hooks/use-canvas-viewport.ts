@@ -14,6 +14,8 @@ import {
   fitBounds,
   normalizeWheelDelta,
   panByScreenDelta,
+  releaseVelocity,
+  type PointerSample,
   zoomAtPoint,
 } from '@/canvas/geometry';
 import {
@@ -24,12 +26,14 @@ import {
   ZOOM_STEP,
 } from '@/canvas/viewport-constants';
 import type { Point, Viewport } from '@/canvas/viewport-types';
+import { HOLD_SLOP_PX, isPrimaryButtonHeld } from '@/canvas/hooks/pointer';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type PanGesture = {
   pointerId: number;
+  startPoint: Point;
   lastPoint: Point;
-  samples: Array<{ point: Point; time: number }>;
+  samples: PointerSample[];
 };
 
 type ViewportAnimation = {
@@ -39,6 +43,7 @@ type ViewportAnimation = {
 const MOMENTUM_THRESHOLD = 0.35;
 const MOMENTUM_MAX_VELOCITY = 2.5;
 const MOMENTUM_DISTANCE = 180;
+const SAMPLE_WINDOW_MS = 100;
 // Leaves room for the floating header, toolbar, and zoom controls.
 const FIT_PADDING = 96;
 
@@ -355,6 +360,7 @@ export function useCanvasViewport() {
     useWorkspaceStore.getState().clearSelection();
     panGestureRef.current = {
       pointerId: event.pointerId,
+      startPoint: { x: event.clientX, y: event.clientY },
       lastPoint: { x: event.clientX, y: event.clientY },
       samples: [
         {
@@ -372,6 +378,12 @@ export function useCanvasViewport() {
     const gesture = panGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
 
+    // The release was missed (context menu, another window): stop panning.
+    if (!isPrimaryButtonHeld(event)) {
+      endPan(event);
+      return;
+    }
+
     const point = { x: event.clientX, y: event.clientY };
     if (pointsMatch(point, gesture.lastPoint)) return;
 
@@ -381,8 +393,11 @@ export function useCanvasViewport() {
     });
 
     gesture.lastPoint = point;
-    gesture.samples.push({ point, time: performance.now() });
-    if (gesture.samples.length > 4) gesture.samples.shift();
+    const now = performance.now();
+    gesture.samples.push({ point, time: now });
+    while (now - gesture.samples[0].time > SAMPLE_WINDOW_MS) {
+      gesture.samples.shift();
+    }
     previewViewport(nextViewport);
   }
 
@@ -402,29 +417,13 @@ export function useCanvasViewport() {
     event.currentTarget.style.userSelect = '';
     setIsPanning(false);
 
-    const previousSample = gesture.samples.at(-2);
-    const lastSample = gesture.samples.at(-1);
-    const elapsed =
-      lastSample && previousSample ? lastSample.time - previousSample.time : 0;
-    const velocity =
-      elapsed > 0 && lastSample && previousSample
-        ? {
-            x: Math.max(
-              -MOMENTUM_MAX_VELOCITY,
-              Math.min(
-                MOMENTUM_MAX_VELOCITY,
-                (lastSample.point.x - previousSample.point.x) / elapsed,
-              ),
-            ),
-            y: Math.max(
-              -MOMENTUM_MAX_VELOCITY,
-              Math.min(
-                MOMENTUM_MAX_VELOCITY,
-                (lastSample.point.y - previousSample.point.y) / elapsed,
-              ),
-            ),
-          }
-        : { x: 0, y: 0 };
+    const velocity = releaseVelocity(
+      gesture.startPoint,
+      gesture.samples,
+      performance.now(),
+      HOLD_SLOP_PX,
+      MOMENTUM_MAX_VELOCITY,
+    );
 
     if (
       !prefersReducedMotion() &&
@@ -479,6 +478,7 @@ export function useCanvasViewport() {
     canvasViewProps: {
       canvasRef,
       isPanning,
+      onLostPointerCapture: endPan,
       onPointerCancel: endPan,
       onPointerDown: handlePointerDown,
       onPointerMove: handlePointerMove,

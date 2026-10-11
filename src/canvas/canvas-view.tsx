@@ -15,6 +15,7 @@ export type CanvasViewProps = {
   canvasRef: RefObject<HTMLElement | null>;
   worldRef: RefObject<HTMLDivElement | null>;
   isPanning: boolean;
+  onLostPointerCapture: PointerEventHandler<HTMLElement>;
   onPointerCancel: PointerEventHandler<HTMLElement>;
   onPointerDown: PointerEventHandler<HTMLElement>;
   onPointerMove: PointerEventHandler<HTMLElement>;
@@ -31,6 +32,7 @@ export function CanvasView({
   canvasRef,
   worldRef,
   isPanning,
+  onLostPointerCapture,
   onPointerCancel,
   onPointerDown,
   onPointerMove,
@@ -52,11 +54,11 @@ export function CanvasView({
       aria-label="Workspace canvas"
       className={cn(
         'canvas-grid bg-canvas relative h-full touch-none overflow-hidden',
-        isPanning ? 'cursor-grabbing' : 'cursor-grab',
         suppressSelection && 'select-none',
       )}
       data-panning={isPanning}
       data-canvas
+      onLostPointerCapture={onLostPointerCapture}
       onPointerCancel={onPointerCancel}
       onPaste={onPaste}
       onPointerDown={onPointerDown}

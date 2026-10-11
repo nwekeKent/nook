@@ -11,6 +11,7 @@ const noopDragProps: BlockDragProps & {
 } = {
   onDelete: () => {},
   onEdit: () => {},
+  onHeaderLostPointerCapture: () => {},
   onHeaderPointerCancel: () => {},
   onHeaderPointerDown: () => {},
   onHeaderPointerMove: () => {},
