@@ -4,7 +4,11 @@ import { RouterProvider, createRouter } from '@tanstack/react-router';
 
 import { routeTree } from './routeTree.gen';
 import { TooltipProvider } from './components/ui/tooltip';
+import { applyTheme } from './stores/theme-store';
+import '@fontsource-variable/geist-mono';
 import './index.css';
+
+applyTheme();
 
 const router = createRouter({ routeTree });
 

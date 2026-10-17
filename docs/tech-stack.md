@@ -55,7 +55,7 @@ Viewport culling may be added after profiling, but DOM rendering remains the v1 
 | Routing | TanStack Router | Existing type-safe route foundation |
 | Styling | Tailwind CSS 4 | Existing styling system with semantic design-token support |
 | UI primitives | shadcn/ui and Base UI | Existing accessible component foundation |
-| Icons | Phosphor Icons | Existing project-wide icon provider and flexible icon weights |
+| Icons | Hugeicons | Consistent stroke icons rendered through `HugeiconsIcon` |
 | State | Zustand | Selector-based subscriptions and lightweight command-oriented state |
 | Persistence | Dexie and IndexedDB | Async structured local storage with schema migrations |
 | Spatial gestures | Native Pointer and Wheel Events | One coordinate and gesture system with full control over editable cards |
@@ -63,7 +63,7 @@ Viewport culling may be added after profiling, but DOM rendering remains the v1 
 | Offline delivery | vite-plugin-pwa | Installable app shell, offline reopening, and controlled updates |
 | Testing | Vitest, Testing Library, and Storybook | Unit/component coverage, static UI builds, and manual browser profiling surfaces |
 
-v1 ships with a light theme only. Colors still use semantic tokens so a future dark theme can be added without rewriting component styles. There is no theme toggle, system-theme detection, or persisted theme preference in v1.
+Nook supports light, dark, and system themes from **Workspace options → Theme**. Colors use semantic tokens with a `.dark` override. The preference is stored in `localStorage` (not IndexedDB) because an inline script in `index.html` must read it synchronously before first paint to avoid a theme flash. System mode follows OS changes live, and the `theme-color` meta tag is updated to match.
 
 ## 3. Planned Dependencies
 
@@ -188,7 +188,7 @@ The registry is the only place that maps a block type to type-specific rendering
 Each registration provides:
 
 - React component
-- Phosphor icon component
+- Hugeicons icon definition
 - Human-readable label
 - Default dimensions
 - Minimum dimensions
@@ -245,6 +245,14 @@ Persistence behavior:
 - Never write on every pointer-move event.
 - Expose `saving`, `saved`, and `error` status to the UI.
 - Add explicit Dexie versions and migrations for every persisted schema change.
+- Write only what changed. Store records are immutable, so the persistence slice diffs the current block map against the last persisted one by reference and issues `bulkPut`/`bulkDelete` for changed and removed blocks only. Viewport-only saves touch just the `viewport` setting.
+- Full replacement (`replaceWorkspace`) is reserved for first launch and backup restore.
+
+### Multiple Tabs
+
+Nook may be open in several tabs or in a tab and the installed PWA at once. After each successful save, a tab posts the changed block IDs on the `nook-workspace` `BroadcastChannel` (`src/db/workspace-sync.ts`). Other tabs reload those records from IndexedDB, merge them into their store, and mark them as persisted so they are not written back. A restore broadcasts a `reset` and other tabs reload the whole workspace.
+
+Because writes are per block, two tabs only conflict when they edit the same block, and then the last save wins. Receiving a remote change clears that tab's undo history, since restoring an older snapshot would roll back the other tab's work. Viewport changes are not applied across tabs; each tab keeps its own view.
 
 IndexedDB writes can fail because of browser policies, storage limits, or private browsing. Failures must remain visible while preserving the current in-memory state.
 
@@ -265,6 +273,8 @@ Pointer movements and individual keystrokes do not create history entries. Nativ
 Deleting a block is immediate and displays an Undo toast instead of a confirmation dialog.
 
 History is not persisted across reloads.
+
+Snapshots are the previous block-map references rather than deep copies. Because every mutation replaces only the changed record, unchanged blocks are shared between snapshots and an undo step costs one map of pointers, not a clone of every block.
 
 ## 11. JSON Backup and Restore
 
@@ -296,7 +306,7 @@ Link blocks remain client-only in v1:
 - Store the URL immediately.
 - Derive and display the hostname.
 - Allow users to edit the shared card title.
-- Fetch the site's favicon with a neutral Phosphor fallback.
+- Fetch the site's favicon with a neutral globe icon fallback.
 - Clearly tolerate offline and failed favicon requests.
 - Do not depend on guaranteed Open Graph metadata.
 - Do not add a serverless metadata proxy or public scraping API.
@@ -378,9 +388,8 @@ src/
 │       └── useCanvasViewport.ts
 ├── db/
 │   ├── database.ts
-│   └── workspace-repository.ts
-├── providers/
-│   └── IconProvider.tsx
+│   ├── workspace-repository.ts
+│   └── workspace-sync.ts
 ├── stores/
 │   ├── workspace-store.ts
 │   └── slices/
@@ -393,7 +402,9 @@ Create new directories and abstractions only when implementation requires them.
 
 ## 17. Deployment
 
-Vite produces a static build deployable to Vercel, Netlify, or another HTTPS static host. HTTPS is required for reliable service-worker and PWA behavior outside localhost.
+Vite produces a static build. Nook deploys to Vercel through its Git integration: pull requests get preview URLs and `main` deploys to production. `vercel.json` sets the install and build commands, an SPA fallback rewrite, long-lived immutable caching for hashed `/assets/*`, always-revalidate caching for `/`, `/index.html`, and `/sw.js` (so service-worker updates are noticed promptly), and basic security headers. HTTPS is required for reliable service-worker and PWA behavior outside localhost.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs format, lint, type-check, unit tests, and a production build on pull requests and pushes to `main`. Node is pinned to 24 through `.nvmrc` (CI) and `engines` (Vercel). The generated `src/routeTree.gen.ts` is committed so `tsc` works on a fresh checkout before Vite has generated it.
 
 v1 requires no application server, account system, cloud database, or environment variables.
 

@@ -1,11 +1,18 @@
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowExpandIcon, MinusIcon, PlusIcon } from '@hugeicons/core-free-icons';
+import {
+  FitToScreenIcon,
+  Home01Icon,
+  MinusIcon,
+  PlusIcon,
+} from '@hugeicons/core-free-icons';
 
 import { ToolButton } from '@/canvas/tool-button';
 
 export type ZoomControlsProps = {
+  canFit: boolean;
   canZoomIn: boolean;
   canZoomOut: boolean;
+  onFit: () => void;
   onReset: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -13,8 +20,10 @@ export type ZoomControlsProps = {
 };
 
 export function ZoomControls({
+  canFit,
   canZoomIn,
   canZoomOut,
+  onFit,
   onReset,
   onZoomIn,
   onZoomOut,
@@ -23,11 +32,19 @@ export function ZoomControls({
   return (
     <div
       aria-label="Zoom controls"
-      className="bg-popover/95 ring-foreground/10 pointer-events-auto absolute right-3 bottom-3 z-20 flex h-10 items-center gap-0.5 rounded-xl p-0.5 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm sm:right-4 sm:bottom-4"
+      className="surface-floating pointer-events-auto absolute right-3 bottom-3 z-20 flex h-10 items-center gap-0.5 p-0.5 sm:right-4 sm:bottom-4"
       role="group"
     >
+      <ToolButton
+        disabled={!canFit}
+        label="Zoom to fit"
+        onClick={onFit}
+        tooltipSide="top"
+      >
+        <HugeiconsIcon icon={FitToScreenIcon} />
+      </ToolButton>
       <ToolButton label="Reset view" onClick={onReset} tooltipSide="top">
-        <HugeiconsIcon icon={ArrowExpandIcon} />
+        <HugeiconsIcon icon={Home01Icon} />
       </ToolButton>
       <span aria-hidden="true" className="bg-border mx-0.5 h-4 w-px" />
       <ToolButton

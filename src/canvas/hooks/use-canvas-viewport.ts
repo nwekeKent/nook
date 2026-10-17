@@ -9,9 +9,13 @@ import {
 import { animate } from 'motion/react';
 
 import {
+  boundsOfRects,
   clampZoom,
+  fitBounds,
   normalizeWheelDelta,
   panByScreenDelta,
+  releaseVelocity,
+  type PointerSample,
   zoomAtPoint,
 } from '@/canvas/geometry';
 import {
@@ -22,12 +26,14 @@ import {
   ZOOM_STEP,
 } from '@/canvas/viewport-constants';
 import type { Point, Viewport } from '@/canvas/viewport-types';
+import { HOLD_SLOP_PX, isPrimaryButtonHeld } from '@/canvas/hooks/pointer';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type PanGesture = {
   pointerId: number;
+  startPoint: Point;
   lastPoint: Point;
-  samples: Array<{ point: Point; time: number }>;
+  samples: PointerSample[];
 };
 
 type ViewportAnimation = {
@@ -37,6 +43,9 @@ type ViewportAnimation = {
 const MOMENTUM_THRESHOLD = 0.35;
 const MOMENTUM_MAX_VELOCITY = 2.5;
 const MOMENTUM_DISTANCE = 180;
+const SAMPLE_WINDOW_MS = 100;
+// Leaves room for the floating header, toolbar, and zoom controls.
+const FIT_PADDING = 96;
 
 function pointsMatch(a: Point, b: Point) {
   return a.x === b.x && a.y === b.y;
@@ -52,6 +61,9 @@ export function useCanvasViewport() {
   const viewportAnimationRef = useRef<ViewportAnimation | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const zoom = useWorkspaceStore((state) => state.viewport.zoom);
+  const hasBlocks = useWorkspaceStore(
+    (state) => Object.keys(state.blocks).length > 0,
+  );
 
   const renderViewport = useCallback((viewport: Viewport) => {
     pendingViewportRef.current = viewport;
@@ -348,6 +360,7 @@ export function useCanvasViewport() {
     useWorkspaceStore.getState().clearSelection();
     panGestureRef.current = {
       pointerId: event.pointerId,
+      startPoint: { x: event.clientX, y: event.clientY },
       lastPoint: { x: event.clientX, y: event.clientY },
       samples: [
         {
@@ -365,6 +378,12 @@ export function useCanvasViewport() {
     const gesture = panGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
 
+    // The release was missed (context menu, another window): stop panning.
+    if (!isPrimaryButtonHeld(event)) {
+      endPan(event);
+      return;
+    }
+
     const point = { x: event.clientX, y: event.clientY };
     if (pointsMatch(point, gesture.lastPoint)) return;
 
@@ -374,8 +393,11 @@ export function useCanvasViewport() {
     });
 
     gesture.lastPoint = point;
-    gesture.samples.push({ point, time: performance.now() });
-    if (gesture.samples.length > 4) gesture.samples.shift();
+    const now = performance.now();
+    gesture.samples.push({ point, time: now });
+    while (now - gesture.samples[0].time > SAMPLE_WINDOW_MS) {
+      gesture.samples.shift();
+    }
     previewViewport(nextViewport);
   }
 
@@ -395,29 +417,13 @@ export function useCanvasViewport() {
     event.currentTarget.style.userSelect = '';
     setIsPanning(false);
 
-    const previousSample = gesture.samples.at(-2);
-    const lastSample = gesture.samples.at(-1);
-    const elapsed =
-      lastSample && previousSample ? lastSample.time - previousSample.time : 0;
-    const velocity =
-      elapsed > 0 && lastSample && previousSample
-        ? {
-            x: Math.max(
-              -MOMENTUM_MAX_VELOCITY,
-              Math.min(
-                MOMENTUM_MAX_VELOCITY,
-                (lastSample.point.x - previousSample.point.x) / elapsed,
-              ),
-            ),
-            y: Math.max(
-              -MOMENTUM_MAX_VELOCITY,
-              Math.min(
-                MOMENTUM_MAX_VELOCITY,
-                (lastSample.point.y - previousSample.point.y) / elapsed,
-              ),
-            ),
-          }
-        : { x: 0, y: 0 };
+    const velocity = releaseVelocity(
+      gesture.startPoint,
+      gesture.samples,
+      performance.now(),
+      HOLD_SLOP_PX,
+      MOMENTUM_MAX_VELOCITY,
+    );
 
     if (
       !prefersReducedMotion() &&
@@ -438,10 +444,41 @@ export function useCanvasViewport() {
     animateTo(INITIAL_VIEWPORT);
   }
 
+  function fitToContent() {
+    const { blocks, canvasSize } = useWorkspaceStore.getState();
+    const bounds = boundsOfRects(Object.values(blocks));
+    if (!bounds) return;
+    animateTo(fitBounds(bounds, canvasSize, FIT_PADDING));
+  }
+
+  const handleFitShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.code !== 'Digit1' ||
+      !event.shiftKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          'input,textarea,select,[contenteditable="true"],[role="menu"],[role="dialog"]',
+        ))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    fitToContent();
+  });
+
+  useLayoutEffect(() => {
+    window.addEventListener('keydown', handleFitShortcut);
+    return () => window.removeEventListener('keydown', handleFitShortcut);
+  }, []);
+
   return {
     canvasViewProps: {
       canvasRef,
       isPanning,
+      onLostPointerCapture: endPan,
       onPointerCancel: endPan,
       onPointerDown: handlePointerDown,
       onPointerMove: handlePointerMove,
@@ -449,9 +486,12 @@ export function useCanvasViewport() {
       worldRef,
     },
     beginCanvasInteraction,
+    fitToContent,
     zoomControlsProps: {
+      canFit: hasBlocks,
       canZoomIn: zoom < MAX_ZOOM,
       canZoomOut: zoom > MIN_ZOOM,
+      onFit: fitToContent,
       onReset: resetView,
       onZoomIn: () => changeZoom(ZOOM_STEP),
       onZoomOut: () => changeZoom(-ZOOM_STEP),

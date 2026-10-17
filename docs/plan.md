@@ -20,7 +20,7 @@ Canvas behavior and the shared card shell must remain independent from block con
 - DOM-based rendering with CSS transforms
 - Installable PWA that can reopen offline after its first successful load
 - Desktop-first support for current Chrome, Safari, and Firefox
-- Light-only visual theme for v1, built with semantic color tokens
+- Light, dark, and system themes built on semantic color tokens
 - Smooth interaction with at least 100 visible blocks
 - High-frequency gestures stay local during interaction and commit when the gesture ends
 - Feature hooks orchestrate behavior while components remain presentational
@@ -39,7 +39,7 @@ The repository already includes:
 - TanStack Router
 - Tailwind CSS v4
 - shadcn/ui foundations
-- Phosphor Icons with a shared icon provider
+- Hugeicons
 - Vitest and Testing Library
 - Storybook
 - ESLint and Prettier
@@ -128,9 +128,9 @@ No client-only solution can reliably fetch metadata from arbitrary websites beca
 
 ### Icons
 
-**Phosphor Icons** is the single icon provider.
+**Hugeicons** (`@hugeicons/react` with `@hugeicons/core-free-icons`) is the single icon provider.
 
-Use direct icon imports and store icon components in the block registry. Default icon styling comes from `src/providers/IconProvider.tsx`.
+Use direct icon imports, render them through `HugeiconsIcon`, and store icon definitions in the block registry.
 
 ### IDs
 
@@ -164,7 +164,7 @@ Use the tools already installed:
 - Static Storybook builds for isolated UI and manual profiling surfaces
 - React DevTools Profiler and browser Performance tools for drag, pan, and zoom profiling
 
-Browser automation is not part of the current workflow. Cross-browser canvas and PWA acceptance use the maintained manual checklist.
+A small Playwright suite in `e2e/` covers the core flows in Chromium: create/edit/reload, zoomed drag, smart paste, backup round-trip, cross-tab sync, off-screen recovery, and the shortcuts dialog. Safari, Firefox, and PWA acceptance use the maintained manual checklist.
 
 ## Proposed Source Structure
 
@@ -192,8 +192,6 @@ src/
 │   ├── database.ts
 │   └── workspace-repository.ts
 ├── hooks/
-├── providers/
-│   └── IconProvider.tsx
 ├── stores/
 │   └── workspace-store.ts
 └── routes/
@@ -382,7 +380,7 @@ Deliver Code, Link, and Task blocks using the shared registry and shell.
 Each registration provides:
 
 - Render component
-- Phosphor icon component
+- Hugeicons icon definition
 - Human-readable label
 - Default dimensions
 - Minimum dimensions
@@ -620,7 +618,6 @@ These items remain outside v1 unless requirements change:
 - Search and find-on-canvas
 - Sharing
 - Multi-selection and marquee selection
-- Dark mode and theme switching
 - Mobile-first editing
 - Canvas or WebGL rendering
 - Third-party block plugins

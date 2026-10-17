@@ -42,7 +42,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(
-            'bg-foreground text-background origin-(--transform-origin) rounded-lg px-2.5 py-1.5 text-xs font-medium shadow-sm transition-[scale,opacity] duration-100 ease-out data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:scale-[0.97] data-ending-style:opacity-0',
+            'surface-popup text-popover-foreground origin-(--transform-origin) px-2.5 py-1.5 text-xs font-medium transition-[scale,opacity] duration-100 ease-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0',
             className,
           )}
           {...props}

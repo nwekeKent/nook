@@ -103,3 +103,126 @@ export function normalizeWheelDelta(
 
   return delta;
 }
+
+export function boundsOfRects(rects: Rect[]): Rect | null {
+  if (rects.length === 0) return null;
+  const left = Math.min(...rects.map((rect) => rect.x));
+  const top = Math.min(...rects.map((rect) => rect.y));
+  const right = Math.max(...rects.map((rect) => rect.x + rect.width));
+  const bottom = Math.max(...rects.map((rect) => rect.y + rect.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/**
+ * Centers world-space bounds in the canvas. Fitting never zooms past 100%, so
+ * a single small card is shown at its natural size rather than blown up.
+ */
+export function fitBounds(
+  bounds: Rect,
+  canvas: Size,
+  padding: number,
+  maxZoom = 1,
+): Viewport {
+  const availableWidth = Math.max(1, canvas.width - padding * 2);
+  const availableHeight = Math.max(1, canvas.height - padding * 2);
+  const zoom = clampZoom(
+    Math.min(
+      maxZoom,
+      availableWidth / bounds.width,
+      availableHeight / bounds.height,
+    ),
+  );
+  return {
+    x: canvas.width / 2 - (bounds.x + bounds.width / 2) * zoom,
+    y: canvas.height / 2 - (bounds.y + bounds.height / 2) * zoom,
+    zoom,
+  };
+}
+
+/**
+ * The rect whose center is closest to `target`'s center. With a measured
+ * canvas, only rects at least partly on screen are considered, so focus never
+ * jumps somewhere the user can't see.
+ */
+export function nearestVisibleRect<T extends Rect>(
+  target: Rect,
+  candidates: T[],
+  viewport: Viewport,
+  canvas: Size,
+): T | undefined {
+  const measured = canvas.width > 0 && canvas.height > 0;
+  const center = (rect: Rect) => ({
+    x: rect.x + rect.width / 2,
+    y: rect.y + rect.height / 2,
+  });
+  const origin = center(target);
+  let nearest: T | undefined;
+  let nearestDistance = Infinity;
+  for (const candidate of candidates) {
+    if (measured && !rectIntersectsViewport(candidate, viewport, canvas)) {
+      continue;
+    }
+    const point = center(candidate);
+    const distance = Math.hypot(point.x - origin.x, point.y - origin.y);
+    if (distance < nearestDistance) {
+      nearest = candidate;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
+export function rectIntersectsViewport(
+  rect: Rect,
+  viewport: Viewport,
+  canvas: Size,
+): boolean {
+  const topLeft = worldToScreen(rect, viewport);
+  const right = topLeft.x + rect.width * viewport.zoom;
+  const bottom = topLeft.y + rect.height * viewport.zoom;
+  return (
+    right > 0 &&
+    bottom > 0 &&
+    topLeft.x < canvas.width &&
+    topLeft.y < canvas.height
+  );
+}
+
+export type PointerSample = { point: Point; time: number };
+
+const VELOCITY_WINDOW_MS = 100;
+const MAX_SAMPLE_AGE_MS = 80;
+
+/**
+ * Release velocity for pan momentum, in px/ms. Returns zero for a click with a
+ * little wobble (total travel within `slop`) and when the pointer paused
+ * before release, so only a real, recent flick coasts.
+ */
+export function releaseVelocity(
+  start: Point,
+  samples: PointerSample[],
+  releasedAt: number,
+  slop: number,
+  maxVelocity: number,
+): Point {
+  const last = samples.at(-1);
+  if (!last) return { x: 0, y: 0 };
+  const travel = Math.hypot(last.point.x - start.x, last.point.y - start.y);
+  if (travel <= slop || releasedAt - last.time > MAX_SAMPLE_AGE_MS) {
+    return { x: 0, y: 0 };
+  }
+
+  const recent = samples.filter(
+    (sample) => last.time - sample.time <= VELOCITY_WINDOW_MS,
+  );
+  const first = recent[0];
+  const elapsed = last.time - first.time;
+  if (elapsed <= 0) return { x: 0, y: 0 };
+
+  const clamp = (value: number) =>
+    Math.max(-maxVelocity, Math.min(maxVelocity, value));
+  return {
+    x: clamp((last.point.x - first.point.x) / elapsed),
+    y: clamp((last.point.y - first.point.y) / elapsed),
+  };
+}

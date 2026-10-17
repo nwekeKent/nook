@@ -11,6 +11,7 @@ const noopDragProps: BlockDragProps & {
 } = {
   onDelete: () => {},
   onEdit: () => {},
+  onHeaderLostPointerCapture: () => {},
   onHeaderPointerCancel: () => {},
   onHeaderPointerDown: () => {},
   onHeaderPointerMove: () => {},
@@ -53,4 +54,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Gallery: Story = {};
+// Cards fade in on mount; wait so the a11y check doesn't sample mid-animation.
+const settleCards: Story['play'] = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 600));
+};
+
+export const Gallery: Story = { play: settleCards };
+
+export const Dark: Story = {
+  play: settleCards,
+  globals: { theme: 'dark' },
+};

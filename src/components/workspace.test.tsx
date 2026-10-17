@@ -10,6 +10,7 @@ import {
 import userEvent from '@testing-library/user-event';
 
 import type { Block } from '@/blocks/types';
+import { HOLD_TO_DRAG_MS } from '@/canvas/hooks/pointer';
 import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -32,7 +33,23 @@ function blockContent<T extends Block['type']>(
   return block.content as ContentOf<T>;
 }
 
+// Gestures only start after a press has been held; fake just the timers the
+// hold uses so animation frames keep running.
+function useHoldTimers() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+}
+
+function hold() {
+  act(() => {
+    vi.advanceTimersByTime(HOLD_TO_DRAG_MS);
+  });
+}
+
 describe('Workspace', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     act(() => {
       useWorkspaceStore.setState({
@@ -157,6 +174,7 @@ describe('Workspace', () => {
   });
 
   it('previews a header drag and commits it once on release', () => {
+    useHoldTimers();
     render(
       <TooltipProvider>
         <Workspace />
@@ -180,9 +198,12 @@ describe('Workspace', () => {
       true,
     );
     const afterStart = useWorkspaceStore.getState().blocks['demo-note'];
+    hold();
+    expect(useWorkspaceStore.getState().draggingBlockId).toBe('demo-note');
 
     fireEvent.pointerMove(header, {
       button: 0,
+      buttons: 1,
       pointerId: 1,
       clientX: 130,
       clientY: 140,
@@ -206,6 +227,7 @@ describe('Workspace', () => {
   });
 
   it('resizes a selected block horizontally and vertically', () => {
+    useHoldTimers();
     useWorkspaceStore.getState().selectBlock('demo-note');
 
     render(
@@ -228,7 +250,9 @@ describe('Workspace', () => {
       clientX: 100,
       clientY: 100,
     });
+    hold();
     fireEvent.pointerMove(rightHandle, {
+      buttons: 1,
       pointerId: 2,
       clientX: 140,
       clientY: 100,
@@ -250,7 +274,9 @@ describe('Workspace', () => {
       clientX: 100,
       clientY: 100,
     });
+    hold();
     fireEvent.pointerMove(bottomHandle, {
+      buttons: 1,
       pointerId: 3,
       clientX: 100,
       clientY: 132,
@@ -260,6 +286,109 @@ describe('Workspace', () => {
     expect(useWorkspaceStore.getState().blocks['demo-note'].height).toBeCloseTo(
       before.height + 32,
     );
+  });
+
+  it('treats a quick press that moves as a click, not a drag', () => {
+    useHoldTimers();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const header = note.querySelector('[data-card-header]') as HTMLElement;
+    const before = useWorkspaceStore.getState().blocks['demo-note'];
+
+    // A 40px sweep with a click in the middle, released before the hold.
+    fireEvent.pointerDown(header, { button: 0, pointerId: 1, clientX: 100 });
+    fireEvent.pointerMove(header, { buttons: 1, pointerId: 1, clientX: 140 });
+    // Even after the hold time passes, the abandoned press never drags.
+    hold();
+    fireEvent.pointerMove(header, { buttons: 1, pointerId: 1, clientX: 180 });
+    fireEvent.pointerUp(header, { pointerId: 1, clientX: 180 });
+
+    const after = useWorkspaceStore.getState().blocks['demo-note'];
+    expect(after.x).toBe(before.x);
+    expect(note.style.transform).toBe('');
+    expect(useWorkspaceStore.getState().draggingBlockId).toBeNull();
+    expect(useWorkspaceStore.getState().selectedIds.has('demo-note')).toBe(
+      true,
+    );
+  });
+
+  it('stops dragging when moves arrive without the button held', () => {
+    useHoldTimers();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const header = note.querySelector('[data-card-header]') as HTMLElement;
+    const before = useWorkspaceStore.getState().blocks['demo-note'];
+
+    fireEvent.pointerDown(header, { button: 0, pointerId: 1, clientX: 100 });
+    hold();
+    fireEvent.pointerMove(header, { buttons: 1, pointerId: 1, clientX: 120 });
+    // The release was swallowed; the next move reports no buttons.
+    fireEvent.pointerMove(header, { buttons: 0, pointerId: 1, clientX: 300 });
+    fireEvent.pointerMove(header, { buttons: 0, pointerId: 1, clientX: 400 });
+
+    expect(useWorkspaceStore.getState().draggingBlockId).toBeNull();
+    expect(note.style.transform).toBe('');
+    expect(useWorkspaceStore.getState().blocks['demo-note'].x).toBeCloseTo(
+      before.x + 20,
+    );
+  });
+
+  it('ignores a quick press on a resize handle', () => {
+    useHoldTimers();
+    useWorkspaceStore.getState().selectBlock('demo-note');
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const before = useWorkspaceStore.getState().blocks['demo-note'];
+    const handle = within(note).getByRole('button', {
+      name: 'Resize right edge',
+    });
+
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 2, clientX: 100 });
+    fireEvent.pointerMove(handle, { buttons: 1, pointerId: 2, clientX: 160 });
+    fireEvent.pointerUp(handle, { pointerId: 2, clientX: 160 });
+
+    expect(useWorkspaceStore.getState().blocks['demo-note']).toBe(before);
+    expect(note.style.width).toBe(`${before.width}px`);
+  });
+
+  it('ends a canvas pan when moves arrive without the button held', async () => {
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const canvas = screen.getByRole('region', { name: 'Workspace canvas' });
+
+    fireEvent.pointerDown(canvas, { button: 0, pointerId: 4, clientX: 100 });
+    fireEvent.pointerMove(canvas, { buttons: 1, pointerId: 4, clientX: 130 });
+    // Pause past the momentum window so the release doesn't coast.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
+    fireEvent.pointerMove(canvas, { buttons: 0, pointerId: 4, clientX: 400 });
+
+    await waitFor(() =>
+      expect(useWorkspaceStore.getState().viewport.x).toBe(
+        INITIAL_VIEWPORT.x + 30,
+      ),
+    );
+    expect(canvas).toHaveAttribute('data-panning', 'false');
   });
 
   it('resizes selected cards from the keyboard', () => {
@@ -393,6 +522,49 @@ describe('Workspace', () => {
     expect(state.selectedIds.has(newBlocks[0].id)).toBe(true);
   });
 
+  it('creates blocks with single-key shortcuts outside editors', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const countOf = (type: Block['type']) =>
+      Object.values(useWorkspaceStore.getState().blocks).filter(
+        (block) => block.type === type,
+      ).length;
+    const before = { code: countOf('code'), task: countOf('task') };
+
+    screen.getByRole('region', { name: 'Workspace canvas' }).focus();
+    await user.keyboard('c');
+    expect(countOf('code')).toBe(before.code + 1);
+
+    // The new block's title input now has focus, so letters are typed into it.
+    const title = screen.getByRole('textbox', { name: 'Block title' });
+    expect(title).toHaveFocus();
+    await user.keyboard('t');
+    expect(countOf('task')).toBe(before.task);
+    expect(title).toHaveValue('t');
+  });
+
+  it('ignores browser-reserved Mod+Shift creation shortcuts', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const before = Object.keys(useWorkspaceStore.getState().blocks).length;
+
+    screen.getByRole('region', { name: 'Workspace canvas' }).focus();
+    await user.keyboard('{Control>}{Shift>}n{/Shift}{/Control}');
+
+    expect(Object.keys(useWorkspaceStore.getState().blocks)).toHaveLength(
+      before,
+    );
+  });
+
   it('names a new block before entering body editing', async () => {
     const user = userEvent.setup();
     const beforeIds = new Set(Object.keys(useWorkspaceStore.getState().blocks));
@@ -514,7 +686,7 @@ describe('Workspace', () => {
     expect(useWorkspaceStore.getState().editingBlockId).toBe(links[0].id);
   });
 
-  it('deletes and restores a selected block from the keyboard', async () => {
+  it('deletes a selected block, focuses the nearest card, and restores it', async () => {
     const user = userEvent.setup();
     render(
       <TooltipProvider>
@@ -525,9 +697,10 @@ describe('Workspace', () => {
     act(() => useWorkspaceStore.getState().selectBlock('demo-code'));
     await user.keyboard('{Delete}');
     expect(useWorkspaceStore.getState().blocks['demo-code']).toBeUndefined();
+    // The link card's center is closest to the deleted code card's center.
     await waitFor(() => {
       expect(
-        screen.getByRole('article', { name: 'Task block: Canvas prototype' }),
+        screen.getByRole('article', { name: /^Link block:/ }),
       ).toHaveFocus();
     });
 

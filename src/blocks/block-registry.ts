@@ -1,6 +1,11 @@
 import type { ComponentType } from 'react';
 import type { IconSvgElement } from '@hugeicons/react';
-import { CodeIcon, Link01Icon, NoteEditIcon, SquareCheckIcon } from '@hugeicons/core-free-icons';
+import {
+  CodeIcon,
+  Link01Icon,
+  NoteEditIcon,
+  SquareCheckIcon,
+} from '@hugeicons/core-free-icons';
 
 import { CodeBlockBody } from '@/blocks/code/code-block-body';
 import { LinkBlockBody } from '@/blocks/link/link-block-body';
@@ -26,6 +31,7 @@ export type BlockDefinition<TType extends BlockType, TContent> = {
   label: string;
   description: string;
   icon: IconSvgElement;
+  accent: { fg: string; soft: string };
   body: ComponentType<BlockBodyProps>;
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
@@ -53,6 +59,7 @@ export const blockRegistry: {
     label: 'Note',
     description: 'Capture a thought or explanation',
     icon: NoteEditIcon,
+    accent: { fg: 'var(--type-note)', soft: 'var(--type-note-soft)' },
     body: NoteBlockBody,
     defaultSize: { width: 320, height: 190 },
     minSize: { width: 220, height: 120 },
@@ -76,6 +83,7 @@ export const blockRegistry: {
     label: 'Code',
     description: 'Save a highlighted snippet',
     icon: CodeIcon,
+    accent: { fg: 'var(--type-code)', soft: 'var(--type-code-soft)' },
     body: CodeBlockBody,
     defaultSize: { width: 410, height: 230 },
     minSize: { width: 280, height: 160 },
@@ -99,6 +107,7 @@ export const blockRegistry: {
     label: 'Link',
     description: 'Keep a useful reference nearby',
     icon: Link01Icon,
+    accent: { fg: 'var(--type-link)', soft: 'var(--type-link-soft)' },
     body: LinkBlockBody,
     defaultSize: { width: 300, height: 130 },
     minSize: { width: 240, height: 120 },
@@ -122,6 +131,7 @@ export const blockRegistry: {
     label: 'Task',
     description: 'Track a short checklist',
     icon: SquareCheckIcon,
+    accent: { fg: 'var(--type-task)', soft: 'var(--type-task-soft)' },
     body: TaskBlockBody,
     defaultSize: { width: 290, height: 200 },
     minSize: { width: 220, height: 140 },

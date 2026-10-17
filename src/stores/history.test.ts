@@ -28,6 +28,14 @@ describe('workspace history', () => {
     });
   });
 
+  it('shares unchanged block records between snapshots', () => {
+    const untouched = useWorkspaceStore.getState().blocks['demo-code'];
+    useWorkspaceStore.getState().moveBlock('demo-note', 500, 500);
+    useWorkspaceStore.getState().undo();
+
+    expect(useWorkspaceStore.getState().blocks['demo-code']).toBe(untouched);
+  });
+
   it('coalesces repeated movement into one undo step', () => {
     const store = useWorkspaceStore.getState();
     store.moveBlock('demo-note', 200, 200);

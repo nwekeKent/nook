@@ -1,35 +1,86 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  ComputerIcon,
   Download01Icon,
   KeyboardIcon,
+  Moon02Icon,
   RotateCcwIcon,
   RotateClockwiseIcon,
   Settings01Icon,
+  Sun01Icon,
   Upload01Icon,
 } from '@hugeicons/core-free-icons';
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
+import { NookWordmark } from '@/components/nook-wordmark';
 import { ToolButton } from '@/canvas/tool-button';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { formatBytes, getStorageInfo, type StorageInfo } from '@/db/storage';
+import { parseBackup, type WorkspaceBackup } from '@/db/schema';
+import { useThemeStore, type ThemePreference } from '@/stores/theme-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+
+const SHORTCUTS: Array<[action: string, keys: string]> = [
+  ['Undo / redo', 'Mod Z / Mod Shift Z'],
+  ['Create note, code, link, task', 'N / C / L / T'],
+  ['Delete selected card', 'Delete'],
+  ['Move selected card', 'Alt + arrows'],
+  ['Move by 10', 'Alt Shift + arrows'],
+  ['Resize from a focused handle', 'Arrows'],
+  ['Pan focused canvas', 'Arrows'],
+  ['Larger pan or resize step', 'Shift + arrows'],
+  ['Clear editing and selection', 'Escape'],
+];
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Could not restore backup.';
+}
+
+function describeBackup(backup: WorkspaceBackup) {
+  const count = backup.blocks.length;
+  const date = new Date(backup.exportedAt).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  return `This backup from ${date} contains ${count} ${count === 1 ? 'card' : 'cards'}.`;
+}
 
 export function WorkspaceHeader() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const optionsButtonRef = useRef<HTMLButtonElement>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [pendingBackup, setPendingBackup] = useState<WorkspaceBackup | null>(
+    null,
+  );
+  const [restoring, setRestoring] = useState(false);
+  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
   const saveStatus = useWorkspaceStore((state) => state.saveStatus);
   const persistenceError = useWorkspaceStore((state) => state.persistenceError);
   const canUndo = useWorkspaceStore((state) => state.past.length > 0);
   const canRedo = useWorkspaceStore((state) => state.future.length > 0);
+  const themePreference = useThemeStore((state) => state.preference);
+  const setThemePreference = useThemeStore((state) => state.setPreference);
   const undo = useWorkspaceStore((state) => state.undo);
   const redo = useWorkspaceStore((state) => state.redo);
 
@@ -45,21 +96,36 @@ export function WorkspaceHeader() {
     URL.revokeObjectURL(url);
   }
 
-  async function restoreBackup(file: File) {
-    setRestoreError(null);
+  async function readBackup(file: File) {
     try {
       if (file.size > 10 * 1024 * 1024)
         throw new Error('Backup files must be under 10 MB.');
-      const value: unknown = JSON.parse(await file.text());
-      if (!window.confirm('Replace this workspace with the selected backup?'))
-        return;
-      await useWorkspaceStore.getState().restoreBackup(value);
+      let value: unknown;
+      try {
+        value = JSON.parse(await file.text());
+      } catch {
+        throw new Error('This file is not valid JSON.');
+      }
+      // Validate before asking, so the dialog can describe what will load.
+      setPendingBackup(parseBackup(value));
     } catch (error) {
-      setRestoreError(
-        error instanceof Error ? error.message : 'Could not restore backup.',
-      );
+      toast.error(errorMessage(error));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
+
+  async function confirmRestore() {
+    if (!pendingBackup) return;
+    setRestoring(true);
+    try {
+      await useWorkspaceStore.getState().restoreBackup(pendingBackup);
+      setPendingBackup(null);
+      toast.success('Backup restored');
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setRestoring(false);
     }
   }
 
@@ -72,10 +138,8 @@ export function WorkspaceHeader() {
 
   return (
     <header className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-3 sm:inset-x-4 sm:top-4 sm:gap-4">
-      <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-2.5 rounded-xl px-3 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm sm:gap-3 sm:px-3.5">
-        <span className="text-foreground text-[15px] font-semibold tracking-[-0.03em]">
-          nook
-        </span>
+      <div className="surface-floating pointer-events-auto flex h-11 items-center gap-2.5 px-3 sm:gap-3 sm:px-3.5">
+        <NookWordmark className="text-foreground h-[18px] w-auto" />
         <span
           aria-hidden="true"
           className="bg-border hidden h-4 w-px sm:block"
@@ -100,7 +164,7 @@ export function WorkspaceHeader() {
         </span>
       </div>
 
-      <div className="bg-popover/95 ring-foreground/10 pointer-events-auto flex h-11 items-center gap-0.5 rounded-xl p-1 shadow-[0_8px_24px_rgb(31_35_31/0.08)] ring-1 backdrop-blur-sm">
+      <div className="surface-floating pointer-events-auto flex h-11 items-center gap-0.5 p-1">
         <ToolButton disabled={!canUndo} label="Undo" onClick={undo}>
           <HugeiconsIcon icon={RotateCcwIcon} />
         </ToolButton>
@@ -108,10 +172,15 @@ export function WorkspaceHeader() {
           <HugeiconsIcon icon={RotateClockwiseIcon} />
         </ToolButton>
         <span aria-hidden="true" className="bg-border mx-1 h-4 w-px" />
-        <DropdownMenu>
+        <DropdownMenu
+          onOpenChange={(open) => {
+            if (open) void getStorageInfo().then(setStorageInfo);
+          }}
+        >
           <DropdownMenuTrigger
             render={
               <Button
+                ref={optionsButtonRef}
                 aria-label="Workspace options"
                 size="icon"
                 variant="ghost"
@@ -131,6 +200,37 @@ export function WorkspaceHeader() {
                 <HugeiconsIcon icon={Upload01Icon} />
                 Restore backup
               </DropdownMenuItem>
+              {storageInfo?.usage != null ? (
+                <p className="text-muted-foreground px-2 pt-1 pb-1.5 text-[11px]">
+                  {formatBytes(storageInfo.usage)} stored on this device
+                  {storageInfo.persisted
+                    ? ''
+                    : ' · may be cleared by the browser'}
+                </p>
+              ) : null}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Theme</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                onValueChange={(value) =>
+                  setThemePreference(value as ThemePreference)
+                }
+                value={themePreference}
+              >
+                <DropdownMenuRadioItem value="system">
+                  <HugeiconsIcon icon={ComputerIcon} />
+                  System
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="light">
+                  <HugeiconsIcon icon={Sun01Icon} />
+                  Light
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dark">
+                  <HugeiconsIcon icon={Moon02Icon} />
+                  Dark
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
@@ -148,48 +248,63 @@ export function WorkspaceHeader() {
           className="sr-only"
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) void restoreBackup(file);
+            if (file) void readBackup(file);
           }}
           type="file"
         />
       </div>
-      {restoreError ? (
-        <p
-          className="bg-popover text-destructive ring-foreground/10 pointer-events-auto absolute top-14 right-0 max-w-xs rounded-lg px-3 py-2 text-xs shadow-sm ring-1"
-          role="alert"
-        >
-          {restoreError}
-        </p>
-      ) : null}
-      {showShortcuts ? (
-        <aside className="bg-popover ring-foreground/10 pointer-events-auto absolute top-14 right-0 w-[min(18rem,calc(100vw-1.5rem))] rounded-xl p-4 shadow-lg ring-1">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">Keyboard shortcuts</h2>
-            <Button
-              aria-label="Close keyboard shortcuts"
-              onClick={() => setShowShortcuts(false)}
-              size="sm"
-              variant="ghost"
-            >
-              Close
-            </Button>
-          </div>
-          <dl className="text-muted-foreground mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[13px]">
-            <dt>Undo / redo</dt>
-            <dd className="text-foreground">Mod Z / Mod Shift Z</dd>
-            <dt>Create note, code, link, task</dt>
-            <dd className="text-foreground">Mod Shift N/C/L/T</dd>
-            <dt>Delete selected card</dt>
-            <dd className="text-foreground">Delete</dd>
-            <dt>Move selected card</dt>
-            <dd className="text-foreground">Alt + arrows</dd>
-            <dt>Pan focused canvas</dt>
-            <dd className="text-foreground">Arrow keys</dd>
-            <dt>Clear editing and selection</dt>
-            <dd className="text-foreground">Escape</dd>
+      <Dialog onOpenChange={setShowShortcuts} open={showShortcuts}>
+        {/* The menu item that opened it is gone, so return to the trigger. */}
+        <DialogContent finalFocus={optionsButtonRef}>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <dl className="text-muted-foreground mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[13px]">
+            {SHORTCUTS.map(([action, keys]) => (
+              <Fragment key={action}>
+                <dt>{action}</dt>
+                <dd className="text-foreground text-right font-mono text-[12px]">
+                  {keys}
+                </dd>
+              </Fragment>
+            ))}
           </dl>
-        </aside>
-      ) : null}
+          <DialogFooter>
+            <DialogClose render={<Button size="sm" variant="ghost" />}>
+              Close
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog
+        onOpenChange={(open) => {
+          if (!open && !restoring) setPendingBackup(null);
+        }}
+        open={pendingBackup !== null}
+      >
+        <DialogContent>
+          <DialogTitle>Replace this workspace?</DialogTitle>
+          <DialogDescription>
+            {pendingBackup ? describeBackup(pendingBackup) : null} Your current
+            cards will be replaced. Export a backup first if you might need
+            them.
+          </DialogDescription>
+          <DialogFooter>
+            <DialogClose
+              disabled={restoring}
+              render={<Button size="sm" variant="ghost" />}
+            >
+              Cancel
+            </DialogClose>
+            <Button
+              disabled={restoring}
+              onClick={() => void confirmRestore()}
+              size="sm"
+              variant="destructive"
+            >
+              {restoring ? 'Restoring...' : 'Replace workspace'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </AlertDialog>
     </header>
   );
 }

@@ -1,6 +1,6 @@
 # Manual Validation and Release Checklist
 
-Nook targets current desktop Chrome, Safari, and Firefox. Browser interaction and PWA acceptance are intentionally manual; unit/component tests and static builds provide the automated baseline.
+Nook targets current desktop Chrome, Safari, and Firefox. Unit/component tests, a Chromium Playwright suite (`pnpm test:e2e`), and static builds provide the automated baseline. Safari and Firefox interaction and PWA acceptance remain manual.
 
 ## Test Setup
 
@@ -45,7 +45,7 @@ Nook targets current desktop Chrome, Safari, and Firefox. Browser interaction an
 
 ## PWA Checklist
 
-Perform these checks on an HTTPS deployment or localhost production preview.
+Perform these checks on a Vercel preview URL (each pull request gets one) or a localhost production preview.
 
 1. Load the app online and confirm the manifest name, icon, and install action are available.
 2. Install and launch the standalone app; confirm workspace data matches the browser profile.
@@ -66,6 +66,7 @@ pnpm lint
 pnpm test
 pnpm build
 pnpm build-storybook
+pnpm test:e2e
 ```
 
 Record the commit, operating systems, browser versions, viewport sizes, PWA deployment URL, and any deviations. Do not mark the release ready until every automated command passes and all blocking manual findings are resolved.

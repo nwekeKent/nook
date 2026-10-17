@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { BlockType } from '@/blocks/types';
+import { nearestVisibleRect } from '@/canvas/geometry';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type CreateBlock = (type: BlockType) => string;
@@ -10,6 +11,21 @@ function isEditableTarget(target: EventTarget | null) {
   return (
     target instanceof Element &&
     Boolean(target.closest('input,textarea,select,[contenteditable="true"]'))
+  );
+}
+
+const creationShortcuts: Partial<Record<string, BlockType>> = {
+  n: 'note',
+  c: 'code',
+  l: 'link',
+  t: 'task',
+};
+
+// Menus use letter keys for typeahead, so single-key shortcuts stay out.
+function isMenuTarget(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest('[role="menu"],[role="dialog"]'))
   );
 }
 
@@ -68,12 +84,14 @@ export function useBlockActions(createBlock?: CreateBlock) {
       const store = useWorkspaceStore.getState();
       const block = store.blocks[id];
       if (!block) return;
-      const ids = Object.keys(store.blocks);
-      const deletedIndex = ids.indexOf(id);
       store.deleteBlock(id);
-      const remainingIds = Object.keys(useWorkspaceStore.getState().blocks);
-      const focusId =
-        remainingIds[Math.min(deletedIndex, remainingIds.length - 1)];
+      const next = useWorkspaceStore.getState();
+      const focusId = nearestVisibleRect(
+        block,
+        Object.values(next.blocks),
+        next.viewport,
+        next.canvasSize,
+      )?.id;
 
       if (focusId) {
         useWorkspaceStore.getState().selectBlock(focusId);
@@ -126,14 +144,19 @@ export function useBlockActions(createBlock?: CreateBlock) {
         return;
       }
 
-      if (modifier && event.shiftKey && createBlock) {
-        const shortcuts: Partial<Record<string, BlockType>> = {
-          n: 'note',
-          c: 'code',
-          l: 'link',
-          t: 'task',
-        };
-        const type = shortcuts[event.key.toLowerCase()];
+      // Single-key creation, like Figma and tldraw. Mod+Shift+N/T/C are
+      // reserved by browsers (incognito, reopen tab, inspect) and can't be
+      // reliably intercepted.
+      if (
+        createBlock &&
+        !modifier &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !event.repeat &&
+        !isEditableTarget(event.target) &&
+        !isMenuTarget(event.target)
+      ) {
+        const type = creationShortcuts[event.key.toLowerCase()];
         if (type) {
           event.preventDefault();
           createBlock(type);

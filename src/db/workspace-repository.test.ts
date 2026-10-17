@@ -1,7 +1,11 @@
 import { representativeBlocks as demoBlocks } from '@/test/fixtures/workspace-fixtures';
 import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import { NookDatabase } from './database';
-import { loadWorkspace, replaceWorkspace } from './workspace-repository';
+import {
+  loadWorkspace,
+  replaceWorkspace,
+  saveWorkspaceChanges,
+} from './workspace-repository';
 
 describe('workspace repository', () => {
   let database: NookDatabase;
@@ -41,6 +45,26 @@ describe('workspace repository', () => {
     const stored = await loadWorkspace(database);
     expect(stored.blocks).toEqual([demoBlocks[0]]);
     expect(stored.viewport).toEqual({ x: 20, y: 30, zoom: 1.2 });
+  });
+
+  it('applies incremental changes without touching other blocks', async () => {
+    await replaceWorkspace(demoBlocks, INITIAL_VIEWPORT, database);
+    const moved = { ...demoBlocks[0], x: 999 };
+
+    await saveWorkspaceChanges(
+      {
+        put: [moved],
+        deleteIds: [demoBlocks[1].id],
+        viewport: { x: 1, y: 2, zoom: 1.1 },
+      },
+      database,
+    );
+
+    const stored = await loadWorkspace(database);
+    expect(stored.blocks).toHaveLength(demoBlocks.length - 1);
+    expect(stored.blocks).toContainEqual(moved);
+    expect(stored.blocks).toContainEqual(demoBlocks[2]);
+    expect(stored.viewport).toEqual({ x: 1, y: 2, zoom: 1.1 });
   });
 
   it('keeps existing data when replacement fails', async () => {

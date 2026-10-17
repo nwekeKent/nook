@@ -6,6 +6,9 @@ import type { WorkspaceStore } from '../workspace-store';
 const HISTORY_LIMIT = 50;
 const COALESCE_MS = 600;
 
+// Blocks are immutable: every mutation replaces the changed record and the
+// map. A snapshot is therefore just the previous map reference, which shares
+// every unchanged block with its neighbours instead of deep-copying them.
 type BlockSnapshot = Record<string, Block>;
 
 export type HistorySlice = {
@@ -18,10 +21,6 @@ export type HistorySlice = {
   undo: () => void;
   redo: () => void;
 };
-
-function cloneBlocks(blocks: BlockSnapshot): BlockSnapshot {
-  return structuredClone(blocks);
-}
 
 export const createHistorySlice: StateCreator<
   WorkspaceStore,
@@ -46,7 +45,7 @@ export const createHistorySlice: StateCreator<
     }
 
     set({
-      past: [...state.past, cloneBlocks(state.blocks)].slice(-HISTORY_LIMIT),
+      past: [...state.past, state.blocks].slice(-HISTORY_LIMIT),
       future: [],
       historyKey: key,
       historyTimestamp: now,
@@ -62,12 +61,9 @@ export const createHistorySlice: StateCreator<
     if (!previous) return;
 
     set({
-      blocks: cloneBlocks(previous),
+      blocks: previous,
       past: state.past.slice(0, -1),
-      future: [cloneBlocks(state.blocks), ...state.future].slice(
-        0,
-        HISTORY_LIMIT,
-      ),
+      future: [state.blocks, ...state.future].slice(0, HISTORY_LIMIT),
       selectedIds: new Set(),
       editingBlockId: null,
       titleEditingBlockId: null,
@@ -82,8 +78,8 @@ export const createHistorySlice: StateCreator<
     if (!next) return;
 
     set({
-      blocks: cloneBlocks(next),
-      past: [...state.past, cloneBlocks(state.blocks)].slice(-HISTORY_LIMIT),
+      blocks: next,
+      past: [...state.past, state.blocks].slice(-HISTORY_LIMIT),
       future: state.future.slice(1),
       selectedIds: new Set(),
       editingBlockId: null,

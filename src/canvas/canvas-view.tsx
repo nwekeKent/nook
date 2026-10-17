@@ -15,6 +15,7 @@ export type CanvasViewProps = {
   canvasRef: RefObject<HTMLElement | null>;
   worldRef: RefObject<HTMLDivElement | null>;
   isPanning: boolean;
+  onLostPointerCapture: PointerEventHandler<HTMLElement>;
   onPointerCancel: PointerEventHandler<HTMLElement>;
   onPointerDown: PointerEventHandler<HTMLElement>;
   onPointerMove: PointerEventHandler<HTMLElement>;
@@ -31,6 +32,7 @@ export function CanvasView({
   canvasRef,
   worldRef,
   isPanning,
+  onLostPointerCapture,
   onPointerCancel,
   onPointerDown,
   onPointerMove,
@@ -52,11 +54,11 @@ export function CanvasView({
       aria-label="Workspace canvas"
       className={cn(
         'canvas-grid bg-canvas relative h-full touch-none overflow-hidden',
-        isPanning ? 'cursor-grabbing' : 'cursor-grab',
         suppressSelection && 'select-none',
       )}
       data-panning={isPanning}
       data-canvas
+      onLostPointerCapture={onLostPointerCapture}
       onPointerCancel={onPointerCancel}
       onPaste={onPaste}
       onPointerDown={onPointerDown}
@@ -91,7 +93,7 @@ export function CanvasView({
         </MotionConfig>
       </div>
 
-      <div className="bg-popover/75 text-muted-foreground ring-foreground/8 pointer-events-none absolute bottom-4 left-4 z-10 hidden rounded-lg px-2.5 py-1.5 text-[10px] font-medium ring-1 backdrop-blur-sm lg:block">
+      <div className="surface-floating text-muted-foreground pointer-events-none absolute bottom-4 left-4 z-10 hidden px-2.5 py-1.5 text-[10px] font-medium lg:block">
         Scroll to pan <span aria-hidden="true">·</span> Ctrl/Cmd + scroll to
         zoom
       </div>

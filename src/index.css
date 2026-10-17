@@ -3,9 +3,12 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -27,6 +30,20 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-canvas: var(--canvas);
+  --color-accent-brand: var(--accent-brand);
+  --color-accent-brand-foreground: var(--accent-brand-foreground);
+  --color-accent-brand-soft: var(--accent-brand-soft);
+  --color-type-note: var(--type-note);
+  --color-type-note-soft: var(--type-note-soft);
+  --color-type-code: var(--type-code);
+  --color-type-code-soft: var(--type-code-soft);
+  --color-type-link: var(--type-link);
+  --color-type-link-soft: var(--type-link-soft);
+  --color-type-task: var(--type-task);
+  --color-type-task-soft: var(--type-task-soft);
+  --shadow-surface-sm: var(--surface-shadow-sm);
+  --shadow-surface-md: var(--surface-shadow-md);
+  --shadow-surface-lg: var(--surface-shadow-lg);
   --color-code: var(--code);
   --color-code-foreground: var(--code-foreground);
   --color-code-keyword: var(--code-keyword);
@@ -43,35 +60,101 @@
 
 :root {
   color-scheme: light;
-  --background: #f3f3f3;
-  --foreground: #20231f;
-  --canvas: #f3f3f3;
+  --background: #f6f6f4;
+  --foreground: #1b1e1a;
+  --canvas: #f6f6f4;
   --canvas-edge: rgb(224 227 221 / 0.5);
-  --grid-dot: #d3d7cf;
+  --grid-dot: #d6dad2;
   --card: #ffffff;
-  --card-foreground: #20231f;
-  --card-border: #e0e3dd;
-  --card-header: #f0f1ee;
+  --card-foreground: #1b1e1a;
+  --card-border: #e2e5df;
+  --card-header: #f4f5f2;
   --popover: #ffffff;
-  --popover-foreground: #20231f;
-  --primary: #20231f;
+  --popover-foreground: #1b1e1a;
+  --primary: #2f6f5e;
   --primary-foreground: #ffffff;
   --secondary: #eef0eb;
-  --secondary-foreground: #20231f;
+  --secondary-foreground: #1b1e1a;
   --muted: #eef0eb;
-  --muted-foreground: #6f756e;
+  --muted-foreground: #5d645b;
   --accent: #eef0eb;
-  --accent-foreground: #20231f;
-  --destructive: #b84040;
+  --accent-foreground: #1b1e1a;
+  --destructive: #b3372f;
   --border: #e2e5df;
   --input: #e2e5df;
-  --ring: #7c827a;
+  --ring: #2f6f5e;
+  --accent-brand: #2f6f5e;
+  --accent-brand-foreground: #ffffff;
+  --accent-brand-soft: #e6f1ed;
+  --type-note: #8a5a00;
+  --type-note-soft: #fbf1dc;
+  --type-code: #3b5bb5;
+  --type-code-soft: #e8edfa;
+  --type-link: #1f6f8b;
+  --type-link-soft: #e1f1f6;
+  --type-task: var(--accent-brand);
+  --type-task-soft: var(--accent-brand-soft);
+  --surface-shadow-sm:
+    0 0 0 1px rgb(20 24 20 / 0.04), 0 1px 2px rgb(20 24 20 / 0.05);
+  --surface-shadow-md:
+    0 0 0 1px rgb(20 24 20 / 0.06), 0 1px 2px rgb(20 24 20 / 0.05),
+    0 6px 16px -4px rgb(20 24 20 / 0.08);
+  --surface-shadow-lg:
+    0 0 0 1px rgb(20 24 20 / 0.06), 0 2px 4px rgb(20 24 20 / 0.06),
+    0 16px 40px -8px rgb(20 24 20 / 0.16);
   --code: #242824;
+  --code-border: transparent;
   --code-foreground: #dfe5dc;
   --code-keyword: #d7b982;
   --code-function: #a9c9b0;
   --code-parameter: #b7c6dd;
   --radius: 0.625rem;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0f1110;
+  --foreground: #e8ebe6;
+  --canvas: #0f1110;
+  --canvas-edge: rgb(42 47 43 / 0.5);
+  --grid-dot: #262b27;
+  --card: #171a18;
+  --card-foreground: #e8ebe6;
+  --card-border: #2a2f2b;
+  --card-header: #1c201d;
+  --popover: #171a18;
+  --popover-foreground: #e8ebe6;
+  --primary: #5fb89f;
+  --primary-foreground: #0b1511;
+  --secondary: #202421;
+  --secondary-foreground: #e8ebe6;
+  --muted: #202421;
+  --muted-foreground: #9aa398;
+  --accent: #202421;
+  --accent-foreground: #e8ebe6;
+  --destructive: #f08a82;
+  --border: #2a2f2b;
+  --input: #2a2f2b;
+  --ring: #5fb89f;
+  --accent-brand: #5fb89f;
+  --accent-brand-foreground: #0b1511;
+  --accent-brand-soft: #1a2b25;
+  --type-note: #e3b25a;
+  --type-note-soft: #2c2412;
+  --type-code: #8fa8ec;
+  --type-code-soft: #1b2236;
+  --type-link: #6cc0dc;
+  --type-link-soft: #14262d;
+  --surface-shadow-sm:
+    0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+  --surface-shadow-md:
+    0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4),
+    0 8px 20px -4px rgb(0 0 0 / 0.5);
+  --surface-shadow-lg:
+    0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 4px rgb(0 0 0 / 0.4),
+    0 20px 48px -8px rgb(0 0 0 / 0.7);
+  --code: #0b0d0c;
+  --code-border: rgb(255 255 255 / 0.06);
 }
 
 @layer base {
@@ -101,8 +184,8 @@
   }
 
   ::selection {
-    color: var(--primary-foreground);
-    background: var(--primary);
+    color: var(--accent-brand-foreground);
+    background: var(--accent-brand);
   }
 }
 
@@ -116,6 +199,10 @@
     );
     background-position: 0 0;
     background-size: 24px 24px;
+  }
+
+  .code-surface {
+    box-shadow: inset 0 0 0 1px var(--code-border);
   }
 
   .shiki-surface .shiki {
@@ -207,7 +294,7 @@
   }
 
   .note-markdown blockquote {
-    border-left: 2px solid var(--border);
+    border-left: 2px solid var(--type-note-soft);
     padding-left: 0.75em;
     margin: 0.5em 0;
     color: var(--muted-foreground);
@@ -225,6 +312,24 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+@utility surface-floating {
+  @apply rounded-xl;
+  background-color: color-mix(in srgb, var(--popover) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--surface-shadow-md);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--popover);
+    backdrop-filter: none;
+  }
+}
+
+@utility surface-popup {
+  @apply rounded-xl;
+  background-color: var(--popover);
+  box-shadow: var(--surface-shadow-lg);
 }
 
 @media (prefers-reduced-motion: reduce) {

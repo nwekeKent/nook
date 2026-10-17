@@ -1,7 +1,17 @@
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import { Delete01Icon, MoreHorizontalIcon, PencilEdit01Icon } from '@hugeicons/core-free-icons';
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import {
+  Delete01Icon,
+  MoreHorizontalIcon,
+  PencilEdit01Icon,
+} from '@hugeicons/core-free-icons';
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type {
@@ -29,6 +39,7 @@ type CardShellProps = {
     title?: string;
   };
   icon: IconSvgElement;
+  accent: { fg: string; soft: string };
   label: string;
   selected?: boolean;
   dragging?: boolean;
@@ -39,6 +50,7 @@ type CardShellProps = {
   onTitleCommit: (title: string) => void;
   onTitleSubmit: (title: string) => void;
   onTitleCancel: () => void;
+  onHeaderLostPointerCapture: BlockDragProps['onHeaderLostPointerCapture'];
   onHeaderPointerCancel: BlockDragProps['onHeaderPointerCancel'];
   onHeaderPointerDown: BlockDragProps['onHeaderPointerDown'];
   onHeaderPointerMove: BlockDragProps['onHeaderPointerMove'];
@@ -62,6 +74,7 @@ const resizeDirections: ResizeDirection[] = [
 export function CardShell({
   block,
   icon,
+  accent,
   label,
   selected = false,
   dragging = false,
@@ -72,6 +85,7 @@ export function CardShell({
   onTitleCommit,
   onTitleSubmit,
   onTitleCancel,
+  onHeaderLostPointerCapture,
   onHeaderPointerCancel,
   onHeaderPointerDown,
   onHeaderPointerMove,
@@ -82,6 +96,7 @@ export function CardShell({
 }: CardShellProps) {
   const [titleDraft, setTitleDraft] = useState(block.title ?? '');
   const cancelTitleRef = useRef(false);
+  const reduceMotion = useReducedMotion();
 
   function commitTitle() {
     if (cancelTitleRef.current) {
@@ -111,13 +126,17 @@ export function CardShell({
       data-block
       data-block-id={block.id}
       tabIndex={-1}
-      style={{
-        left: block.x,
-        top: block.y,
-        width: block.width,
-        height: block.height,
-        zIndex: block.zIndex,
-      }}
+      style={
+        {
+          '--card-accent': accent.fg,
+          '--card-accent-soft': accent.soft,
+          left: block.x,
+          top: block.y,
+          width: block.width,
+          height: block.height,
+          zIndex: block.zIndex,
+        } as CSSProperties
+      }
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -130,33 +149,52 @@ export function CardShell({
         }}
         transition={{ type: 'spring', visualDuration: 0.25, bounce: 0 }}
         className={cn(
-          'border-card-border bg-card flex h-full flex-col overflow-hidden rounded-[14px] border shadow-[0_12px_34px_rgb(31_35_31/0.09),0_2px_6px_rgb(31_35_31/0.04)] transition-[box-shadow,border-color,scale] duration-150 ease-out',
+          'border-card-border bg-card shadow-surface-sm flex h-full flex-col overflow-hidden rounded-[14px] border transition-[box-shadow,border-color,scale] duration-150 ease-out',
           selected &&
-            'border-foreground/35 ring-foreground/10 ring-offset-canvas ring-2 ring-offset-2',
-          dragging && '[scale:1.02] shadow-[0_20px_48px_rgb(31_35_31/0.16)]',
-          resizing && 'ring-foreground/15 ring-2 ring-offset-2',
+            'ring-accent-brand ring-offset-canvas ring-2 ring-offset-2',
+          resizing && 'ring-accent-brand ring-2 ring-offset-2',
+          dragging && 'shadow-surface-lg',
+          dragging && !reduceMotion && '[scale:1.02]',
         )}
       >
         <div
-          className="border-card-border bg-card-header flex h-10 shrink-0 cursor-grab touch-none items-center gap-2 border-b px-3 select-none"
+          className={cn(
+            'border-card-border bg-card-header relative flex h-10 shrink-0 touch-none items-center gap-2 border-b px-3 select-none',
+            dragging ? 'cursor-grabbing' : 'cursor-grab',
+          )}
           data-card-header
+          onLostPointerCapture={onHeaderLostPointerCapture}
           onPointerCancel={onHeaderPointerCancel}
           onPointerDown={onHeaderPointerDown}
           onPointerMove={onHeaderPointerMove}
           onPointerUp={onHeaderPointerUp}
         >
-          <span className="bg-card text-muted-foreground ring-card-border flex size-6 items-center justify-center rounded-md ring-1">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'absolute inset-x-0 top-0 h-0.5 transition-opacity duration-150',
+              dragging ? 'opacity-100' : 'opacity-70',
+            )}
+            style={{ backgroundColor: 'var(--card-accent)' }}
+          />
+          <span
+            className="flex size-6 items-center justify-center rounded-md"
+            style={{
+              backgroundColor: 'var(--card-accent-soft)',
+              color: 'var(--card-accent)',
+            }}
+          >
             <HugeiconsIcon icon={icon} size={15} strokeWidth={2.5} />
           </span>
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
-            <span className="text-muted-foreground shrink-0 text-[11px] font-medium">
+            <span className="text-muted-foreground shrink-0 font-mono text-[11px] font-medium">
               {label}
             </span>
             {titleEditing ? (
               <input
                 autoFocus
                 aria-label="Block title"
-                className="text-card-foreground min-w-0 flex-1 bg-transparent text-[13px] font-semibold tracking-[-0.01em] outline-none"
+                className="text-card-foreground min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium outline-none"
                 onBlur={commitTitle}
                 onChange={(event) => setTitleDraft(event.target.value)}
                 onKeyDown={handleTitleKeyDown}
@@ -166,7 +204,7 @@ export function CardShell({
               />
             ) : (
               <button
-                className="text-card-foreground min-w-0 flex-1 truncate text-left text-[13px] font-semibold tracking-[-0.01em] outline-none hover:underline hover:underline-offset-2 focus-visible:underline focus-visible:underline-offset-2"
+                className="text-card-foreground min-w-0 flex-1 truncate text-left font-mono text-[12.5px] font-medium outline-none hover:underline hover:underline-offset-2 focus-visible:underline focus-visible:underline-offset-2"
                 onClick={(event) => {
                   event.stopPropagation();
                   cancelTitleRef.current = false;
@@ -192,7 +230,11 @@ export function CardShell({
                   />
                 }
               >
-                <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={2.5} />
+                <HugeiconsIcon
+                  icon={MoreHorizontalIcon}
+                  size={16}
+                  strokeWidth={2.5}
+                />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" side="bottom" sideOffset={6}>
                 <DropdownMenuGroup>
@@ -250,10 +292,10 @@ export function CardShell({
 
       {selected ? (
         <>
-          <span className="border-foreground/40 bg-card absolute -top-1.5 -left-1.5 size-2.5 rounded-[3px] border shadow-sm" />
-          <span className="border-foreground/40 bg-card absolute -top-1.5 -right-1.5 size-2.5 rounded-[3px] border shadow-sm" />
-          <span className="border-foreground/40 bg-card absolute -bottom-1.5 -left-1.5 size-2.5 rounded-[3px] border shadow-sm" />
-          <span className="border-foreground/40 bg-card absolute -right-1.5 -bottom-1.5 size-2.5 rounded-[3px] border shadow-sm" />
+          <span className="border-accent-brand bg-card absolute -top-1.5 -left-1.5 size-2 rounded-[2px] border-[1.5px]" />
+          <span className="border-accent-brand bg-card absolute -top-1.5 -right-1.5 size-2 rounded-[2px] border-[1.5px]" />
+          <span className="border-accent-brand bg-card absolute -bottom-1.5 -left-1.5 size-2 rounded-[2px] border-[1.5px]" />
+          <span className="border-accent-brand bg-card absolute -right-1.5 -bottom-1.5 size-2 rounded-[2px] border-[1.5px]" />
         </>
       ) : null}
     </article>

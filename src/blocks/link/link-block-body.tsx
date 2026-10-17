@@ -74,7 +74,7 @@ function LinkEditor({
             aria-describedby={urlError ? `${block.id}-url-error` : undefined}
             aria-invalid={urlError ? true : undefined}
             autoFocus={autoFocus}
-            className="border-card-border bg-card focus-visible:ring-ring aria-invalid:border-destructive w-full rounded-md border px-2.5 py-2 text-[16px] outline-none focus-visible:ring-2 sm:text-[14px]"
+            className="border-card-border bg-card aria-invalid:border-destructive w-full rounded-md border px-2.5 py-2 text-[16px] outline-none sm:text-[14px]"
             id={`${block.id}-url`}
             inputMode="url"
             onChange={(event) =>
@@ -100,7 +100,7 @@ function LinkEditor({
             Title
           </label>
           <input
-            className="border-card-border bg-card focus-visible:ring-ring w-full rounded-md border px-2.5 py-2 text-[16px] outline-none focus-visible:ring-2 sm:text-[14px]"
+            className="border-card-border bg-card w-full rounded-md border px-2.5 py-2 text-[16px] outline-none sm:text-[14px]"
             id={`${block.id}-title`}
             onChange={(event) =>
               setDraft({ ...draft, pageTitle: event.target.value })
@@ -153,20 +153,20 @@ function LinkReadView({ block }: { block: LinkBlockData }) {
 
   return (
     <a
-      className="group/link focus-visible:ring-ring flex min-h-28 items-start gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+      className="group/link focus-visible:ring-ring hover:bg-muted flex min-h-28 items-start gap-3 px-4 py-3.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
       href={normalizedUrl.url}
       rel="noopener noreferrer"
       target="_blank"
     >
-      <span className="bg-card-header text-muted-foreground ring-card-border relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1">
-        <HugeiconsIcon icon={GlobeIcon} size={19} />
+      <span className="text-type-link bg-type-link-soft relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+        <HugeiconsIcon icon={GlobeIcon} size={17} />
         {favicon ? <LinkFavicon key={favicon} src={favicon} /> : null}
       </span>
       <span className="min-w-0 flex-1">
         <span className="text-card-foreground block text-[14px] font-semibold break-words">
           {pageTitle ?? hostname}
         </span>
-        <span className="text-card-foreground/75 mt-1 block text-[12px] break-all">
+        <span className="text-muted-foreground mt-1 block font-mono text-[11.5px] break-all">
           {hostname}
         </span>
       </span>
@@ -183,7 +183,7 @@ function LinkFavicon({ src }: { src: string }) {
   return (
     <img
       alt=""
-      className="bg-card absolute inset-0 size-full object-contain p-2"
+      className="bg-type-link-soft absolute inset-0 size-full object-contain p-1.5"
       onError={(event) => event.currentTarget.remove()}
       src={src}
     />

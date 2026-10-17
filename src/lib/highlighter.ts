@@ -1,3 +1,5 @@
+import { isCodeLanguage } from './languages';
+
 const THEME = 'github-dark';
 
 let highlighterPromise: Promise<
@@ -12,8 +14,7 @@ export async function highlightCode(code: string, language: string) {
       );
     }
     const highlighter = await highlighterPromise;
-    const { LANGUAGES } = await import('./shiki-setup');
-    const lang = LANGUAGES.includes(language) ? language : 'text';
+    const lang = isCodeLanguage(language) ? language : 'text';
     return highlighter.codeToHtml(code, { lang, theme: THEME });
   } catch {
     // A rejected initialization must not poison later attempts.
