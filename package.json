@@ -6,6 +6,11 @@
   "engines": {
     "node": "24.x"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
