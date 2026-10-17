@@ -402,7 +402,9 @@ Create new directories and abstractions only when implementation requires them.
 
 ## 17. Deployment
 
-Vite produces a static build deployable to Vercel, Netlify, or another HTTPS static host. HTTPS is required for reliable service-worker and PWA behavior outside localhost.
+Vite produces a static build. Nook deploys to Vercel through its Git integration: pull requests get preview URLs and `main` deploys to production. `vercel.json` sets the install and build commands, an SPA fallback rewrite, long-lived immutable caching for hashed `/assets/*`, always-revalidate caching for `/`, `/index.html`, and `/sw.js` (so service-worker updates are noticed promptly), and basic security headers. HTTPS is required for reliable service-worker and PWA behavior outside localhost.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs format, lint, type-check, unit tests, and a production build on pull requests and pushes to `main`. Node is pinned to 24 through `.nvmrc` (CI) and `engines` (Vercel). The generated `src/routeTree.gen.ts` is committed so `tsc` works on a fresh checkout before Vite has generated it.
 
 v1 requires no application server, account system, cloud database, or environment variables.
 

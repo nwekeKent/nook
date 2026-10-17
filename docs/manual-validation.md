@@ -45,7 +45,7 @@ Nook targets current desktop Chrome, Safari, and Firefox. Unit/component tests, 
 
 ## PWA Checklist
 
-Perform these checks on an HTTPS deployment or localhost production preview.
+Perform these checks on a Vercel preview URL (each pull request gets one) or a localhost production preview.
 
 1. Load the app online and confirm the manifest name, icon, and install action are available.
 2. Install and launch the standalone app; confirm workspace data matches the browser profile.

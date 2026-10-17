@@ -149,6 +149,22 @@ After a delete, focus goes to the next card in `Object.keys` order, which might 
 Every gesture, offline, and PWA check is manual today.
 **Suggestion:** add a small Playwright suite for the highest-value paths: create → edit → reload → restore; drag and resize at 25% and 200%; paste classification; backup round-trip. Storybook's Vitest browser project and Playwright are already installed.
 
+### Content-Security-Policy
+
+`vercel.json` sends basic security headers but no CSP. A strict policy needs:
+
+- A `sha256` hash for the inline theme script in `index.html`, kept in sync whenever that script changes.
+- `img-src https:` for favicons on Link cards, which load from arbitrary hosts.
+- `script-src 'self'` for everything else.
+
+**Suggestion:** add the CSP with a small build step that computes the inline script hash, or move the theme script into a file served from `/`.
+
+### Run e2e and Storybook tests in CI
+
+CI runs only the fast checks. The Playwright suite (`pnpm test:e2e`) and Storybook accessibility tests (`pnpm test:all`) run locally.
+
+**Suggestion:** add a second CI job that installs Playwright's Chromium with caching and runs both, either on every PR or only for changes under `src/canvas`, `src/stores`, and `src/db`.
+
 ---
 
 ## 2. Enhancements to Existing Features

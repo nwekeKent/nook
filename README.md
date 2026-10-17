@@ -1,5 +1,7 @@
 # Nook
 
+[![CI](https://github.com/nwekeKent/nook/actions/workflows/ci.yml/badge.svg)](https://github.com/nwekeKent/nook/actions/workflows/ci.yml)
+
 Nook is a local-first infinite workspace for arranging notes, code snippets, links, and task lists on a spatial canvas.
 
 ## Features
@@ -28,7 +30,7 @@ Remote favicon requests may contact the origin of a saved link. Link content rem
 
 Requirements:
 
-- Node.js 20+
+- Node.js 24 (see `.nvmrc`)
 - pnpm 10+
 
 ```bash
@@ -54,6 +56,28 @@ The development server runs at `http://localhost:5500`.
 | `pnpm storybook` | Start Storybook on port 6006 |
 | `pnpm build-storybook` | Build Storybook |
 | `pnpm test:e2e` | Run the Playwright end-to-end suite in Chromium (starts the dev server) |
+
+## CI and Deployment
+
+**CI** (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`. It checks formatting, lint, types, and unit tests, then builds. The Playwright e2e suite is not part of CI; run `pnpm test:e2e` locally before merging gesture or persistence changes.
+
+**Deploys** use Vercel's Git integration:
+
+- Every pull request gets a preview URL.
+- Merging to `main` deploys to production.
+- No environment variables are needed.
+
+`vercel.json` sets:
+
+- The install and build commands, with Husky disabled during install.
+- An SPA fallback, so reloading any path loads the app.
+- Cache headers: hashed `/assets/*` files are cached for a year as immutable. `/`, `/index.html`, and `/sw.js` always revalidate, so new deploys and the update prompt show up promptly.
+- Basic security headers.
+
+One-time setup:
+
+1. In Vercel, choose **Add New → Project** and import `nwekeKent/nook`. Settings come from `vercel.json`; set the production branch to `main`.
+2. In GitHub, go to **Settings → Branches**, protect `main`, and require the **CI / checks** status check before merging.
 
 ## Keyboard Shortcuts
 
