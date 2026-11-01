@@ -1,4 +1,9 @@
-import { useRef, type FocusEvent, type KeyboardEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowUpRight01Icon, GlobeIcon } from '@hugeicons/core-free-icons';
 
@@ -41,7 +46,29 @@ function LinkEditor({
   const normalizedUrl = normalizeHttpUrl(draft.url);
   const urlError = normalizedUrl.error;
 
-  useAutoGrow(measureRef, block.height, isEditing, runtime.resizeHeight, true);
+  const { resizeHeight } = runtime;
+  const shrinkPendingRef = useRef(false);
+
+  useAutoGrow(measureRef, block.height, isEditing, resizeHeight, true);
+
+  // The edit form is taller than the saved link. Once editing ends, fit the card
+  // to the link instead of keeping the height the form needed. Only this
+  // transition shrinks, so a height the user set by hand is left alone.
+  useLayoutEffect(() => {
+    if (isEditing) {
+      shrinkPendingRef.current = true;
+      return;
+    }
+    if (!shrinkPendingRef.current) return;
+    shrinkPendingRef.current = false;
+
+    const body = measureRef.current;
+    const content = body?.firstElementChild;
+    if (!body || !(content instanceof HTMLElement)) return;
+
+    const target = content.offsetHeight + (block.height - body.clientHeight);
+    if (Math.abs(target - block.height) > 1) resizeHeight(target);
+  }, [block.height, isEditing, resizeHeight]);
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node)) return;
@@ -131,7 +158,7 @@ function LinkReadView({ block }: { block: LinkBlockData }) {
 
   if (!url) {
     return (
-      <div className="text-muted-foreground flex min-h-28 items-center justify-center px-4 py-3.5 text-[13px]">
+      <div className="text-muted-foreground flex min-h-16 items-center justify-center px-4 py-3.5 text-[13px]">
         No URL yet. Edit to add one.
       </div>
     );
@@ -140,7 +167,7 @@ function LinkReadView({ block }: { block: LinkBlockData }) {
   if (!normalizedUrl.url) {
     return (
       <div
-        className="text-destructive flex min-h-28 items-center justify-center px-4 py-3.5 text-[13px]"
+        className="text-destructive flex min-h-16 items-center justify-center px-4 py-3.5 text-[13px]"
         role="status"
       >
         This link has an invalid or unsafe URL. Edit it before opening.
@@ -153,7 +180,7 @@ function LinkReadView({ block }: { block: LinkBlockData }) {
 
   return (
     <a
-      className="group/link focus-visible:ring-ring hover:bg-muted flex min-h-28 items-start gap-3 px-4 py-3.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
+      className="group/link focus-visible:ring-ring hover:bg-muted flex items-start gap-3 px-4 py-3.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
       href={normalizedUrl.url}
       rel="noopener noreferrer"
       target="_blank"

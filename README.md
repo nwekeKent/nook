@@ -8,7 +8,7 @@ Nook is a local-first infinite workspace for arranging notes, code snippets, lin
 
 - Infinite DOM-based canvas with wheel panning and cursor-centered zoom
 - Pointer-based card dragging and edge/corner resizing
-- Markdown notes, deferred Shiki code highlighting, validated links, and task lists
+- Markdown notes, code blocks with live Shiki highlighting and automatic language detection, validated links, and task lists
 - Editable card titles and collision-aware block creation
 - A focused first-run empty state with no demo data added to new workspaces
 - Smart paste for URLs, likely code, and plain text

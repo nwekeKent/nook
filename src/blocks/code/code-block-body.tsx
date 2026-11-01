@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { CheckIcon, Copy01Icon } from '@hugeicons/core-free-icons';
 
 import type { BlockBodyProps, CodeBlockData } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
 import { useAutoGrow } from '@/canvas/hooks/use-auto-grow';
-import { escapeHtml, highlightCode } from '@/lib/highlighter';
-import { CODE_LANGUAGES } from '@/lib/languages';
+import { detectLanguage } from '@/lib/detect-language';
+import {
+  escapeHtml,
+  highlightSync,
+  prepareHighlighter,
+  resolveLanguage,
+} from '@/lib/highlighter';
+import { AUTO_LANGUAGE, CODE_LANGUAGES } from '@/lib/languages';
 
 export function CodeBlockBody({ block, autoFocus, runtime }: BlockBodyProps) {
   if (block.type !== 'code') return null;
@@ -34,36 +40,46 @@ function CodeEditor({
     },
     (content) => runtime.commitContent('code', content),
   );
-  const measureRef = useRef<HTMLDivElement>(null);
   const preScrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const highlightKey = `${draft.language}\u0000${draft.code}`;
-  const [highlighted, setHighlighted] = useState<{
-    key: string;
-    html: string;
-  } | null>(null);
   const [copied, setCopied] = useState(false);
+  // Bumped when the highlighter or a grammar finishes loading.
+  const [highlighterVersion, setHighlighterVersion] = useState(0);
+
+  const isAuto = draft.language === AUTO_LANGUAGE;
+  const detected = useMemo(
+    () => (isAuto ? detectLanguage(draft.code) : null),
+    [draft.code, isAuto],
+  );
+  const language = resolveLanguage(draft.language, draft.code);
+  const hasCode = draft.code.length > 0;
 
   useAutoGrow(textareaRef, block.height, isEditing, runtime.resizeHeight);
 
   useEffect(() => {
-    if (isEditing || !draft.code) return;
+    if (!hasCode) return;
 
     let cancelled = false;
-    const key = highlightKey;
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await highlightCode(draft.code, draft.language);
-        if (!cancelled) setHighlighted({ key, html: result });
-      } catch {
-        if (!cancelled) setHighlighted(null);
-      }
-    }, 160);
+    prepareHighlighter(language).then(
+      () => {
+        if (!cancelled) setHighlighterVersion((version) => version + 1);
+      },
+      () => {
+        // Plain text stays on screen if the highlighter can't load.
+      },
+    );
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [draft.code, draft.language, highlightKey, isEditing]);
+  }, [hasCode, language]);
+
+  // Highlighting is synchronous once loaded, so the colors update on the same
+  // render as each keystroke instead of trailing behind it.
+  const highlightedHtml = useMemo(
+    () => highlightSync(draft.code, language),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the version marks a finished load
+    [draft.code, language, highlighterVersion],
+  );
 
   useEffect(() => {
     if (!copied) return;
@@ -116,9 +132,12 @@ function CodeEditor({
           onFocus={runtime.startEditing}
           value={draft.language}
         >
-          {CODE_LANGUAGES.map((language) => (
-            <option key={language} value={language}>
-              {language}
+          <option value={AUTO_LANGUAGE}>
+            {detected ? `Auto · ${detected}` : 'Auto'}
+          </option>
+          {CODE_LANGUAGES.map((option) => (
+            <option key={option} value={option}>
+              {option}
             </option>
           ))}
         </select>
@@ -161,12 +180,12 @@ function CodeEditor({
         tabIndex={isEditing ? undefined : 0}
       >
         <div
-          ref={measureRef}
+          ref={preScrollRef}
           aria-hidden={isEditing}
-          className="shiki-surface bg-code col-start-1 row-start-1 min-h-0 overflow-hidden px-4 py-3.5 font-mono text-[12.5px] leading-6 [tab-size:2]"
+          className="shiki-surface bg-code col-start-1 row-start-1 min-h-0 [scrollbar-gutter:stable] overflow-hidden px-4 py-3.5 font-mono text-[12.5px] leading-6 [tab-size:2]"
           dangerouslySetInnerHTML={{
             __html:
-              (highlighted?.key === highlightKey ? highlighted.html : null) ??
+              highlightedHtml ??
               `<pre class="shiki"><code>${escapeHtml(draft.code)}</code></pre>`,
           }}
         />
@@ -175,7 +194,7 @@ function CodeEditor({
             ref={textareaRef}
             aria-label="Code"
             autoFocus={autoFocus}
-            className="code-overlay bg-code text-code-foreground col-start-1 row-start-1 min-h-0 w-full resize-none overflow-auto px-4 py-3.5 font-mono text-[12.5px] leading-6 whitespace-pre-wrap [tab-size:2] outline-none"
+            className="code-overlay col-start-1 row-start-1 min-h-0 w-full resize-none [scrollbar-gutter:stable] overflow-auto bg-transparent px-4 py-3.5 font-mono text-[12.5px] leading-6 whitespace-pre-wrap [tab-size:2] text-transparent outline-none"
             onChange={(event) =>
               setDraft({ ...draft, code: event.target.value })
             }

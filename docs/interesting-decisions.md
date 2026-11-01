@@ -120,14 +120,18 @@ The backup format carries `format: 'nook-workspace'` and `version: 1`. That's in
 ### 24. Shiki trimmed to the minimum
 
 - Uses `shiki/core` with the **JavaScript regex engine** instead of the Oniguruma WASM engine, which avoids shipping a WASM binary.
-- Imports only 9 languages and 1 theme by path, not the full bundle.
+- Imports only 9 common languages and 1 theme by path, not the full bundle. Ten more (Rust, Java, C, C++, Ruby, PHP, YAML, Markdown, TSX, JSX) load on first use with a dynamic `import()` per grammar, so they cost nothing until a block needs them.
 - Loads the highlighter with a lazy `import()`, so it isn't in the initial bundle.
-- Highlights only when the block *isn't being edited*, after a 160ms delay, with cancellation.
+- Highlights on every keystroke, **synchronously**: once the highlighter has loaded, `codeToHtml` is a plain function call, so colors update in the same render as the text. Until then (or past 20,000 characters) escaped plain text renders.
 - If highlighter setup fails, the cached promise is reset so the next attempt can retry, and escaped plain text renders in the meantime.
 
 ### 25. Highlighted layer and textarea overlay share one grid cell
 
-The Code block stacks the Shiki output and the editing `<textarea>` in the same CSS grid cell, with matching font, padding, and line-height, and syncs scroll between them. This gives a native editor with no CodeMirror or Monaco dependency.
+The Code block stacks the Shiki output and the editing `<textarea>` in the same CSS grid cell, with matching font, padding, and line-height, and syncs scroll between them. While editing, the textarea's text is transparent (only its caret and selection show), so the highlighted layer underneath is what you read. This gives a native editor with live highlighting and no CodeMirror or Monaco dependency. A `::after` zero-width space on the highlighted `<code>` keeps a trailing empty line as tall as the textarea's.
+
+### 25a. `auto` is a stored language, not a schema change
+
+A code block's `language` can be `'auto'`, which means "detect it from the code" (`detectLanguage` in `src/lib/detect-language.ts`, the same rules smart paste uses). `language` was already a plain string, so backups and the database need no migration, and blocks with an explicit language behave as before. New code blocks start on Auto; choosing a language in the dropdown locks it. Detection returns nothing for text it can't place, so a half-typed line renders as plain text instead of being colored as the wrong language.
 
 ### 26. Markdown sanitized at render time
 

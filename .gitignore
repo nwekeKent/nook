@@ -31,3 +31,6 @@ storybook-static
 # Playwright output
 test-results
 playwright-report
+
+# Claude Code local config
+.claude/

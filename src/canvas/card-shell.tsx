@@ -1,9 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import {
-  Delete01Icon,
-  MoreHorizontalIcon,
-  PencilEdit01Icon,
-} from '@hugeicons/core-free-icons';
+import { Delete01Icon, PencilEdit01Icon } from '@hugeicons/core-free-icons';
 import {
   useRef,
   useState,
@@ -19,13 +15,6 @@ import type {
   ResizeDirection,
 } from '@/canvas/hooks/use-block-resize';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 type CardShellProps = {
@@ -40,9 +29,11 @@ type CardShellProps = {
   };
   icon: IconSvgElement;
   accent: { fg: string; soft: string };
+  surface: Record<`--${string}`, string>;
   label: string;
   selected?: boolean;
   dragging?: boolean;
+  onActivate?: () => void;
   onEdit: () => void;
   onDelete: () => void;
   titleEditing?: boolean;
@@ -75,9 +66,11 @@ export function CardShell({
   block,
   icon,
   accent,
+  surface,
   label,
   selected = false,
   dragging = false,
+  onActivate,
   onEdit,
   onDelete,
   titleEditing = false,
@@ -125,9 +118,20 @@ export function CardShell({
       className={cn('absolute', dragging && 'select-none')}
       data-block
       data-block-id={block.id}
+      onPointerDownCapture={(event) => {
+        if (event.button !== 0) return;
+        // Resizing manages its own gesture and leaves the store alone until it ends.
+        if (
+          event.target instanceof Element &&
+          event.target.closest('[data-resize-handle]')
+        )
+          return;
+        onActivate?.();
+      }}
       tabIndex={-1}
       style={
         {
+          ...surface,
           '--card-accent': accent.fg,
           '--card-accent-soft': accent.soft,
           left: block.x,
@@ -159,7 +163,7 @@ export function CardShell({
       >
         <div
           className={cn(
-            'border-card-border bg-card-header relative flex h-10 shrink-0 touch-none items-center gap-2 border-b px-3 select-none',
+            'border-card-border bg-card-header text-card-foreground relative flex h-10 shrink-0 touch-none items-center gap-2 border-b px-3 select-none',
             dragging ? 'cursor-grabbing' : 'cursor-grab',
           )}
           data-card-header
@@ -187,9 +191,6 @@ export function CardShell({
             <HugeiconsIcon icon={icon} size={15} strokeWidth={2.5} />
           </span>
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
-            <span className="text-muted-foreground shrink-0 font-mono text-[11px] font-medium">
-              {label}
-            </span>
             {titleEditing ? (
               <input
                 autoFocus
@@ -218,37 +219,25 @@ export function CardShell({
               </button>
             )}
           </div>
-          <span data-card-menu className="flex shrink-0 items-center">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    aria-label="Block actions"
-                    className="size-7 rounded-md"
-                    size="icon"
-                    variant="ghost"
-                  />
-                }
-              >
-                <HugeiconsIcon
-                  icon={MoreHorizontalIcon}
-                  size={16}
-                  strokeWidth={2.5}
-                />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" side="bottom" sideOffset={6}>
-                <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={onEdit}>
-                    <HugeiconsIcon icon={PencilEdit01Icon} />
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={onDelete}>
-                    <HugeiconsIcon icon={Delete01Icon} />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <span data-card-menu className="flex shrink-0 items-center gap-0.5">
+            <Button
+              aria-label="Edit"
+              className="hover:text-card-foreground size-7 rounded-md transition-transform duration-150 ease-out hover:scale-110 hover:bg-transparent active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100"
+              onClick={onEdit}
+              size="icon"
+              variant="ghost"
+            >
+              <HugeiconsIcon icon={PencilEdit01Icon} size={16} />
+            </Button>
+            <Button
+              aria-label="Delete"
+              className="text-destructive hover:text-destructive size-7 rounded-md transition-transform duration-150 ease-out hover:scale-110 hover:bg-transparent active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100"
+              onClick={onDelete}
+              size="icon"
+              variant="ghost"
+            >
+              <HugeiconsIcon icon={Delete01Icon} size={16} />
+            </Button>
           </span>
         </div>
         <div
@@ -270,6 +259,7 @@ export function CardShell({
                 <button
                   key={direction}
                   type="button"
+                  data-resize-handle
                   {...handle}
                   className={cn(
                     handle.className,

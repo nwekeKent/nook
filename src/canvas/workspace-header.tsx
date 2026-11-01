@@ -165,10 +165,20 @@ export function WorkspaceHeader() {
       </div>
 
       <div className="surface-floating pointer-events-auto flex h-11 items-center gap-0.5 p-1">
-        <ToolButton disabled={!canUndo} label="Undo" onClick={undo}>
+        <ToolButton
+          disabled={!canUndo}
+          label="Undo"
+          onClick={undo}
+          shortcut="⌘Z"
+        >
           <HugeiconsIcon icon={RotateCcwIcon} />
         </ToolButton>
-        <ToolButton disabled={!canRedo} label="Redo" onClick={redo}>
+        <ToolButton
+          disabled={!canRedo}
+          label="Redo"
+          onClick={redo}
+          shortcut="⇧⌘Z"
+        >
           <HugeiconsIcon icon={RotateClockwiseIcon} />
         </ToolButton>
         <span aria-hidden="true" className="bg-border mx-1 h-4 w-px" />

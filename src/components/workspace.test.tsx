@@ -72,9 +72,7 @@ describe('Workspace', () => {
     });
   });
 
-  it('shows the canvas shell and block creation menu', async () => {
-    const user = userEvent.setup();
-
+  it('shows the canvas shell and block creation tools', () => {
     render(
       <TooltipProvider>
         <Workspace />
@@ -94,15 +92,9 @@ describe('Workspace', () => {
       ).toBeInTheDocument();
     }
 
-    await user.click(screen.getByRole('button', { name: 'Add a block' }));
-
-    await screen.findByRole('menuitem', { name: /^Note/ });
-
-    for (const blockType of ['Note', 'Code', 'Link', 'Task']) {
-      expect(
-        screen.getByRole('menuitem', { name: new RegExp(`^${blockType}`) }),
-      ).toBeInTheDocument();
-    }
+    expect(
+      screen.queryByRole('button', { name: 'Add a block' }),
+    ).not.toBeInTheDocument();
   });
 
   it('invites creation when the workspace is empty', async () => {
@@ -637,7 +629,7 @@ describe('Workspace', () => {
     });
   });
 
-  it('creates a block from the Add menu', async () => {
+  it('creates a block from the toolbar', async () => {
     const user = userEvent.setup();
 
     render(
@@ -648,8 +640,7 @@ describe('Workspace', () => {
 
     const before = Object.keys(useWorkspaceStore.getState().blocks).length;
 
-    await user.click(screen.getByRole('button', { name: 'Add a block' }));
-    await user.click(await screen.findByRole('menuitem', { name: /^Code/ }));
+    await user.click(screen.getByRole('button', { name: 'New code' }));
 
     const state = useWorkspaceStore.getState();
     const newBlocks = Object.values(state.blocks).filter(
@@ -841,7 +832,7 @@ describe('Workspace', () => {
       name: 'Code block: createBlock.ts',
     });
     await user.click(
-      within(code).getByRole('button', { name: /const createBlock/ }),
+      within(code).getByRole('button', { name: /const\s*createBlock/ }),
     );
     const codeTextarea = await within(code).findByRole('textbox');
 
@@ -867,6 +858,56 @@ describe('Workspace', () => {
     expect(blockContent('demo-code', 'code').code).toContain('// edited');
   });
 
+  it('highlights code while it is being typed', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const code = screen.getByRole('article', {
+      name: 'Code block: createBlock.ts',
+    });
+    await user.click(
+      within(code).getByRole('button', { name: /const\s*createBlock/ }),
+    );
+    const codeTextarea = await within(code).findByRole('textbox');
+    await user.type(codeTextarea, ' // edited');
+
+    expect(codeTextarea).toHaveFocus();
+    await waitFor(() => {
+      expect(code.querySelector('.shiki span[style]')).not.toBeNull();
+    });
+    expect(code.querySelector('.shiki')?.textContent).toContain('// edited');
+  });
+
+  it('detects the language of a new code block while typing', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'New code' }));
+    // Creation starts on the title; Enter moves on to the code itself.
+    await user.keyboard('{Enter}');
+    const textarea = await screen.findByRole('textbox', { name: 'Code' });
+    const language = within(
+      textarea.closest('article') as HTMLElement,
+    ).getByRole('combobox', { name: 'Language' }) as HTMLSelectElement;
+    expect(language.value).toBe('auto');
+
+    await user.type(textarea, 'def hi(x):{Enter}    return x');
+
+    expect(
+      within(language).getByRole('option', { name: 'Auto · python' }),
+    ).toBeInTheDocument();
+  });
+
   it('edits a link from the card menu and commits on canvas click', async () => {
     const user = userEvent.setup();
 
@@ -880,10 +921,7 @@ describe('Workspace', () => {
       name: 'Link block: Local-first software',
     });
 
-    await user.click(
-      within(link).getByRole('button', { name: 'Block actions' }),
-    );
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await user.click(within(link).getByRole('button', { name: 'Edit' }));
 
     const urlInput = await within(link).findByLabelText('URL');
     await user.type(urlInput, 'modified');
@@ -933,6 +971,58 @@ describe('Workspace', () => {
     expect(items[3].text).toBe('New task');
   });
 
+  it('adds a half-typed task when the field loses focus', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const task = screen.getByRole('article', {
+      name: 'Task block: Canvas prototype',
+    });
+    await user.type(
+      within(task).getByPlaceholderText('Add a task…'),
+      'Typed without Enter',
+    );
+    await user.tab();
+
+    const items = blockContent('demo-task', 'task').items;
+    expect(items.at(-1)?.text).toBe('Typed without Enter');
+    expect(within(task).getByPlaceholderText('Add a task…')).toHaveValue('');
+  });
+
+  it('raises and selects a card when pressing its body', () => {
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const blocks = Object.values(useWorkspaceStore.getState().blocks);
+    const topZ = Math.max(...blocks.map((block) => block.zIndex));
+    expect(
+      useWorkspaceStore.getState().blocks['demo-note'].zIndex,
+    ).toBeLessThan(topZ);
+    const pastHistory = useWorkspaceStore.getState().past.length;
+
+    fireEvent.pointerDown(
+      note.querySelector('[data-card-scroll]') as HTMLElement,
+      { button: 0, pointerId: 1, clientX: 0, clientY: 0 },
+    );
+
+    const state = useWorkspaceStore.getState();
+    expect(state.blocks['demo-note'].zIndex).toBe(topZ + 1);
+    expect(state.selectedIds).toEqual(new Set(['demo-note']));
+    // Lifting a card by pressing it is not an undo step.
+    expect(state.past).toHaveLength(pastHistory);
+  });
+
   it('deletes a block from the card menu', async () => {
     const user = userEvent.setup();
 
@@ -949,10 +1039,7 @@ describe('Workspace', () => {
     const newTaskId = newTask.getAttribute('data-block-id') as string;
     expect(useWorkspaceStore.getState().blocks[newTaskId]).toBeDefined();
 
-    await user.click(
-      within(newTask).getByRole('button', { name: 'Block actions' }),
-    );
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await user.click(within(newTask).getByRole('button', { name: 'Delete' }));
 
     expect(useWorkspaceStore.getState().blocks[newTaskId]).toBeUndefined();
     expect(Object.keys(useWorkspaceStore.getState().blocks)).toHaveLength(

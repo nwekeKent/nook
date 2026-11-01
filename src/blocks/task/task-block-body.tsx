@@ -135,6 +135,7 @@ function TaskEditor({
           autoFocus={autoFocus}
           aria-label="New task"
           className="placeholder:text-muted-foreground min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[14px] outline-none"
+          onBlur={addItem}
           onChange={(event) => setNewItemText(event.target.value)}
           onFocus={runtime.startEditing}
           onKeyDown={handleAddKeyDown}

@@ -11,7 +11,20 @@ export const CODE_LANGUAGES = [
   'html',
   'bash',
   'json',
+  'rust',
+  'java',
+  'c',
+  'cpp',
+  'ruby',
+  'php',
+  'yaml',
+  'markdown',
+  'tsx',
+  'jsx',
 ] as const;
+
+// Stored as a block's language to detect it from the code instead of fixing it.
+export const AUTO_LANGUAGE = 'auto';
 
 export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
 

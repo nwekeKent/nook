@@ -94,6 +94,15 @@
   --type-link-soft: #e1f1f6;
   --type-task: var(--accent-brand);
   --type-task-soft: var(--accent-brand-soft);
+  --type-note-card: #fff8e6;
+  --type-note-card-header: #fcefcc;
+  --type-note-card-border: #efdfb2;
+  --type-link-card: #eaf4fb;
+  --type-link-card-header: #d9eaf6;
+  --type-link-card-border: #c3dcee;
+  --type-task-card: #ecf6ee;
+  --type-task-card-header: #dcedde;
+  --type-task-card-border: #c5dfc9;
   --surface-shadow-sm:
     0 0 0 1px rgb(20 24 20 / 0.04), 0 1px 2px rgb(20 24 20 / 0.05);
   --surface-shadow-md:
@@ -145,6 +154,15 @@
   --type-code-soft: #1b2236;
   --type-link: #6cc0dc;
   --type-link-soft: #14262d;
+  --type-note-card: #211b0d;
+  --type-note-card-header: #2a2211;
+  --type-note-card-border: #3a3016;
+  --type-link-card: #101d24;
+  --type-link-card-header: #14262d;
+  --type-link-card-border: #1f3842;
+  --type-task-card: #111e18;
+  --type-task-card-header: #1a2b25;
+  --type-task-card-border: #25402f;
   --surface-shadow-sm:
     0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
   --surface-shadow-md:
@@ -153,7 +171,7 @@
   --surface-shadow-lg:
     0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 4px rgb(0 0 0 / 0.4),
     0 20px 48px -8px rgb(0 0 0 / 0.7);
-  --code: #0b0d0c;
+  --code: #1a1e1b;
   --code-border: rgb(255 255 255 / 0.06);
 }
 
@@ -216,6 +234,11 @@
     overflow-wrap: break-word;
     tab-size: 2;
     overflow: hidden;
+  }
+
+  /* Keeps an empty last line tall enough to match the textarea over it. */
+  .shiki-surface code::after {
+    content: '\200b';
   }
 
   .code-overlay::selection {
