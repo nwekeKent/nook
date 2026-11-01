@@ -118,7 +118,7 @@ export const blockRegistry: {
         height: 230,
         createdAt: timestamp,
         updatedAt: timestamp,
-        content: { language: 'typescript', code: '' },
+        content: { language: 'auto', code: '' },
       };
     },
   },

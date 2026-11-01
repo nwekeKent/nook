@@ -198,7 +198,7 @@ CI runs only the fast checks. The Playwright suite (`pnpm test:e2e`) and Storybo
 
 ### Code
 
-- More languages, loaded lazily per language instead of all 9 up front.
+- ✅ More languages, loaded lazily per language (done: ten more load on first use).
 - A light Shiki theme that follows the app theme, or a user choice.
 - Tab/Shift-Tab indentation and auto-indent in the textarea.
 - Line numbers and a filename field.

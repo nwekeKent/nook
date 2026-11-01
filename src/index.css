@@ -236,6 +236,11 @@
     overflow: hidden;
   }
 
+  /* Keeps an empty last line tall enough to match the textarea over it. */
+  .shiki-surface code::after {
+    content: '\200b';
+  }
+
   .code-overlay::selection {
     color: transparent;
     background: rgb(255 255 255 / 0.25);

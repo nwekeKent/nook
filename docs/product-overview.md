@@ -44,7 +44,7 @@ Ways to create one:
 4. **Empty state button:** **Create a note**.
 5. **Smart paste:** paste anywhere on the canvas, outside a text field:
    - A URL creates a **Link** block. It must start with `http(s)://` or have a dotted domain like `example.com`, so a single pasted word stays a note.
-   - Multi-line text that looks like code creates a **Code** block, with a guessed language (HTML, Bash, Go, SQL, Python, TypeScript, CSS, JavaScript, or JSON).
+   - Multi-line text that looks like code creates a **Code** block, with a guessed language (for example HTML, Bash, Go, SQL, Python, Rust, TypeScript, CSS, JavaScript, or JSON).
    - Anything else creates a **Note** block that contains the pasted text.
    - Pasting inside an input or editor works normally and is never intercepted.
 
@@ -79,8 +79,8 @@ Every block type shares the same card shell:
 
 ### Code
 
-- A language selector with TypeScript, JavaScript, Python, Go, SQL, CSS, HTML, Bash, and JSON.
-- A plain monospace editor while editing, and **syntax-highlighted** output (GitHub Dark theme) when you're not.
+- A language selector that starts on **Auto**, which detects the language from the code and shows it (for example `Auto · python`), or lock it to one of: TypeScript, JavaScript, TSX, JSX, Python, Go, Rust, Java, C, C++, Ruby, PHP, SQL, CSS, HTML, Bash, JSON, YAML, and Markdown.
+- **Syntax highlighting as you type** (GitHub Dark theme), in the editor and when you're not editing.
 - A **Copy** button copies the code to the clipboard, with a checkmark and screen-reader confirmation.
 - The code surface is always dark, in both light and dark app themes.
 

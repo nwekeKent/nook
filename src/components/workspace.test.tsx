@@ -832,7 +832,7 @@ describe('Workspace', () => {
       name: 'Code block: createBlock.ts',
     });
     await user.click(
-      within(code).getByRole('button', { name: /const createBlock/ }),
+      within(code).getByRole('button', { name: /const\s*createBlock/ }),
     );
     const codeTextarea = await within(code).findByRole('textbox');
 
@@ -856,6 +856,56 @@ describe('Workspace', () => {
     );
 
     expect(blockContent('demo-code', 'code').code).toContain('// edited');
+  });
+
+  it('highlights code while it is being typed', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const code = screen.getByRole('article', {
+      name: 'Code block: createBlock.ts',
+    });
+    await user.click(
+      within(code).getByRole('button', { name: /const\s*createBlock/ }),
+    );
+    const codeTextarea = await within(code).findByRole('textbox');
+    await user.type(codeTextarea, ' // edited');
+
+    expect(codeTextarea).toHaveFocus();
+    await waitFor(() => {
+      expect(code.querySelector('.shiki span[style]')).not.toBeNull();
+    });
+    expect(code.querySelector('.shiki')?.textContent).toContain('// edited');
+  });
+
+  it('detects the language of a new code block while typing', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'New code' }));
+    // Creation starts on the title; Enter moves on to the code itself.
+    await user.keyboard('{Enter}');
+    const textarea = await screen.findByRole('textbox', { name: 'Code' });
+    const language = within(
+      textarea.closest('article') as HTMLElement,
+    ).getByRole('combobox', { name: 'Language' }) as HTMLSelectElement;
+    expect(language.value).toBe('auto');
+
+    await user.type(textarea, 'def hi(x):{Enter}    return x');
+
+    expect(
+      within(language).getByRole('option', { name: 'Auto · python' }),
+    ).toBeInTheDocument();
   });
 
   it('edits a link from the card menu and commits on canvas click', async () => {
@@ -919,6 +969,29 @@ describe('Workspace', () => {
     const items = blockContent('demo-task', 'task').items;
     expect(items).toHaveLength(4);
     expect(items[3].text).toBe('New task');
+  });
+
+  it('adds a half-typed task when the field loses focus', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const task = screen.getByRole('article', {
+      name: 'Task block: Canvas prototype',
+    });
+    await user.type(
+      within(task).getByPlaceholderText('Add a task…'),
+      'Typed without Enter',
+    );
+    await user.tab();
+
+    const items = blockContent('demo-task', 'task').items;
+    expect(items.at(-1)?.text).toBe('Typed without Enter');
+    expect(within(task).getByPlaceholderText('Add a task…')).toHaveValue('');
   });
 
   it('deletes a block from the card menu', async () => {

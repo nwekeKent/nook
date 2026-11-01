@@ -17,7 +17,9 @@ import typescript from 'shiki/langs/typescript.mjs';
 
 import type { CodeLanguage } from './languages';
 
-const LANGUAGE_MODULES: Record<CodeLanguage, LanguageRegistration[]> = {
+// The common languages ship with the highlighter; the rest load on first use
+// so they stay out of the highlighter chunk until a block needs them.
+const EAGER_LANGUAGES = {
   bash,
   css,
   go,
@@ -29,13 +31,31 @@ const LANGUAGE_MODULES: Record<CodeLanguage, LanguageRegistration[]> = {
   typescript,
 };
 
+type LanguageModule = { default: LanguageRegistration[] };
+
+const LAZY_LANGUAGES: Record<
+  Exclude<CodeLanguage, keyof typeof EAGER_LANGUAGES>,
+  () => Promise<LanguageModule>
+> = {
+  c: () => import('shiki/langs/c.mjs'),
+  cpp: () => import('shiki/langs/cpp.mjs'),
+  java: () => import('shiki/langs/java.mjs'),
+  jsx: () => import('shiki/langs/jsx.mjs'),
+  markdown: () => import('shiki/langs/markdown.mjs'),
+  php: () => import('shiki/langs/php.mjs'),
+  ruby: () => import('shiki/langs/ruby.mjs'),
+  rust: () => import('shiki/langs/rust.mjs'),
+  tsx: () => import('shiki/langs/tsx.mjs'),
+  yaml: () => import('shiki/langs/yaml.mjs'),
+};
+
 let highlighterPromise: Promise<HighlighterCore> | null = null;
 
 export function createCoreHighlighter() {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighterCore({
       themes: [githubDark],
-      langs: Object.values(LANGUAGE_MODULES),
+      langs: Object.values(EAGER_LANGUAGES),
       engine: createJavaScriptRegexEngine(),
     }).catch((error) => {
       highlighterPromise = null;
@@ -43,4 +63,14 @@ export function createCoreHighlighter() {
     });
   }
   return highlighterPromise;
+}
+
+export async function loadCodeLanguage(
+  highlighter: HighlighterCore,
+  language: CodeLanguage,
+) {
+  if (language in EAGER_LANGUAGES) return;
+  if (highlighter.getLoadedLanguages().includes(language)) return;
+  const load = LAZY_LANGUAGES[language as keyof typeof LAZY_LANGUAGES];
+  await highlighter.loadLanguage((await load()).default);
 }
