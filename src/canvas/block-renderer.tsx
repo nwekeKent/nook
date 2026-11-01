@@ -50,6 +50,7 @@ export const BlockRenderer = memo(function BlockRenderer({
     <CardShell
       block={block}
       accent={definition.accent}
+      surface={definition.surface}
       icon={definition.icon}
       label={definition.label}
       dragging={dragging}

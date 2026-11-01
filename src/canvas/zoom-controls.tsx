@@ -39,6 +39,7 @@ export function ZoomControls({
         disabled={!canFit}
         label="Zoom to fit"
         onClick={onFit}
+        shortcut="⇧1"
         tooltipSide="top"
       >
         <HugeiconsIcon icon={FitToScreenIcon} />

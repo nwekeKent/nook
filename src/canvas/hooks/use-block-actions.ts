@@ -14,7 +14,7 @@ function isEditableTarget(target: EventTarget | null) {
   );
 }
 
-const creationShortcuts: Partial<Record<string, BlockType>> = {
+export const creationShortcuts: Partial<Record<string, BlockType>> = {
   n: 'note',
   c: 'code',
   l: 'link',

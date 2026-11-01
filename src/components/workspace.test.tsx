@@ -72,9 +72,7 @@ describe('Workspace', () => {
     });
   });
 
-  it('shows the canvas shell and block creation menu', async () => {
-    const user = userEvent.setup();
-
+  it('shows the canvas shell and block creation tools', () => {
     render(
       <TooltipProvider>
         <Workspace />
@@ -94,15 +92,9 @@ describe('Workspace', () => {
       ).toBeInTheDocument();
     }
 
-    await user.click(screen.getByRole('button', { name: 'Add a block' }));
-
-    await screen.findByRole('menuitem', { name: /^Note/ });
-
-    for (const blockType of ['Note', 'Code', 'Link', 'Task']) {
-      expect(
-        screen.getByRole('menuitem', { name: new RegExp(`^${blockType}`) }),
-      ).toBeInTheDocument();
-    }
+    expect(
+      screen.queryByRole('button', { name: 'Add a block' }),
+    ).not.toBeInTheDocument();
   });
 
   it('invites creation when the workspace is empty', async () => {
@@ -637,7 +629,7 @@ describe('Workspace', () => {
     });
   });
 
-  it('creates a block from the Add menu', async () => {
+  it('creates a block from the toolbar', async () => {
     const user = userEvent.setup();
 
     render(
@@ -648,8 +640,7 @@ describe('Workspace', () => {
 
     const before = Object.keys(useWorkspaceStore.getState().blocks).length;
 
-    await user.click(screen.getByRole('button', { name: 'Add a block' }));
-    await user.click(await screen.findByRole('menuitem', { name: /^Code/ }));
+    await user.click(screen.getByRole('button', { name: 'New code' }));
 
     const state = useWorkspaceStore.getState();
     const newBlocks = Object.values(state.blocks).filter(
@@ -880,10 +871,7 @@ describe('Workspace', () => {
       name: 'Link block: Local-first software',
     });
 
-    await user.click(
-      within(link).getByRole('button', { name: 'Block actions' }),
-    );
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await user.click(within(link).getByRole('button', { name: 'Edit' }));
 
     const urlInput = await within(link).findByLabelText('URL');
     await user.type(urlInput, 'modified');
@@ -949,10 +937,7 @@ describe('Workspace', () => {
     const newTaskId = newTask.getAttribute('data-block-id') as string;
     expect(useWorkspaceStore.getState().blocks[newTaskId]).toBeDefined();
 
-    await user.click(
-      within(newTask).getByRole('button', { name: 'Block actions' }),
-    );
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await user.click(within(newTask).getByRole('button', { name: 'Delete' }));
 
     expect(useWorkspaceStore.getState().blocks[newTaskId]).toBeUndefined();
     expect(Object.keys(useWorkspaceStore.getState().blocks)).toHaveLength(
