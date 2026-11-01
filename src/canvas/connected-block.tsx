@@ -67,6 +67,15 @@ export const ConnectedBlock = memo(function ConnectedBlock({
       block={renderBlock}
       bodyRuntime={bodyRuntime}
       dragging={dragging}
+      onActivate={() => {
+        // Any press inside a card selects it and lifts it above the cards that
+        // overlap it, so its controls stay reachable.
+        const store = useWorkspaceStore.getState();
+        if (store.selectedIds.size !== 1 || !store.selectedIds.has(id)) {
+          store.selectBlock(id);
+        }
+        store.bringToFront(id, { history: false });
+      }}
       onDelete={() => blockActions.deleteBlock(id)}
       onEdit={() => blockActions.editBlock(id)}
       onTitleCancel={() => blockActions.cancelTitleEdit()}

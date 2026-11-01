@@ -33,6 +33,7 @@ type CardShellProps = {
   label: string;
   selected?: boolean;
   dragging?: boolean;
+  onActivate?: () => void;
   onEdit: () => void;
   onDelete: () => void;
   titleEditing?: boolean;
@@ -69,6 +70,7 @@ export function CardShell({
   label,
   selected = false,
   dragging = false,
+  onActivate,
   onEdit,
   onDelete,
   titleEditing = false,
@@ -116,6 +118,16 @@ export function CardShell({
       className={cn('absolute', dragging && 'select-none')}
       data-block
       data-block-id={block.id}
+      onPointerDownCapture={(event) => {
+        if (event.button !== 0) return;
+        // Resizing manages its own gesture and leaves the store alone until it ends.
+        if (
+          event.target instanceof Element &&
+          event.target.closest('[data-resize-handle]')
+        )
+          return;
+        onActivate?.();
+      }}
       tabIndex={-1}
       style={
         {
@@ -247,6 +259,7 @@ export function CardShell({
                 <button
                   key={direction}
                   type="button"
+                  data-resize-handle
                   {...handle}
                   className={cn(
                     handle.className,

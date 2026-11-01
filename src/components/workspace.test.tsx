@@ -994,6 +994,35 @@ describe('Workspace', () => {
     expect(within(task).getByPlaceholderText('Add a task…')).toHaveValue('');
   });
 
+  it('raises and selects a card when pressing its body', () => {
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const blocks = Object.values(useWorkspaceStore.getState().blocks);
+    const topZ = Math.max(...blocks.map((block) => block.zIndex));
+    expect(
+      useWorkspaceStore.getState().blocks['demo-note'].zIndex,
+    ).toBeLessThan(topZ);
+    const pastHistory = useWorkspaceStore.getState().past.length;
+
+    fireEvent.pointerDown(
+      note.querySelector('[data-card-scroll]') as HTMLElement,
+      { button: 0, pointerId: 1, clientX: 0, clientY: 0 },
+    );
+
+    const state = useWorkspaceStore.getState();
+    expect(state.blocks['demo-note'].zIndex).toBe(topZ + 1);
+    expect(state.selectedIds).toEqual(new Set(['demo-note']));
+    // Lifting a card by pressing it is not an undo step.
+    expect(state.past).toHaveLength(pastHistory);
+  });
+
   it('deletes a block from the card menu', async () => {
     const user = userEvent.setup();
 

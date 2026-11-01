@@ -10,6 +10,7 @@ type BlockRendererProps = {
   block: Block;
   bodyRuntime: BlockBodyRuntime;
   autoFocus?: boolean;
+  onActivate?: () => void;
   onEdit: () => void;
   onDelete: () => void;
   titleEditing?: boolean;
@@ -26,6 +27,7 @@ export const BlockRenderer = memo(function BlockRenderer({
   block,
   bodyRuntime,
   autoFocus = false,
+  onActivate,
   onEdit,
   onDelete,
   titleEditing,
@@ -54,6 +56,7 @@ export const BlockRenderer = memo(function BlockRenderer({
       icon={definition.icon}
       label={definition.label}
       dragging={dragging}
+      onActivate={onActivate}
       onDelete={onDelete}
       onEdit={onEdit}
       onTitleCancel={onTitleCancel}
