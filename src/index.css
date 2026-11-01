@@ -171,7 +171,7 @@
   --surface-shadow-lg:
     0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 4px rgb(0 0 0 / 0.4),
     0 20px 48px -8px rgb(0 0 0 / 0.7);
-  --code: #0b0d0c;
+  --code: #1a1e1b;
   --code-border: rgb(255 255 255 / 0.06);
 }
 
