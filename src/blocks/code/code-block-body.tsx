@@ -143,7 +143,7 @@ function CodeEditor({
         </select>
         <button
           aria-label={copied ? 'Code copied' : 'Copy code'}
-          className="text-code-foreground/70 hover:text-code-foreground focus-visible:ring-ring ml-auto flex size-8 items-center justify-center rounded-md outline-none hover:bg-white/10 focus-visible:ring-2"
+          className="text-code-foreground/70 hover:text-code-foreground focus-visible:ring-ring ml-auto flex size-8 items-center justify-center rounded-md transition-transform duration-150 ease-out outline-none hover:scale-110 focus-visible:ring-2 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100"
           onClick={copyCode}
           type="button"
         >

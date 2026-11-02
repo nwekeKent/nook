@@ -98,7 +98,7 @@ Tablet and phone editing are not v1 requirements. Pointer Events should still be
 - Wheel and two-finger trackpad scrolling pan the viewport.
 - `Ctrl/Cmd + wheel` zooms toward the cursor.
 - Trackpad pinch zoom uses the browser's corresponding wheel gesture.
-- Visible zoom controls provide zoom in, zoom out, and reset view.
+- Visible zoom controls provide zoom in, zoom out, and zoom to fit.
 - Zoom is clamped to documented minimum and maximum values.
 - Cursor-centered zoom preserves the world coordinate beneath the pointer.
 

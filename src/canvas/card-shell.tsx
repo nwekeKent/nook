@@ -153,7 +153,7 @@ export function CardShell({
         }}
         transition={{ type: 'spring', visualDuration: 0.25, bounce: 0 }}
         className={cn(
-          'border-card-border bg-card shadow-surface-sm flex h-full flex-col overflow-hidden rounded-[14px] border transition-[box-shadow,border-color,scale] duration-150 ease-out',
+          'border-card-border bg-card text-card-foreground shadow-surface-sm flex h-full flex-col overflow-hidden rounded-[14px] border transition-[box-shadow,border-color,scale] duration-150 ease-out',
           selected &&
             'ring-accent-brand ring-offset-canvas ring-2 ring-offset-2',
           resizing && 'ring-accent-brand ring-2 ring-offset-2',
@@ -173,14 +173,6 @@ export function CardShell({
           onPointerMove={onHeaderPointerMove}
           onPointerUp={onHeaderPointerUp}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'absolute inset-x-0 top-0 h-0.5 transition-opacity duration-150',
-              dragging ? 'opacity-100' : 'opacity-70',
-            )}
-            style={{ backgroundColor: 'var(--card-accent)' }}
-          />
           <span
             className="flex size-6 items-center justify-center rounded-md"
             style={{

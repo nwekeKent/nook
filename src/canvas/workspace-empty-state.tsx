@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from '@hugeicons/react';
-import { NoteEditIcon } from '@hugeicons/core-free-icons';
+import { NotebookIcon } from '@hugeicons/core-free-icons';
 
 import { blockRegistry } from '@/blocks/block-registry';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ export function WorkspaceEmptyState({
       >
         <div className="border-foreground/15 bg-popover/75 mx-auto mb-5 flex size-12 rotate-2 items-center justify-center rounded-[14px] border border-dashed shadow-[5px_6px_0_var(--canvas-edge)] backdrop-blur-sm">
           <HugeiconsIcon
-            icon={NoteEditIcon}
+            icon={NotebookIcon}
             className="text-muted-foreground -rotate-2"
             size={21}
             strokeWidth={2.5}
@@ -54,7 +54,7 @@ export function WorkspaceEmptyState({
           ))}
         </ul>
         <Button className="mt-5" onClick={onCreateNote}>
-          <HugeiconsIcon icon={NoteEditIcon} />
+          <HugeiconsIcon icon={NotebookIcon} />
           Create a note
         </Button>
         <p className="text-muted-foreground mt-3 text-[11px]">

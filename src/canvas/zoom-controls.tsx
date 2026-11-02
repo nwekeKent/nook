@@ -1,7 +1,6 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   FitToScreenIcon,
-  Home01Icon,
   MinusIcon,
   PlusIcon,
 } from '@hugeicons/core-free-icons';
@@ -13,7 +12,6 @@ export type ZoomControlsProps = {
   canZoomIn: boolean;
   canZoomOut: boolean;
   onFit: () => void;
-  onReset: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   zoomPercent: number;
@@ -24,7 +22,6 @@ export function ZoomControls({
   canZoomIn,
   canZoomOut,
   onFit,
-  onReset,
   onZoomIn,
   onZoomOut,
   zoomPercent,
@@ -43,9 +40,6 @@ export function ZoomControls({
         tooltipSide="top"
       >
         <HugeiconsIcon icon={FitToScreenIcon} />
-      </ToolButton>
-      <ToolButton label="Reset view" onClick={onReset} tooltipSide="top">
-        <HugeiconsIcon icon={Home01Icon} />
       </ToolButton>
       <span aria-hidden="true" className="bg-border mx-0.5 h-4 w-px" />
       <ToolButton

@@ -4,7 +4,7 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 
 export const THEME_STORAGE_KEY = 'nook-theme';
 
-const THEME_COLORS = { light: '#f6f6f4', dark: '#0f1110' } as const;
+const THEME_COLORS = { light: '#f6f6f4', dark: '#0f0f0f' } as const;
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 function readPreference(): ThemePreference {

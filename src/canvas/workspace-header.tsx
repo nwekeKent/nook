@@ -1,14 +1,14 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ComputerIcon,
-  Download01Icon,
+  FileExportIcon,
+  FileSyncIcon,
   KeyboardIcon,
   Moon02Icon,
   RotateCcwIcon,
   RotateClockwiseIcon,
   Settings01Icon,
   Sun01Icon,
-  Upload01Icon,
 } from '@hugeicons/core-free-icons';
 import { Fragment, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -203,11 +203,11 @@ export function WorkspaceHeader() {
             <DropdownMenuGroup>
               <DropdownMenuLabel>Workspace</DropdownMenuLabel>
               <DropdownMenuItem onClick={downloadBackup}>
-                <HugeiconsIcon icon={Download01Icon} />
+                <HugeiconsIcon icon={FileExportIcon} />
                 Export backup
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
-                <HugeiconsIcon icon={Upload01Icon} />
+                <HugeiconsIcon icon={FileSyncIcon} />
                 Restore backup
               </DropdownMenuItem>
               {storageInfo?.dataBytes != null ? (

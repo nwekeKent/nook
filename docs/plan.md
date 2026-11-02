@@ -103,7 +103,7 @@ The v1 interaction convention is:
 
 - Wheel and two-finger trackpad scrolling pan the workspace
 - `Ctrl/Cmd + wheel` and trackpad pinch zoom toward the cursor
-- Visible controls provide zoom in, zoom out, and reset view
+- Visible controls provide zoom in, zoom out, and zoom to fit
 
 ### Code Highlighting
 
