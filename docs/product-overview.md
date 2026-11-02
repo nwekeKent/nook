@@ -23,7 +23,6 @@ This document describes what a user can do with the app in its current state (br
 | Zoom in / out | `+` / `−` buttons in the bottom-right zoom controls (10% steps, animated) |
 | See zoom level | Live percentage between the zoom buttons |
 | Zoom to fit | **Zoom to fit** button or `Shift + 1` frames every card (never zooming past 100%) |
-| Reset view | **Reset view** (home) button animates back to the origin at 100% |
 | Pan with keyboard | Focus the canvas, then use arrow keys (40px). `Shift` + arrows pans 120px |
 
 - Zoom range is **25% to 200%**.

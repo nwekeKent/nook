@@ -56,7 +56,7 @@ describe('theme store', () => {
     expect(document.documentElement.style.colorScheme).toBe('dark');
     const metas = document.querySelectorAll('meta[name="theme-color"]');
     expect(metas).toHaveLength(1);
-    expect((metas[0] as HTMLMetaElement).content).toBe('#0f1110');
+    expect((metas[0] as HTMLMetaElement).content).toBe('#0f0f0f');
     cleanup();
   });
 

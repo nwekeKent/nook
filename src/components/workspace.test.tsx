@@ -121,7 +121,7 @@ describe('Workspace', () => {
     expect(screen.getByRole('textbox', { name: 'Block title' })).toHaveFocus();
   });
 
-  it('zooms in and resets through the visible controls', async () => {
+  it('zooms in and out through the visible controls', async () => {
     const user = userEvent.setup();
 
     render(
@@ -133,7 +133,7 @@ describe('Workspace', () => {
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(await screen.findByText('110%')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Reset view' }));
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }));
     expect(await screen.findByText('100%')).toBeInTheDocument();
   });
 
@@ -779,7 +779,7 @@ describe('Workspace', () => {
     const note = screen.getByRole('article', {
       name: 'Note block: Launch notes',
     });
-    await user.click(within(note).getByRole('button', { name: 'Edit note' }));
+    await user.click(within(note).getByRole('button', { name: 'Edit' }));
     const textarea = await within(note).findByRole('textbox');
 
     await user.type(textarea, 'typed words');
@@ -802,7 +802,7 @@ describe('Workspace', () => {
     const note = screen.getByRole('article', {
       name: 'Note block: Launch notes',
     });
-    await user.click(within(note).getByRole('button', { name: 'Edit note' }));
+    await user.click(within(note).getByRole('button', { name: 'Edit' }));
     const textarea = await within(note).findByRole('textbox', {
       name: 'Note content',
     });
@@ -957,7 +957,7 @@ describe('Workspace', () => {
     const initialDone = blockContent('demo-task', 'task').items[0].done;
 
     await user.click(
-      within(task).getAllByRole('button', { name: /Mark as/ })[0],
+      within(task).getAllByRole('checkbox', { name: /Mark as/ })[0],
     );
     expect(blockContent('demo-task', 'task').items[0].done).toBe(!initialDone);
 

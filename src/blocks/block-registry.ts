@@ -1,10 +1,10 @@
 import type { ComponentType } from 'react';
 import type { IconSvgElement } from '@hugeicons/react';
 import {
-  CodeIcon,
-  Link01Icon,
-  NoteEditIcon,
-  SquareCheckIcon,
+  CodeXmlIcon,
+  Link03Icon,
+  NotebookIcon,
+  AddToListIcon,
 } from '@hugeicons/core-free-icons';
 
 import { CodeBlockBody } from '@/blocks/code/code-block-body';
@@ -51,6 +51,28 @@ export type BlockDefinition<TType extends BlockType, TContent> = {
   };
 };
 
+// The note, link and task cards stay pastel in both themes, so their text,
+// borders and accents are pinned to the light theme's values.
+const pastelInk = {
+  '--card-foreground': '#1b1e1a',
+  '--foreground': '#1b1e1a',
+  '--muted': '#eef0eb',
+  '--muted-foreground': '#5d645b',
+  '--accent': '#eef0eb',
+  '--accent-foreground': '#1b1e1a',
+  '--border': '#e2e5df',
+  '--input': '#e2e5df',
+  '--destructive': '#b3372f',
+  '--type-note': '#8a5a00',
+  '--type-note-soft': '#fbf1dc',
+  '--type-link': '#1f6f8b',
+  '--type-link-soft': '#e1f1f6',
+  '--primary': '#2f6f5e',
+  '--primary-foreground': '#ffffff',
+  '--type-task': '#2f6f5e',
+  '--type-task-soft': '#e6f1ed',
+} as const;
+
 export const blockRegistry: {
   note: BlockDefinition<'note', NoteContent>;
   code: BlockDefinition<'code', CodeContent>;
@@ -60,12 +82,13 @@ export const blockRegistry: {
   note: {
     label: 'Note',
     description: 'Capture a thought or explanation',
-    icon: NoteEditIcon,
+    icon: NotebookIcon,
     accent: { fg: 'var(--type-note)', soft: 'var(--type-note-soft)' },
     surface: {
       '--card': 'var(--type-note-card)',
       '--card-header': 'var(--type-note-card-header)',
       '--card-border': 'var(--type-note-card-border)',
+      ...pastelInk,
     },
     body: NoteBlockBody,
     defaultSize: { width: 320, height: 190 },
@@ -89,7 +112,7 @@ export const blockRegistry: {
   code: {
     label: 'Code',
     description: 'Save a highlighted snippet',
-    icon: CodeIcon,
+    icon: CodeXmlIcon,
     accent: { fg: 'var(--type-code)', soft: 'var(--type-code-soft)' },
     surface: {
       '--card': 'var(--code)',
@@ -102,6 +125,9 @@ export const blockRegistry: {
         'color-mix(in srgb, var(--code-foreground), transparent 30%)',
       '--accent': 'color-mix(in srgb, var(--code), white 12%)',
       '--accent-foreground': 'var(--code-foreground)',
+      // A dark chip, so the icon sits in the header like the pastel cards' do.
+      '--type-code': '#8fa8ec',
+      '--type-code-soft': 'color-mix(in srgb, var(--code), white 10%)',
     },
     body: CodeBlockBody,
     defaultSize: { width: 410, height: 230 },
@@ -125,12 +151,13 @@ export const blockRegistry: {
   link: {
     label: 'Link',
     description: 'Keep a useful reference nearby',
-    icon: Link01Icon,
+    icon: Link03Icon,
     accent: { fg: 'var(--type-link)', soft: 'var(--type-link-soft)' },
     surface: {
       '--card': 'var(--type-link-card)',
       '--card-header': 'var(--type-link-card-header)',
       '--card-border': 'var(--type-link-card-border)',
+      ...pastelInk,
     },
     body: LinkBlockBody,
     defaultSize: { width: 300, height: 130 },
@@ -154,12 +181,13 @@ export const blockRegistry: {
   task: {
     label: 'Task',
     description: 'Track a short checklist',
-    icon: SquareCheckIcon,
+    icon: AddToListIcon,
     accent: { fg: 'var(--type-task)', soft: 'var(--type-task-soft)' },
     surface: {
       '--card': 'var(--type-task-card)',
       '--card-header': 'var(--type-task-card-header)',
       '--card-border': 'var(--type-task-card-border)',
+      ...pastelInk,
     },
     body: TaskBlockBody,
     defaultSize: { width: 290, height: 200 },

@@ -5,7 +5,6 @@ import {
   Heading01Icon,
   ItalicIcon,
   LeftToRightListBulletIcon,
-  PencilEdit01Icon,
 } from '@hugeicons/core-free-icons';
 
 import type { BlockBodyProps, NoteBlockData } from '@/blocks/types';
@@ -94,7 +93,7 @@ function NoteEditor({
 
     return (
       <div
-        className="group/note relative h-full"
+        className="h-full"
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a, button')) return;
           runtime.startEditing();
@@ -104,14 +103,6 @@ function NoteEditor({
           className="note-markdown px-4 py-3.5"
           dangerouslySetInnerHTML={{ __html: markdown }}
         />
-        <button
-          aria-label="Edit note"
-          className="text-muted-foreground bg-card/90 hover:bg-accent hover:text-foreground focus-visible:ring-ring absolute top-2 right-2 flex size-8 items-center justify-center rounded-md opacity-0 transition-opacity outline-none group-hover/note:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
-          onClick={runtime.startEditing}
-          type="button"
-        >
-          <HugeiconsIcon icon={PencilEdit01Icon} size={15} />
-        </button>
       </div>
     );
   }

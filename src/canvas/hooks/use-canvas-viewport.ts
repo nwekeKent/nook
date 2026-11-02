@@ -20,7 +20,6 @@ import {
 } from '@/canvas/geometry';
 import {
   GRID_SIZE,
-  INITIAL_VIEWPORT,
   MAX_ZOOM,
   MIN_ZOOM,
   ZOOM_STEP,
@@ -440,10 +439,6 @@ export function useCanvasViewport() {
     animateZoom(clampZoom(requestedZoom), getCanvasCenter());
   }
 
-  function resetView() {
-    animateTo(INITIAL_VIEWPORT);
-  }
-
   function fitToContent() {
     const { blocks, canvasSize } = useWorkspaceStore.getState();
     const bounds = boundsOfRects(Object.values(blocks));
@@ -492,7 +487,6 @@ export function useCanvasViewport() {
       canZoomIn: zoom < MAX_ZOOM,
       canZoomOut: zoom > MIN_ZOOM,
       onFit: fitToContent,
-      onReset: resetView,
       onZoomIn: () => changeZoom(ZOOM_STEP),
       onZoomOut: () => changeZoom(-ZOOM_STEP),
       zoomPercent: Math.round(zoom * 100),

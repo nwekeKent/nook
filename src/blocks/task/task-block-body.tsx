@@ -1,9 +1,10 @@
 import { useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { CheckIcon, XIcon } from '@hugeicons/core-free-icons';
+import { XIcon } from '@hugeicons/core-free-icons';
 
 import type { BlockBodyProps, TaskBlockData, TaskItem } from '@/blocks/types';
 import { useContentEditor } from '@/blocks/use-content-editor';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 
 export function TaskBlockBody({ block, autoFocus, runtime }: BlockBodyProps) {
@@ -81,28 +82,12 @@ function TaskEditor({
             className="group flex min-h-9 items-center gap-1.5 rounded-lg text-[14px]"
             key={item.id}
           >
-            <button
+            <Checkbox
               aria-label={`${item.done ? 'Mark as incomplete' : 'Mark as complete'}: ${item.text || 'Untitled task'}`}
-              aria-pressed={item.done}
-              className={cn(
-                'focus-visible:ring-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md transition-transform duration-150 outline-none focus-visible:ring-2 active:scale-90',
-              )}
-              onClick={() => toggleItem(item.id)}
-              type="button"
-            >
-              <span
-                className={cn(
-                  'flex size-4 items-center justify-center rounded-[5px]',
-                  item.done
-                    ? 'bg-accent-brand text-accent-brand-foreground'
-                    : 'border-card-border bg-card border',
-                )}
-              >
-                {item.done ? (
-                  <HugeiconsIcon icon={CheckIcon} size={11} strokeWidth={2.5} />
-                ) : null}
-              </span>
-            </button>
+              checked={item.done}
+              className="bg-card dark:bg-card mx-2 transition-[color,background-color,border-color,transform] duration-150 active:scale-90"
+              onCheckedChange={() => toggleItem(item.id)}
+            />
             <input
               aria-label={`Task: ${item.text || 'Untitled task'}`}
               className={cn(
