@@ -1,8 +1,10 @@
 // Browsers may evict IndexedDB under storage pressure unless the origin has
 // been granted persistent storage. Requests are best-effort and silent.
 
+import { db, type NookDatabase } from './database';
+
 export type StorageInfo = {
-  usage: number | null;
+  dataBytes: number | null;
   persisted: boolean;
 };
 
@@ -17,15 +19,30 @@ export async function requestPersistentStorage(): Promise<boolean> {
   }
 }
 
+// The browser's own usage estimate also counts the offline app cache, so the
+// size shown to the user is that of the stored blocks and settings instead.
+export async function getWorkspaceDataSize(
+  database: NookDatabase = db,
+): Promise<number | null> {
+  try {
+    const [blocks, settings] = await Promise.all([
+      database.blocks.toArray(),
+      database.settings.toArray(),
+    ]);
+    return new TextEncoder().encode(JSON.stringify({ blocks, settings }))
+      .length;
+  } catch {
+    return null;
+  }
+}
+
 export async function getStorageInfo(): Promise<StorageInfo | null> {
   try {
-    const storage = navigator.storage;
-    if (!storage?.estimate) return null;
-    const [estimate, persisted] = await Promise.all([
-      storage.estimate(),
-      storage.persisted?.() ?? false,
+    const [dataBytes, persisted] = await Promise.all([
+      getWorkspaceDataSize(),
+      navigator.storage?.persisted?.() ?? false,
     ]);
-    return { usage: estimate.usage ?? null, persisted };
+    return { dataBytes, persisted };
   } catch {
     return null;
   }

@@ -210,9 +210,9 @@ export function WorkspaceHeader() {
                 <HugeiconsIcon icon={Upload01Icon} />
                 Restore backup
               </DropdownMenuItem>
-              {storageInfo?.usage != null ? (
+              {storageInfo?.dataBytes != null ? (
                 <p className="text-muted-foreground px-2 pt-1 pb-1.5 text-[11px]">
-                  {formatBytes(storageInfo.usage)} stored on this device
+                  {formatBytes(storageInfo.dataBytes)} of workspace data
                   {storageInfo.persisted
                     ? ''
                     : ' · may be cleared by the browser'}
