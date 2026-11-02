@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 
 // An installed window can stay open for days, so look for a new version on a
 // timer and when the window comes back into view, not only at startup.
-const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000;
+const UPDATE_CHECK_INTERVAL = 2 * 60 * 1000;
 const MIN_FOCUS_CHECK_GAP = 5 * 60 * 1000;
 
 export function UpdatePrompt() {
