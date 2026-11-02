@@ -33,7 +33,7 @@ const pwaPlugins = isStorybook
           'apple-touch-icon.png',
         ],
         manifest: {
-          name: 'Nook Personal Workspace',
+          name: 'Nook',
           short_name: 'Nook',
           description:
             'A local-first infinite workspace for notes, code, links, and tasks.',
