@@ -6,6 +6,9 @@ This list comes from a review of the current codebase. It's grouped into **fixes
 
 These were implemented after the initial review:
 
+- **Snap to grid and alignment guides:** dragging snaps to other cards' edges and centres, then to the 24px grid. `Alt` drags freely.
+- **Pan with Space+drag:** a Hand tool (`H`) and holding `Space` pan over cards.
+- **Sticky block:** a headerless, coloured card with five colours.
 - **Browser-reserved shortcuts:** creation is now `N` / `C` / `L` / `T` with no field or menu focused.
 - **Tabs overwriting each other:** saves are per block, and tabs share change notices over `BroadcastChannel` (see `interesting-decisions.md` #20a).
 - **Saves rewriting every block:** saves now diff by reference and write only changed and removed blocks. Viewport saves touch only the `viewport` setting.
@@ -175,9 +178,7 @@ CI runs only the fast checks. The Playwright suite (`pnpm test:e2e`) and Storybo
 - **Minimap** in a corner that shows card positions and the current viewport, with click-to-jump.
 - **Double-click empty canvas** to create a note at that point. Pass `screenPoint` to `createBlock`, which already supports it.
 - **Paste at the cursor:** place pasted blocks at the last pointer position instead of the viewport center.
-- **Snap to grid** with an optional toggle, plus alignment guides while dragging.
-- **Pan with space+drag or middle-mouse drag**, which designers expect from tools like Figma.
-- **Zoom presets** on click of the percentage (50 / 100 / 200 / Fit). Zoom to fit itself is done.
+- **Middle-mouse drag to pan.** Space+drag and the Hand tool are done.
 - **Touch support:** two-finger pinch and pan through Pointer Events. The foundation already uses pointer events, so this is mostly gesture recognition.
 
 ### Cards
@@ -258,7 +259,6 @@ CI runs only the fast checks. The Playwright suite (`pnpm test:e2e`) and Storybo
 - **File / PDF** attachments.
 - **Embed** (YouTube, Figma, CodePen via iframe allow-list).
 - **Table / data** block.
-- **Sticky** (minimal colored square with no header).
 - **Drawing / sketch** block.
 - **Drag and drop from the OS**: files, images, and URLs dragged onto the canvas create the right block. This reuses the smart-paste classifier.
 

@@ -60,6 +60,9 @@ function contentForBlock(block: Block, content: BlockContent): Block | null {
   if (block.type === 'task' && 'items' in content) {
     return { ...block, content, updatedAt };
   }
+  if (block.type === 'sticky' && 'text' in content && 'color' in content) {
+    return { ...block, content, updatedAt };
+  }
   return null;
 }
 

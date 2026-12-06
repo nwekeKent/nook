@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type BlockType = 'note' | 'code' | 'link' | 'task';
+export type BlockType = 'note' | 'code' | 'link' | 'task' | 'sticky';
 
 export type NoteContent = {
   text: string;
@@ -27,6 +27,13 @@ export type TaskContent = {
   items: TaskItem[];
 };
 
+export type StickyColor = 'yellow' | 'pink' | 'green' | 'blue' | 'purple';
+
+export type StickyContent = {
+  text: string;
+  color: StickyColor;
+};
+
 type BlockBase<TType extends BlockType, TContent> = {
   id: string;
   type: TType;
@@ -45,24 +52,28 @@ export type NoteBlockData = BlockBase<'note', NoteContent>;
 export type CodeBlockData = BlockBase<'code', CodeContent>;
 export type LinkBlockData = BlockBase<'link', LinkContent>;
 export type TaskBlockData = BlockBase<'task', TaskContent>;
+export type StickyBlockData = BlockBase<'sticky', StickyContent>;
 
 export type Block =
   | NoteBlockData
   | CodeBlockData
   | LinkBlockData
-  | TaskBlockData;
+  | TaskBlockData
+  | StickyBlockData;
 
 export type BlockContent =
   | NoteContent
   | CodeContent
   | LinkContent
-  | TaskContent;
+  | TaskContent
+  | StickyContent;
 
 export type BlockContentByType = {
   note: NoteContent;
   code: CodeContent;
   link: LinkContent;
   task: TaskContent;
+  sticky: StickyContent;
 };
 
 export type BlockBodyRuntime = {

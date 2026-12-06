@@ -356,7 +356,10 @@ export function useCanvasViewport() {
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    useWorkspaceStore.getState().clearSelection();
+    // The hand pans over cards without dropping the selection.
+    if (!(target instanceof Element && target.closest('[data-hand-overlay]'))) {
+      useWorkspaceStore.getState().clearSelection();
+    }
     panGestureRef.current = {
       pointerId: event.pointerId,
       startPoint: { x: event.clientX, y: event.clientY },

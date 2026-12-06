@@ -62,8 +62,9 @@ export function useBlockCreation() {
 
       store.addBlock(block);
       store.selectBlock(block.id);
-      if (options.edit === 'body') store.setEditingBlockId(block.id);
-      else if (options.edit !== 'none') store.setTitleEditingBlockId(block.id);
+      const edit = options.edit ?? definition.createEdit ?? 'title';
+      if (edit === 'body') store.setEditingBlockId(block.id);
+      else if (edit === 'title') store.setTitleEditingBlockId(block.id);
 
       return block.id;
     },

@@ -19,6 +19,7 @@ export const creationShortcuts: Partial<Record<string, BlockType>> = {
   c: 'code',
   l: 'link',
   t: 'task',
+  s: 'sticky',
 };
 
 // Menus use letter keys for typeahead, so single-key shortcuts stay out.

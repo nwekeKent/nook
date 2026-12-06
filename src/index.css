@@ -33,6 +33,7 @@
   --color-accent-brand: var(--accent-brand);
   --color-accent-brand-foreground: var(--accent-brand-foreground);
   --color-accent-brand-soft: var(--accent-brand-soft);
+  --color-snap-guide: var(--snap-guide);
   --color-type-note: var(--type-note);
   --color-type-note-soft: var(--type-note-soft);
   --color-type-code: var(--type-code);
@@ -86,6 +87,7 @@
   --accent-brand: #2f6f5e;
   --accent-brand-foreground: #ffffff;
   --accent-brand-soft: #e6f1ed;
+  --snap-guide: #d0368f;
   --type-note: #8a5a00;
   --type-note-soft: #fbf1dc;
   --type-code: #3b5bb5;
@@ -148,6 +150,7 @@
   --accent-brand: #5fb89f;
   --accent-brand-foreground: #0b1511;
   --accent-brand-soft: #1a2b25;
+  --snap-guide: #f26bbd;
   --type-note: #e3b25a;
   --type-note-soft: #2c2412;
   --type-code: #8fa8ec;

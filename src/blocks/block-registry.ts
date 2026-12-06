@@ -5,11 +5,13 @@ import {
   Link03Icon,
   NotebookIcon,
   AddToListIcon,
+  StickyNote01Icon,
 } from '@hugeicons/core-free-icons';
 
 import { CodeBlockBody } from '@/blocks/code/code-block-body';
 import { LinkBlockBody } from '@/blocks/link/link-block-body';
 import { NoteBlockBody } from '@/blocks/note/note-block-body';
+import { StickyBlockBody } from '@/blocks/sticky/sticky-block-body';
 import { TaskBlockBody } from '@/blocks/task/task-block-body';
 import type {
   BlockBodyProps,
@@ -17,6 +19,7 @@ import type {
   CodeContent,
   LinkContent,
   NoteContent,
+  StickyContent,
   TaskContent,
 } from '@/blocks/types';
 
@@ -35,6 +38,8 @@ export type BlockDefinition<TType extends BlockType, TContent> = {
   // Per-card overrides of the theme tokens, so each type gets its own tint.
   surface: Record<`--${string}`, string>;
   body: ComponentType<BlockBodyProps>;
+  // What a new card focuses first. Cards without a title start in the body.
+  createEdit?: 'title' | 'body';
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
   createBlock: (args: BlockFactoryArgs) => {
@@ -78,6 +83,7 @@ export const blockRegistry: {
   code: BlockDefinition<'code', CodeContent>;
   link: BlockDefinition<'link', LinkContent>;
   task: BlockDefinition<'task', TaskContent>;
+  sticky: BlockDefinition<'sticky', StickyContent>;
 } = {
   note: {
     label: 'Note',
@@ -205,6 +211,32 @@ export const blockRegistry: {
         createdAt: timestamp,
         updatedAt: timestamp,
         content: { items: [] },
+      };
+    },
+  },
+  sticky: {
+    label: 'Sticky',
+    description: 'Jot down a quick scrap',
+    icon: StickyNote01Icon,
+    accent: { fg: '#8a6d00', soft: '#fbe38e' },
+    surface: {},
+    body: StickyBlockBody,
+    createEdit: 'body',
+    defaultSize: { width: 200, height: 200 },
+    minSize: { width: 140, height: 120 },
+    createBlock: ({ id, x, y, zIndex }) => {
+      const timestamp = Date.now();
+      return {
+        id,
+        type: 'sticky',
+        x,
+        y,
+        zIndex,
+        width: 200,
+        height: 200,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        content: { text: '', color: 'yellow' },
       };
     },
   },

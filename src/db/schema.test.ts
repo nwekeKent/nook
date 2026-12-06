@@ -39,4 +39,30 @@ describe('workspace backups', () => {
       parseBackup({ ...backup, blocks: [demoBlocks[0], demoBlocks[0]] }),
     ).toThrow('duplicate block IDs');
   });
+
+  it('round-trips stickies and rejects an unknown sticky colour', () => {
+    const sticky = {
+      id: 'sticky-1',
+      type: 'sticky' as const,
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 200,
+      zIndex: 1,
+      createdAt: 1,
+      updatedAt: 1,
+      content: { text: 'Ask Sam', color: 'pink' as const },
+    };
+    const backup = createBackup({ [sticky.id]: sticky }, INITIAL_VIEWPORT);
+
+    expect(parseBackup(JSON.parse(JSON.stringify(backup))).blocks).toEqual([
+      sticky,
+    ]);
+    expect(() =>
+      parseBackup({
+        ...backup,
+        blocks: [{ ...sticky, content: { text: '', color: 'orange' } }],
+      }),
+    ).toThrow('valid Nook backup');
+  });
 });

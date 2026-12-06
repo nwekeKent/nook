@@ -1,4 +1,4 @@
-import type { Block, BlockType } from '@/blocks/types';
+import type { Block } from '@/blocks/types';
 
 const FIXTURE_TIMESTAMP = Date.UTC(2026, 0, 1);
 
@@ -80,7 +80,7 @@ export const representativeBlocks: Block[] = [
 
 export type ScaleFixtureSize = 100 | 250 | 500;
 
-const fixtureTypes: BlockType[] = ['note', 'code', 'link', 'task'];
+const fixtureTypes = ['note', 'code', 'link', 'task'] as const;
 
 export function createWorkspaceFixture(count: ScaleFixtureSize): Block[] {
   return Array.from({ length: count }, (_, index) => {

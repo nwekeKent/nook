@@ -1,3 +1,4 @@
+import { STICKY_COLORS } from '@/blocks/sticky/sticky-colors';
 import type { Block, BlockType } from '@/blocks/types';
 import type { Viewport } from '@/canvas/viewport-types';
 
@@ -19,7 +20,13 @@ export type WorkspaceBackup = {
   blocks: Block[];
 };
 
-const blockTypes = new Set<BlockType>(['note', 'code', 'link', 'task']);
+const blockTypes = new Set<BlockType>([
+  'note',
+  'code',
+  'link',
+  'task',
+  'sticky',
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -44,6 +51,12 @@ function isValidContent(type: BlockType, content: unknown): boolean {
   if (!isRecord(content)) return false;
 
   if (type === 'note') return typeof content.text === 'string';
+  if (type === 'sticky') {
+    return (
+      typeof content.text === 'string' &&
+      (STICKY_COLORS as readonly unknown[]).includes(content.color)
+    );
+  }
   if (type === 'code') {
     return (
       typeof content.language === 'string' && typeof content.code === 'string'

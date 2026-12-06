@@ -3,6 +3,7 @@ import { memo } from 'react';
 import { blockRegistry } from '@/blocks/block-registry';
 import type { Block, BlockBodyRuntime } from '@/blocks/types';
 import { CardShell } from '@/canvas/card-shell';
+import { StickyShell } from '@/canvas/sticky-shell';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
 
@@ -47,6 +48,32 @@ export const BlockRenderer = memo(function BlockRenderer({
 }: BlockRendererProps) {
   const definition = blockRegistry[block.type];
   const Body = definition.body;
+
+  if (block.type === 'sticky') {
+    return (
+      <StickyShell
+        block={block}
+        dragging={dragging}
+        editing={bodyRuntime.editing}
+        getResizeHandleProps={getResizeHandleProps}
+        onActivate={onActivate}
+        onDelete={onDelete}
+        onEdit={onEdit}
+        onHeaderLostPointerCapture={onHeaderLostPointerCapture}
+        onHeaderPointerCancel={onHeaderPointerCancel}
+        onHeaderPointerDown={onHeaderPointerDown}
+        onHeaderPointerMove={onHeaderPointerMove}
+        onHeaderPointerUp={onHeaderPointerUp}
+        onRecolor={(color) =>
+          bodyRuntime.commitContent('sticky', { ...block.content, color })
+        }
+        resizing={resizing}
+        selected={selected}
+      >
+        <Body autoFocus={autoFocus} block={block} runtime={bodyRuntime} />
+      </StickyShell>
+    );
+  }
 
   return (
     <CardShell

@@ -13,6 +13,7 @@ import type { Block } from '@/blocks/types';
 import { HOLD_TO_DRAG_MS } from '@/canvas/hooks/pointer';
 import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { representativeBlocks } from '@/test/fixtures/workspace-fixtures';
 
@@ -69,6 +70,11 @@ describe('Workspace', () => {
         historyKey: null,
         historyTimestamp: 0,
       });
+      useCanvasToolStore.setState({
+        tool: 'select',
+        spaceHeld: false,
+        guides: [],
+      });
     });
   });
 
@@ -86,7 +92,7 @@ describe('Workspace', () => {
       screen.getByRole('article', { name: 'Note block: Launch notes' }),
     ).toBeInTheDocument();
 
-    for (const blockType of ['note', 'code', 'link', 'task']) {
+    for (const blockType of ['note', 'code', 'link', 'task', 'sticky']) {
       expect(
         screen.getByRole('button', { name: `New ${blockType}` }),
       ).toBeInTheDocument();
@@ -95,6 +101,176 @@ describe('Workspace', () => {
     expect(
       screen.queryByRole('button', { name: 'Add a block' }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Hand' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('snaps a dragged card to other cards and the grid, with guides', () => {
+    useHoldTimers();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const canvas = screen.getByRole('region', { name: 'Workspace canvas' });
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const header = note.querySelector('[data-card-header]') as HTMLElement;
+
+    fireEvent.pointerDown(header, {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    hold();
+    // Raw position 210, 210. The task card's left edge sits at x = 210, and
+    // nothing lines up vertically, so y rounds to the 24px grid: 216.
+    fireEvent.pointerMove(header, {
+      buttons: 1,
+      pointerId: 1,
+      clientX: 130,
+      clientY: 140,
+    });
+
+    expect(note.style.transform).toContain('translate3d(30px, 46px');
+    const guides = canvas.querySelectorAll('[data-snap-guide]');
+    expect(guides).toHaveLength(1);
+    expect(guides[0]).toHaveAttribute('data-snap-guide', 'x');
+
+    fireEvent.pointerUp(header, { pointerId: 1, clientX: 130, clientY: 140 });
+
+    const moved = useWorkspaceStore.getState().blocks['demo-note'];
+    expect(moved.x).toBe(210);
+    expect(moved.y).toBe(216);
+    expect(canvas.querySelectorAll('[data-snap-guide]')).toHaveLength(0);
+  });
+
+  it('pans over cards with the hand tool and keeps the selection', async () => {
+    const user = userEvent.setup();
+    useWorkspaceStore.getState().selectBlock('demo-note');
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const canvas = screen.getByRole('region', { name: 'Workspace canvas' });
+    const noteBefore = useWorkspaceStore.getState().blocks['demo-note'];
+
+    await user.click(screen.getByRole('button', { name: 'Hand' }));
+    expect(screen.getByRole('button', { name: 'Hand' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const overlay = canvas.querySelector('[data-hand-overlay]') as HTMLElement;
+    expect(overlay).toBeInTheDocument();
+
+    fireEvent.pointerDown(overlay, {
+      button: 0,
+      pointerId: 2,
+      clientX: 300,
+      clientY: 260,
+    });
+    fireEvent.pointerMove(overlay, {
+      buttons: 1,
+      pointerId: 2,
+      clientX: 340,
+      clientY: 280,
+    });
+    // Pause past the momentum window so the release doesn't coast.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
+    fireEvent.pointerUp(overlay, { pointerId: 2, clientX: 340, clientY: 280 });
+
+    await waitFor(() =>
+      expect(useWorkspaceStore.getState().viewport).toMatchObject({
+        x: INITIAL_VIEWPORT.x + 40,
+        y: INITIAL_VIEWPORT.y + 20,
+      }),
+    );
+    const state = useWorkspaceStore.getState();
+    expect(state.blocks['demo-note']).toBe(noteBefore);
+    expect(state.selectedIds.has('demo-note')).toBe(true);
+
+    await user.keyboard('v');
+    expect(canvas.querySelector('[data-hand-overlay]')).toBeNull();
+  });
+
+  it('borrows the hand while Space is held, outside editors', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const canvas = screen.getByRole('region', { name: 'Workspace canvas' });
+
+    canvas.focus();
+    await user.keyboard('[Space>]');
+    expect(canvas).toHaveAttribute('data-tool', 'hand');
+    expect(useCanvasToolStore.getState().tool).toBe('select');
+    await user.keyboard('[/Space]');
+    expect(canvas).toHaveAttribute('data-tool', 'select');
+
+    await user.keyboard('h');
+    expect(canvas).toHaveAttribute('data-tool', 'hand');
+
+    // Letters typed into a card stay text.
+    act(() => useCanvasToolStore.getState().setTool('select'));
+    await user.click(screen.getByRole('button', { name: 'New note' }));
+    await user.keyboard('h ');
+    expect(screen.getByRole('textbox', { name: 'Block title' })).toHaveValue(
+      'h ',
+    );
+    expect(canvas).toHaveAttribute('data-tool', 'select');
+  });
+
+  it('creates a sticky that starts in its text, and recolours it', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    screen.getByRole('region', { name: 'Workspace canvas' }).focus();
+    await user.keyboard('s');
+
+    const text = screen.getByRole('textbox', { name: 'Sticky text' });
+    expect(text).toHaveFocus();
+    await user.keyboard('Ask Sam');
+    await user.click(screen.getByRole('button', { name: 'Pink' }));
+
+    const sticky = Object.values(useWorkspaceStore.getState().blocks).find(
+      (block) => block.type === 'sticky',
+    );
+    expect(sticky?.content).toEqual({ text: 'Ask Sam', color: 'pink' });
+    expect(
+      screen.getByRole('article', { name: 'Sticky block: Ask Sam' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pink' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // Editing again after the colour change still saves the text.
+    await user.click(
+      within(
+        screen.getByRole('article', { name: 'Sticky block: Ask Sam' }),
+      ).getByRole('button', { name: 'Edit' }),
+    );
+    await user.keyboard(' today');
+    await user.click(screen.getByRole('region', { name: 'Workspace canvas' }));
+    expect(blockContent(sticky!.id, 'sticky')).toEqual({
+      text: 'Ask Sam today',
+      color: 'pink',
+    });
   });
 
   it('invites creation when the workspace is empty', async () => {
@@ -193,7 +369,9 @@ describe('Workspace', () => {
     hold();
     expect(useWorkspaceStore.getState().draggingBlockId).toBe('demo-note');
 
+    // Alt drags freely, so the preview follows the pointer exactly.
     fireEvent.pointerMove(header, {
+      altKey: true,
       button: 0,
       buttons: 1,
       pointerId: 1,
@@ -325,7 +503,12 @@ describe('Workspace', () => {
 
     fireEvent.pointerDown(header, { button: 0, pointerId: 1, clientX: 100 });
     hold();
-    fireEvent.pointerMove(header, { buttons: 1, pointerId: 1, clientX: 120 });
+    fireEvent.pointerMove(header, {
+      altKey: true,
+      buttons: 1,
+      pointerId: 1,
+      clientX: 120,
+    });
     // The release was swallowed; the next move reports no buttons.
     fireEvent.pointerMove(header, { buttons: 0, pointerId: 1, clientX: 300 });
     fireEvent.pointerMove(header, { buttons: 0, pointerId: 1, clientX: 400 });

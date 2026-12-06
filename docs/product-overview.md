@@ -8,7 +8,7 @@ This document describes what a user can do with the app in its current state (br
 
 ## 1. Opening the App
 
-- **First run:** a fresh browser profile opens to an empty workspace with a "Your nook is clear" invitation. It shows the four block types, a **Create a note** button, and the `N` shortcut hint. No demo content is added.
+- **First run:** a fresh browser profile opens to an empty workspace with a "Your nook is clear" invitation. It shows every block type, a **Create a note** button, and the `N` shortcut hint. No demo content is added.
 - **Returning:** a short "Opening your workspace..." state appears while data loads from IndexedDB. The app then restores every card, card position, size, stacking order, and the exact pan/zoom viewport from the last session.
 - **Install as an app (PWA):** Nook can be installed from the browser as a standalone app with its own icon. After one successful online load, it reopens fully offline.
 - **Updates:** when a new version is deployed, a "A new version of Nook is ready" prompt appears with **Update** and **Later**. The app never reloads on its own in the middle of work.
@@ -18,6 +18,7 @@ This document describes what a user can do with the app in its current state (br
 | Action | How |
 | --- | --- |
 | Pan | Drag empty canvas space, use the scroll wheel, or scroll with two fingers on a trackpad |
+| Hand tool | Pick **Hand** in the toolbar (`H`), or hold `Space`, then drag anywhere to pan, over cards too. Cards can't be moved or edited with the hand, and the selection is kept. **Select** (`V`) switches back |
 | Pan with momentum | Flick-drag the canvas and it glides to a stop. Clicks and drags that pause before release don't glide (disabled with reduced motion) |
 | Zoom toward cursor | `Ctrl/Cmd + scroll` or trackpad pinch. The point under the cursor stays fixed |
 | Zoom in / out | `+` / `−` buttons in the bottom-right zoom controls (10% steps, animated) |
@@ -33,13 +34,13 @@ This document describes what a user can do with the app in its current state (br
 
 ## 3. Creating Blocks
 
-There are four block types: **Note**, **Code**, **Link**, and **Task**.
+There are five block types: **Note**, **Code**, **Link**, **Task**, and **Sticky**.
 
 Ways to create one:
 
-1. **Toolbar quick buttons:** one button per block type in the floating toolbar. The toolbar is vertical on the left on large screens and horizontal at the bottom on smaller ones.
+1. **Toolbar quick buttons:** one button per block type in the floating toolbar, below the **Select** and **Hand** tools. The toolbar is vertical on the left on large screens and horizontal at the bottom on smaller ones.
 2. **Add menu:** the `+` button opens a menu that lists each block type with an icon and a short description.
-3. **Keyboard shortcuts:** press `N`, `C`, `L`, or `T` for Note, Code, Link, or Task. These only work when no text field or menu has focus, so typing is never interrupted.
+3. **Keyboard shortcuts:** press `N`, `C`, `L`, `T`, or `S` for Note, Code, Link, Task, or Sticky. These only work when no text field or menu has focus, so typing is never interrupted.
 4. **Empty state button:** **Create a note**.
 5. **Smart paste:** paste anywhere on the canvas, outside a text field:
    - A URL creates a **Link** block. It must start with `http(s)://` or have a dotted domain like `example.com`, so a single pasted word stays a note.
@@ -47,7 +48,7 @@ Ways to create one:
    - Anything else creates a **Note** block that contains the pasted text.
    - Pasting inside an input or editor works normally and is never intercepted.
 
-New blocks appear at the center of the current view. If that spot is taken, they shift diagonally until they find free space. A new block is selected and placed on top. Toolbar and shortcut creation puts the cursor in the title field so you can name the block right away. Smart paste opens the body for editing instead.
+New blocks appear at the center of the current view. If that spot is taken, they shift diagonally until they find free space. A new block is selected and placed on top. Toolbar and shortcut creation puts the cursor in the title field so you can name the block right away. Smart paste and new stickies open the body for editing instead.
 
 ## 4. Working With Any Block (Shared Card Features)
 
@@ -56,6 +57,7 @@ Every block type shares the same card shell:
 - **Title:** click the title in the card header to rename it. `Enter` saves the title and moves into editing the body. `Escape` cancels. Clicking away saves. An empty title falls back to the type label, for example "Note".
 - **Select:** click a card to select it. A brand-colored ring and corner markers appear. Clicking empty canvas clears the selection.
 - **Move:** press and hold a card's header (the hand cursor shows there), then drag. The card lifts with a larger shadow once the hold registers, comes to the front, and lands where you release it. A quick click on the header just selects the card, even if the cursor is moving.
+- **Snapping:** while dragging, a card lines its edges and centre up with other cards within 6 screen pixels, and pink guides show what it lines up with. Otherwise its top-left corner snaps to the 24px dot grid. Hold `Alt` to drag freely.
 - **Move with keyboard:** with a card selected, `Alt + arrow` moves it 1 unit and `Alt + Shift + arrow` moves it 10 units. A screen reader announces the new position.
 - **Resize:** a selected card has invisible resize handles on all 4 edges and 4 corners. Press and hold a handle briefly, then drag. Each type has a minimum size, so content stays usable.
 - **Resize with keyboard:** tab to a resize handle and use the arrow keys (1 unit), or `Shift` + arrows (10 units).
@@ -97,6 +99,13 @@ Every block type shares the same card shell:
 - Item text can be edited inline.
 - Hovering an item reveals a remove (×) button.
 
+### Sticky
+
+- A square of coloured paper with no header or title, for quick scraps.
+- The whole sticky is the drag handle. Double-click it, or use the pencil button, to write. New stickies open ready to type.
+- While selected, a small bar above it offers five colours (yellow, pink, green, blue, purple), **Edit**, and **Delete**.
+- Stickies keep the same paper colours in light and dark themes.
+
 ## 6. Undo, Redo, and Recovery
 
 - **Undo / Redo:** header buttons or `Mod + Z` / `Mod + Shift + Z`. Inside a text field, these keys keep their native text-undo behavior.
@@ -135,7 +144,10 @@ Every block type shares the same card shell:
 | Shortcut | Action |
 | --- | --- |
 | `Mod + Z` / `Mod + Shift + Z` | Undo / Redo |
-| `N` / `C` / `L` / `T` (no field focused) | New Note / Code / Link / Task |
+| `N` / `C` / `L` / `T` / `S` (no field focused) | New Note / Code / Link / Task / Sticky |
+| `V` / `H` | Select tool / Hand tool |
+| Hold `Space` | Pan with the hand while held |
+| `Alt` while dragging a card | Drag without snapping |
 | `Delete` / `Backspace` | Delete selected card (outside editors) |
 | `Escape` | Exit editing, clear selection |
 | `Shift + 1` | Zoom to fit all cards |
