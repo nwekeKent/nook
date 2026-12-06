@@ -4,11 +4,7 @@ Ideas for new Nook functionality. None of these exist yet. Items already describ
 
 ## Toolbar candidates
 
-The toolbar has the Select and Hand tools and one button per block type. The Hand tool, the Sticky block, and snapping with alignment guides are built.
-
-### Search and jump to card (`Mod+K`)
-
-Find a card by title or content and pan to it. It gets more useful as the canvas grows. See "Search" in `improvements.md`.
+The toolbar has the Select and Hand tools and one button per block type. The Hand tool, the Sticky block, snapping with alignment guides, and search (`Mod+K`) are built.
 
 ### Duplicate and arrange tools
 
@@ -43,5 +39,6 @@ Select several cards at once and group them into a folder.
 
 ## Notes on scope
 
-- Duplicate and search are the smallest to build and the most useful, so they are good first picks.
+- Duplicate is the smallest to build and among the most useful, so it is a good next pick.
+- **Search follow-ups:** fuzzy matching, and searching inside link previews once page titles are fetched.
 - Anything that changes stored block data (colors, tags) must update the versioned backup format in `src/db/schema.ts` and keep restoring older backups working.

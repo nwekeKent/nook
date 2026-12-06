@@ -26,6 +26,7 @@ import {
 } from '@/canvas/viewport-constants';
 import type { Point, Viewport } from '@/canvas/viewport-types';
 import { HOLD_SLOP_PX, isPrimaryButtonHeld } from '@/canvas/hooks/pointer';
+import { viewportFocusing } from '@/canvas/search';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type PanGesture = {
@@ -449,6 +450,15 @@ export function useCanvasViewport() {
     animateTo(fitBounds(bounds, canvasSize, FIT_PADDING));
   }
 
+  function focusBlock(id: string) {
+    const { blocks, canvasSize } = useWorkspaceStore.getState();
+    const block = blocks[id];
+    if (!block) return;
+    animateTo(
+      viewportFocusing(block, canvasSize, viewportRef.current, FIT_PADDING),
+    );
+  }
+
   const handleFitShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (
       event.code !== 'Digit1' ||
@@ -485,6 +495,7 @@ export function useCanvasViewport() {
     },
     beginCanvasInteraction,
     fitToContent,
+    focusBlock,
     zoomControlsProps: {
       canFit: hasBlocks,
       canZoomIn: zoom < MAX_ZOOM,

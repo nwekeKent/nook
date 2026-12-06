@@ -74,6 +74,8 @@ describe('Workspace', () => {
         tool: 'select',
         spaceHeld: false,
         guides: [],
+        searchOpen: false,
+        flash: null,
       });
     });
   });
@@ -1228,5 +1230,101 @@ describe('Workspace', () => {
     expect(Object.keys(useWorkspaceStore.getState().blocks)).toHaveLength(
       before,
     );
+  });
+
+  it('searches with Mod+K and jumps to the chosen card', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    act(() => {
+      useWorkspaceStore.getState().setCanvasSize({ width: 1000, height: 800 });
+      useWorkspaceStore.getState().setEditingBlockId('demo-note');
+    });
+
+    await user.keyboard('{Control>}k{/Control}');
+    const input = await screen.findByRole('combobox', { name: 'Search cards' });
+    expect(input).toHaveFocus();
+    // Empty search lists every card.
+    expect(screen.getAllByRole('option')).toHaveLength(4);
+
+    await user.type(input, 'registry');
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('createBlock.ts');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    expect(input).toHaveAttribute('aria-activedescendant', options[0].id);
+
+    await user.keyboard('{Enter}');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    const state = useWorkspaceStore.getState();
+    expect([...state.selectedIds]).toEqual(['demo-code']);
+    expect(state.editingBlockId).toBeNull();
+    expect(
+      document.querySelector('[data-search-flash="demo-code"]'),
+    ).toBeInTheDocument();
+    // The code card's centre (765, 505) ends up in the middle of the canvas.
+    await waitFor(() =>
+      expect(useWorkspaceStore.getState().viewport).toEqual({
+        x: 500 - 765,
+        y: 400 - 505,
+        zoom: 1,
+      }),
+    );
+    expect(
+      screen.getByRole('region', { name: 'Workspace canvas' }),
+    ).toHaveFocus();
+  });
+
+  it('filters search results by type and moves through them', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Search cards' }));
+    const input = await screen.findByRole('combobox', { name: 'Search cards' });
+    const filters = screen.getByRole('group', { name: 'Filter by type' });
+    expect(
+      within(filters).getByRole('button', { name: /All/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // Tab moves to the next type: notes.
+    await user.keyboard('{Tab}');
+    expect(input).toHaveFocus();
+    expect(
+      within(filters).getByRole('button', { name: /Notes/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+
+    await user.click(within(filters).getByRole('button', { name: /All/ }));
+    expect(input).toHaveFocus();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getAllByRole('option')[2]).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
+    expect(screen.getAllByRole('option')[3]).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    await user.type(input, 'zebra');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.getByText('No cards match “zebra”.')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(useWorkspaceStore.getState().selectedIds.size).toBe(0);
   });
 });

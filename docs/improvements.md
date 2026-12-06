@@ -6,6 +6,7 @@ This list comes from a review of the current codebase. It's grouped into **fixes
 
 These were implemented after the initial review:
 
+- **Search** (`Mod+K`): finds cards by title and content, filters by type, and flies to the chosen card.
 - **Snap to grid and alignment guides:** dragging snaps to other cards' edges and centres, then to the 24px grid. `Alt` drags freely.
 - **Pan with Space+drag:** a Hand tool (`H`) and holding `Space` pan over cards.
 - **Sticky block:** a headerless, coloured card with five colours.
@@ -246,7 +247,6 @@ CI runs only the fast checks. The Playwright suite (`pnpm test:e2e`) and Storybo
 
 ### Discovery
 
-- **Search** (`Mod+K`) across titles and content, with fly-to-result.
 - **Command palette** for every action: create, export, theme, zoom.
 
 ### Connections (planned v1.1)
