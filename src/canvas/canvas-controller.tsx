@@ -3,12 +3,17 @@ import { useShallow } from 'zustand/react/shallow';
 import { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import { useBlockResize } from '@/canvas/hooks/use-block-resize';
+import { useCanvasToolShortcuts } from '@/canvas/hooks/use-canvas-tool-shortcuts';
 import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
 import { rectIntersectsViewport } from '@/canvas/geometry';
 import { OffscreenHint } from '@/canvas/offscreen-hint';
 import { classifyPastedText } from '@/canvas/smart-paste';
 import { ZoomControls } from '@/canvas/zoom-controls';
 import { WorkspaceEmptyState } from '@/canvas/workspace-empty-state';
+import {
+  selectActiveTool,
+  useCanvasToolStore,
+} from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type CanvasControllerProps = {
@@ -43,6 +48,10 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
   const blockDrag = useBlockDrag(beginCanvasInteraction);
   const blockResize = useBlockResize(beginCanvasInteraction);
   const blockActions = useBlockActions(createBlock);
+  const handActive = useCanvasToolStore(
+    (state) => selectActiveTool(state) === 'hand',
+  );
+  useCanvasToolShortcuts();
 
   function handlePaste(event: ClipboardEvent<HTMLElement>) {
     if (
@@ -67,6 +76,7 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
         blockIds={blockIds}
         blockResize={blockResize}
         draggingBlockId={draggingBlockId}
+        handActive={handActive}
         onPaste={handlePaste}
       />
       {blockIds.length === 0 ? (

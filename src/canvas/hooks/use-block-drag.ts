@@ -10,8 +10,11 @@ import {
   HOLD_TO_DRAG_MS,
   isPrimaryButtonHeld,
 } from '@/canvas/hooks/pointer';
+import { snapRect, type SnapRect } from '@/canvas/snapping';
+import { GRID_SIZE } from '@/canvas/viewport-constants';
 import type { Point } from '@/canvas/viewport-types';
 import type { Viewport } from '@/canvas/viewport-types';
+import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type DragGesture = {
@@ -21,6 +24,10 @@ type DragGesture = {
   startY: number;
   startPointer: Point;
   zoom: number;
+  width: number;
+  height: number;
+  // The other cards, captured once so each move only does the maths.
+  others: SnapRect[];
   element: HTMLElement;
   nextX: number;
   nextY: number;
@@ -30,6 +37,9 @@ type DragGesture = {
   active: boolean;
   holdTimer: ReturnType<typeof setTimeout>;
 };
+
+// Edges and centres this close on screen line up while dragging.
+const SNAP_THRESHOLD_PX = 6;
 
 const INTERACTIVE_SELECTOR =
   'button,input,textarea,select,a,[contenteditable="true"],[role="button"],[data-card-menu]';
@@ -53,6 +63,7 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       drag.element.style.removeProperty('transform');
       document.body.style.userSelect = drag.previousUserSelect;
       dragRef.current = null;
+      useCanvasToolStore.getState().setGuides([]);
       if (useWorkspaceStore.getState().draggingBlockId === drag.blockId) {
         useWorkspaceStore.getState().setDraggingBlockId(null);
       }
@@ -97,6 +108,11 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       startY: block.y,
       startPointer: { x: event.clientX, y: event.clientY },
       zoom: viewport.zoom,
+      width: block.width,
+      height: block.height,
+      others: Object.values(store.blocks).filter(
+        (candidate) => candidate.id !== blockId,
+      ),
       element,
       nextX: block.x,
       nextY: block.y,
@@ -138,9 +154,24 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       },
       drag.zoom,
     );
-    drag.nextX = drag.startX + delta.x;
-    drag.nextY = drag.startY + delta.y;
-    drag.element.style.transform = `translate3d(${delta.x}px, ${delta.y}px, 0)`;
+    let nextX = drag.startX + delta.x;
+    let nextY = drag.startY + delta.y;
+    // Holding Alt drags freely, without the grid or alignment.
+    if (event.altKey) {
+      useCanvasToolStore.getState().setGuides([]);
+    } else {
+      const snapped = snapRect(
+        { x: nextX, y: nextY, width: drag.width, height: drag.height },
+        drag.others,
+        { threshold: SNAP_THRESHOLD_PX / drag.zoom, gridSize: GRID_SIZE },
+      );
+      nextX = snapped.x;
+      nextY = snapped.y;
+      useCanvasToolStore.getState().setGuides(snapped.guides);
+    }
+    drag.nextX = nextX;
+    drag.nextY = nextY;
+    drag.element.style.transform = `translate3d(${nextX - drag.startX}px, ${nextY - drag.startY}px, 0)`;
   }
 
   function endDrag(event: ReactPointerEvent<HTMLElement>) {
@@ -157,6 +188,7 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
 
     dragRef.current = null;
     clearTimeout(drag.holdTimer);
+    useCanvasToolStore.getState().setGuides([]);
     const store = useWorkspaceStore.getState();
     const moved =
       drag.active && (drag.nextX !== drag.startX || drag.nextY !== drag.startY);

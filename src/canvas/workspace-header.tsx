@@ -43,7 +43,10 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const SHORTCUTS: Array<[action: string, keys: string]> = [
   ['Undo / redo', 'Mod Z / Mod Shift Z'],
-  ['Create note, code, link, task', 'N / C / L / T'],
+  ['Create note, code, link, task, sticky', 'N / C / L / T / S'],
+  ['Select tool / hand tool', 'V / H'],
+  ['Pan while held', 'Space'],
+  ['Drag a card without snapping', 'Alt + drag'],
   ['Delete selected card', 'Delete'],
   ['Move selected card', 'Alt + arrows'],
   ['Move by 10', 'Alt Shift + arrows'],

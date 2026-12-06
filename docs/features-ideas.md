@@ -4,11 +4,7 @@ Ideas for new Nook functionality. None of these exist yet. Items already describ
 
 ## Toolbar candidates
 
-The toolbar now has only the four one-click block buttons (note, code, link, task), so there is room for more tools.
-
-### Select / Hand tool toggle
-
-Switch between selecting cards and panning the canvas, as in Figma. Panning currently works only by dragging empty canvas, the wheel, or arrow keys, so this helps touch users and anyone without a trackpad.
+The toolbar has the Select and Hand tools and one button per block type. The Hand tool, the Sticky block, and snapping with alignment guides are built.
 
 ### Search and jump to card (`Mod+K`)
 
@@ -42,9 +38,8 @@ Select several cards at once and group them into a folder.
 
 ## Canvas
 
-- **Snap to grid** with an optional toggle, plus alignment guides while dragging.
-- **Zoom presets** when clicking the percentage (50 / 100 / 200 / Fit).
-- **Sticky** block: a minimal colored square with no header.
+- **Snapping toggle:** a setting to turn snapping off for good, beyond holding `Alt`.
+- **Snap while resizing:** resize handles don't snap yet.
 
 ## Notes on scope
 

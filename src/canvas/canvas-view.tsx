@@ -6,6 +6,7 @@ import type {
 import { AnimatePresence, MotionConfig } from 'motion/react';
 
 import { ConnectedBlock } from '@/canvas/connected-block';
+import { SnapGuides } from '@/canvas/snap-guides';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import type { useBlockResize } from '@/canvas/hooks/use-block-resize';
@@ -15,6 +16,7 @@ export type CanvasViewProps = {
   canvasRef: RefObject<HTMLElement | null>;
   worldRef: RefObject<HTMLDivElement | null>;
   isPanning: boolean;
+  handActive: boolean;
   onLostPointerCapture: PointerEventHandler<HTMLElement>;
   onPointerCancel: PointerEventHandler<HTMLElement>;
   onPointerDown: PointerEventHandler<HTMLElement>;
@@ -32,6 +34,7 @@ export function CanvasView({
   canvasRef,
   worldRef,
   isPanning,
+  handActive,
   onLostPointerCapture,
   onPointerCancel,
   onPointerDown,
@@ -57,6 +60,7 @@ export function CanvasView({
         suppressSelection && 'select-none',
       )}
       data-panning={isPanning}
+      data-tool={handActive ? 'hand' : 'select'}
       data-canvas
       onLostPointerCapture={onLostPointerCapture}
       onPointerCancel={onPointerCancel}
@@ -91,7 +95,20 @@ export function CanvasView({
             ))}
           </AnimatePresence>
         </MotionConfig>
+        <SnapGuides />
       </div>
+
+      {handActive ? (
+        // Covers the cards so any press pans, the way Figma's hand tool does.
+        <div
+          aria-hidden="true"
+          className={cn(
+            'absolute inset-0',
+            isPanning ? 'cursor-grabbing' : 'cursor-grab',
+          )}
+          data-hand-overlay
+        />
+      ) : null}
 
       <div className="surface-floating text-muted-foreground pointer-events-none absolute bottom-4 left-4 z-10 hidden px-2.5 py-1.5 text-[10px] font-medium lg:block">
         Scroll to pan <span aria-hidden="true">·</span> Ctrl/Cmd + scroll to
