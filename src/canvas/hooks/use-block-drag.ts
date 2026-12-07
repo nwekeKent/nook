@@ -4,7 +4,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import { screenDeltaToWorld } from '@/canvas/geometry';
+import type { Block } from '@/blocks/types';
+import { screenDeltaToWorld, screenToWorld } from '@/canvas/geometry';
 import {
   exceedsSlop,
   HOLD_TO_DRAG_MS,
@@ -39,6 +40,10 @@ type DragGesture = {
   }>;
   nextX: number;
   nextY: number;
+  // Where the pointer grabbed the card, in world units, and the folder cards
+  // the dragged cards could drop into (topmost first).
+  grabWorld: Point;
+  folders: Block[];
   previousUserSelect: string;
   historyRecorded: boolean;
   // A press only moves the card once it has been held (see pointer.ts).
@@ -60,7 +65,11 @@ export type BlockDragProps = {
   onHeaderLostPointerCapture: (event: ReactPointerEvent<HTMLElement>) => void;
 };
 
-export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
+export function useBlockDrag(
+  beginCanvasInteraction: () => Viewport,
+  // Called when cards are dropped onto a folder card instead of moved.
+  onDropInFolder?: (ids: string[], folderId: string) => void,
+) {
   const dragRef = useRef<DragGesture | null>(null);
 
   useEffect(
@@ -75,6 +84,7 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       document.body.style.userSelect = drag.previousUserSelect;
       dragRef.current = null;
       useCanvasToolStore.getState().setGuides([]);
+      useCanvasToolStore.getState().setDropFolderId(null);
       if (useWorkspaceStore.getState().draggingBlockId === drag.blockId) {
         useWorkspaceStore.getState().setDraggingBlockId(null);
       }
@@ -133,6 +143,30 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
         element: blockElements.get(id) ?? null,
       }));
 
+    const canvasRect = document
+      .querySelector('[data-canvas]')
+      ?.getBoundingClientRect();
+    const grabWorld = screenToWorld(
+      {
+        x: event.clientX - (canvasRect?.left ?? 0),
+        y: event.clientY - (canvasRect?.top ?? 0),
+      },
+      viewport,
+    );
+    const carriesCards = [...group].some(
+      (id) => store.blocks[id] && store.blocks[id].type !== 'folder',
+    );
+    const folders = carriesCards
+      ? Object.values(store.blocks)
+          .filter(
+            (candidate) =>
+              candidate.type === 'folder' &&
+              isOnCanvas(candidate) &&
+              !group.has(candidate.id),
+          )
+          .sort((a, b) => b.zIndex - a.zIndex)
+      : [];
+
     const drag: DragGesture = {
       pointerId: event.pointerId,
       blockId,
@@ -149,6 +183,8 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       followers,
       nextX: block.x,
       nextY: block.y,
+      grabWorld,
+      folders,
       previousUserSelect: document.body.style.userSelect,
       historyRecorded,
       active: false,
@@ -189,8 +225,22 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
     );
     let nextX = drag.startX + delta.x;
     let nextY = drag.startY + delta.y;
-    // Holding Alt drags freely, without the grid or alignment.
-    if (event.altKey) {
+    // Over a folder card, the drop goes into the folder.
+    const pointer = {
+      x: drag.grabWorld.x + delta.x,
+      y: drag.grabWorld.y + delta.y,
+    };
+    const folder = drag.folders.find(
+      (candidate) =>
+        pointer.x >= candidate.x &&
+        pointer.x <= candidate.x + candidate.width &&
+        pointer.y >= candidate.y &&
+        pointer.y <= candidate.y + candidate.height,
+    );
+    useCanvasToolStore.getState().setDropFolderId(folder?.id ?? null);
+    // Holding Alt drags freely, without the grid or alignment, and so does
+    // turning snapping off.
+    if (folder || event.altKey || !useCanvasToolStore.getState().snapping) {
       useCanvasToolStore.getState().setGuides([]);
     } else {
       const snapped = snapRect(
@@ -226,7 +276,22 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
     dragRef.current = null;
     clearTimeout(drag.holdTimer);
     useCanvasToolStore.getState().setGuides([]);
+    const dropFolderId = useCanvasToolStore.getState().dropFolderId;
+    useCanvasToolStore.getState().setDropFolderId(null);
     const store = useWorkspaceStore.getState();
+    if (drag.active && dropFolderId && onDropInFolder) {
+      drag.element.style.removeProperty('transform');
+      for (const follower of drag.followers) {
+        follower.element?.style.removeProperty('transform');
+      }
+      store.setDraggingBlockId(null);
+      document.body.style.userSelect = drag.previousUserSelect;
+      onDropInFolder(
+        [drag.blockId, ...drag.followers.map((follower) => follower.id)],
+        dropFolderId,
+      );
+      return;
+    }
     const moved =
       drag.active && (drag.nextX !== drag.startX || drag.nextY !== drag.startY);
     if (moved && !drag.historyRecorded) {

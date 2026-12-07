@@ -124,3 +124,74 @@ export function snapRect(
     ],
   };
 }
+
+type Edges = { x?: 'start' | 'end'; y?: 'start' | 'end' };
+
+// The nearest edge or centre of another card within the threshold, else the
+// nearest grid line, else the line itself.
+function snapLine(
+  line: number,
+  others: SnapRect[],
+  axis: 'x' | 'y',
+  { threshold, gridSize }: SnapOptions,
+) {
+  let best: number | null = null;
+  for (const other of others) {
+    const target = span(other, axis);
+    for (const to of ANCHORS) {
+      const candidate = target.position + target.size * to;
+      if (
+        Math.abs(candidate - line) <= threshold &&
+        (best === null || Math.abs(candidate - line) < Math.abs(best - line))
+      ) {
+        best = candidate;
+      }
+    }
+  }
+  if (best !== null) return best;
+  if (gridSize > 0) return Math.round(line / gridSize) * gridSize;
+  return line;
+}
+
+// Snaps the edges a resize is moving (`start` is left or top, `end` is right
+// or bottom) to other cards' edges and centres, or to the grid. An edge that
+// would make the card smaller than `minSize` stays where it was.
+export function snapResize(
+  rect: SnapRect,
+  edges: Edges,
+  others: SnapRect[],
+  options: SnapOptions,
+  minSize: { width: number; height: number },
+): { rect: SnapRect; guides: SnapGuide[] } {
+  const next = { ...rect };
+  const moved: { axis: 'x' | 'y'; line: number }[] = [];
+
+  for (const axis of ['x', 'y'] as const) {
+    const edge = edges[axis];
+    if (!edge) continue;
+    const { position, size } = span(rect, axis);
+    const min = axis === 'x' ? minSize.width : minSize.height;
+    const sizeKey = axis === 'x' ? 'width' : 'height';
+    if (edge === 'end') {
+      const line = snapLine(position + size, others, axis, options);
+      if (line - position >= min) {
+        next[sizeKey] = line - position;
+        moved.push({ axis, line });
+      }
+    } else {
+      const line = snapLine(position, others, axis, options);
+      if (position + size - line >= min) {
+        next[axis] = line;
+        next[sizeKey] = position + size - line;
+        moved.push({ axis, line });
+      }
+    }
+  }
+
+  const guides = moved.flatMap(({ axis, line }) =>
+    guidesFor(next, others, axis).filter(
+      (guide) => Math.abs(guide.position - line) < LINE_EPSILON,
+    ),
+  );
+  return { rect: next, guides };
+}

@@ -13,6 +13,9 @@ export type SearchResult = {
   block: Block;
   title: string;
   snippet: string;
+  // The text to highlight: the query's words, plus any near misses they
+  // matched ("lanch" finds "launch").
+  highlights: string[];
 };
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -104,9 +107,59 @@ function score(title: string, query: string, terms: string[]) {
   return 1;
 }
 
-// Every word of the query must appear in the title or content. Title matches
-// rank first, then the most recently edited cards. An empty query lists the
-// most recently edited cards.
+// Edits (insert, delete, swap two neighbours, replace) between two words,
+// giving up once it passes max.
+function editDistance(a: string, b: string, max: number) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let previousRow: number[] = [];
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const twoBack = previousRow;
+    previousRow = row;
+    row = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let value = Math.min(
+        previousRow[j] + 1,
+        row[j - 1] + 1,
+        previousRow[j - 1] + cost,
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        value = Math.min(value, twoBack[j - 2] + 1);
+      }
+      row[j] = value;
+      best = Math.min(best, value);
+    }
+    if (best > max) return max + 1;
+  }
+  return row[b.length];
+}
+
+// How many typos a word of this length may have: none under four letters,
+// one up to seven, then two.
+function allowedTypos(term: string) {
+  if (term.length < 4) return 0;
+  return term.length < 8 ? 1 : 2;
+}
+
+// A word in the text that the term is a near miss of, either the whole word
+// or its start (so a misspelt prefix still finds the word).
+function nearMiss(term: string, words: string[]) {
+  const max = allowedTypos(term);
+  if (max === 0) return undefined;
+  return words.find(
+    (word) =>
+      editDistance(term, word, max) <= max ||
+      (word.length > term.length &&
+        editDistance(term, word.slice(0, term.length), max) <= max),
+  );
+}
+
+// Every word of the query must appear in the title or content, or a word
+// close to it must (one typo for short words, two for long ones). Title
+// matches rank first, near misses last, then the most recently edited cards.
+// An empty query lists the most recently edited cards.
 export function searchBlocks(blocks: Block[], query: string): SearchResult[] {
   const terms = queryTerms(query);
   const phrase = terms.join(' ');
@@ -116,10 +169,28 @@ export function searchBlocks(blocks: Block[], query: string): SearchResult[] {
       const title = blockDisplayTitle(block);
       const body = blockBodyText(block);
       const haystack = `${title}\n${body}`.toLowerCase();
-      if (!terms.every((term) => haystack.includes(term))) return null;
+      let words: string[] | undefined;
+      let fuzzy = false;
+      const highlights: string[] = [];
+      for (const term of terms) {
+        if (haystack.includes(term)) {
+          highlights.push(term);
+          continue;
+        }
+        words ??= haystack.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+        const word = nearMiss(term, words);
+        if (!word) return null;
+        fuzzy = true;
+        highlights.push(word);
+      }
       return {
-        result: { block, title, snippet: snippetFor(body, terms) },
-        rank: terms.length ? score(title, phrase, terms) : 0,
+        result: {
+          block,
+          title,
+          snippet: snippetFor(body, highlights),
+          highlights,
+        },
+        rank: terms.length ? (fuzzy ? 0.5 : score(title, phrase, terms)) : 0,
       };
     })
     .filter((entry) => entry !== null)

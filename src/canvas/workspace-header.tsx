@@ -4,6 +4,7 @@ import {
   FileExportIcon,
   FileSyncIcon,
   KeyboardIcon,
+  MagnetIcon,
   Moon02Icon,
   RotateCcwIcon,
   RotateClockwiseIcon,
@@ -30,6 +31,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuCheckboxItem,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -49,7 +51,7 @@ const SHORTCUTS: Array<[action: string, keys: string]> = [
   ['Create note, code, link, task, sticky', 'N / C / L / T / S'],
   ['Select tool / hand tool', 'V / H'],
   ['Pan while held', 'Space'],
-  ['Drag a card without snapping', 'Alt + drag'],
+  ['Drag or resize without snapping', 'Alt + drag'],
   ['Add or remove a card from the selection', 'Shift + click'],
   ['Box-select on empty canvas', 'Shift + drag'],
   ['Select all cards', 'Mod A'],
@@ -58,6 +60,8 @@ const SHORTCUTS: Array<[action: string, keys: string]> = [
   ['Delete selection', 'Delete'],
   ['Move selection', 'Alt + arrows'],
   ['Move by 10', 'Alt Shift + arrows'],
+  ['Reorder a card in an open folder', 'Alt + arrows'],
+  ['Rename a focused tag in the tag bar', 'F2'],
   ['Resize from a focused handle', 'Arrows'],
   ['Pan focused canvas', 'Arrows'],
   ['Larger pan or resize step', 'Shift + arrows'],
@@ -91,6 +95,8 @@ export function WorkspaceHeader() {
   const canUndo = useWorkspaceStore((state) => state.past.length > 0);
   const canRedo = useWorkspaceStore((state) => state.future.length > 0);
   const themePreference = useThemeStore((state) => state.preference);
+  const snapping = useCanvasToolStore((state) => state.snapping);
+  const setSnapping = useCanvasToolStore((state) => state.setSnapping);
   const setThemePreference = useThemeStore((state) => state.setPreference);
   const undo = useWorkspaceStore((state) => state.undo);
   const redo = useWorkspaceStore((state) => state.redo);
@@ -261,6 +267,18 @@ export function WorkspaceHeader() {
                   Dark
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Canvas</DropdownMenuLabel>
+              <DropdownMenuCheckboxItem
+                checked={snapping}
+                closeOnClick={false}
+                onCheckedChange={setSnapping}
+              >
+                <HugeiconsIcon icon={MagnetIcon} />
+                Snap to cards and grid
+              </DropdownMenuCheckboxItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>

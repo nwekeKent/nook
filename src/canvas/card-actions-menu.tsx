@@ -1,8 +1,11 @@
 import { useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Copy01Icon,
+  Folder01Icon,
+  FolderAddIcon,
   LayerBringToFrontIcon,
   LayerSendToBackIcon,
   MoreHorizontalIcon,
@@ -18,9 +21,13 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 // What a press on a card needs for selection: Shift toggles, and a press on
 // the drag handle keeps a group selected so it can be dragged together.
@@ -31,6 +38,8 @@ export type CardArrangeActions = {
   onBringToFront: () => void;
   onSendToBack: () => void;
   onEditTags: () => void;
+  // Left out for folders, which can't go inside one another.
+  onMoveToFolder?: (target: { folderId: string } | { name: string }) => void;
   // Left out for stickies, which have their own paper colours.
   color?: {
     value: CardColor | undefined;
@@ -50,6 +59,59 @@ function Shortcut({ keys }: { keys: string }) {
   );
 }
 
+// The folders a card can move into, newest first. Flat [id, name, ...] so
+// the shallow compare sees plain values.
+function useFolderChoices() {
+  const flat = useWorkspaceStore(
+    useShallow((state) =>
+      Object.values(state.blocks)
+        .filter((block) => block.type === 'folder')
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .flatMap((folder) => [folder.id, folder.title ?? 'Untitled folder']),
+    ),
+  );
+  const folders: { id: string; title: string }[] = [];
+  for (let index = 0; index < flat.length; index += 2) {
+    folders.push({ id: flat[index], title: flat[index + 1] });
+  }
+  return folders;
+}
+
+function MoveToFolderSubmenu({
+  onMove,
+}: {
+  onMove: (target: { folderId: string } | { name: string }) => void;
+}) {
+  const folders = useFolderChoices();
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <HugeiconsIcon icon={Folder01Icon} />
+        Move to folder
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="max-h-72 w-56 overflow-y-auto">
+        <DropdownMenuItem onClick={() => onMove({ name: 'New folder' })}>
+          <HugeiconsIcon icon={FolderAddIcon} />
+          New folder
+        </DropdownMenuItem>
+        {folders.length > 0 ? <DropdownMenuSeparator /> : null}
+        {folders.map((folder) => (
+          <DropdownMenuItem
+            key={folder.id}
+            onClick={() => onMove({ folderId: folder.id })}
+          >
+            <HugeiconsIcon
+              className="text-(--type-folder)"
+              icon={Folder01Icon}
+            />
+            <span className="truncate">{folder.title}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
 const swatchClassName =
   'size-6 shrink-0 rounded-full border border-black/15 outline-none transition-transform duration-150 ease-out hover:scale-110 data-checked:ring-2 data-checked:ring-accent-brand data-checked:ring-offset-2 data-checked:ring-offset-popover data-highlighted:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100';
 
@@ -60,6 +122,7 @@ export function CardActionsMenu({
   onBringToFront,
   onSendToBack,
   onEditTags,
+  onMoveToFolder,
   color,
 }: CardActionsMenuProps) {
   // The tag input takes focus as the menu closes, so the menu must not hand
@@ -109,6 +172,16 @@ export function CardActionsMenu({
           Send to back
           <Shortcut keys="⌘[" />
         </DropdownMenuItem>
+        {onMoveToFolder ? (
+          <MoveToFolderSubmenu
+            onMove={(target) => {
+              // A new folder's name takes focus, so don't hand it back to
+              // the trigger.
+              if ('name' in target) keepFocusRef.current = true;
+              onMoveToFolder(target);
+            }}
+          />
+        ) : null}
         <DropdownMenuSeparator />
         {color ? (
           <MenuPrimitive.Group>

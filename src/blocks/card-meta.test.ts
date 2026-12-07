@@ -1,6 +1,7 @@
 import {
   addTag,
   isTagList,
+  matchesTags,
   MAX_TAGS,
   normalizeTag,
   tagsInUse,
@@ -45,5 +46,15 @@ describe('isTagList', () => {
     expect(isTagList(['Launch'])).toBe(false);
     expect(isTagList(['a', 'a'])).toBe(false);
     expect(isTagList('launch')).toBe(false);
+  });
+});
+
+describe('matchesTags', () => {
+  it('shows everything with no filter, else any or all of the tags', () => {
+    expect(matchesTags(undefined, [], 'all')).toBe(true);
+    expect(matchesTags(['a'], ['a', 'b'], 'any')).toBe(true);
+    expect(matchesTags(['a'], ['a', 'b'], 'all')).toBe(false);
+    expect(matchesTags(['b', 'a'], ['a', 'b'], 'all')).toBe(true);
+    expect(matchesTags(undefined, ['a'], 'any')).toBe(false);
   });
 });

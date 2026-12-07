@@ -45,6 +45,8 @@ type CardShellProps = {
   label: string;
   selected?: boolean;
   inGroup?: boolean;
+  // A dragged card is over this folder and would drop into it.
+  dropTarget?: boolean;
   dragging?: boolean;
   onActivate?: (press: CardPress) => void;
   onEdit: () => void;
@@ -78,6 +80,7 @@ export function CardShell({
   label,
   selected = false,
   inGroup = false,
+  dropTarget = false,
   dragging = false,
   onActivate,
   onEdit,
@@ -177,6 +180,9 @@ export function CardShell({
           (selected || inGroup) &&
             'ring-accent-brand ring-offset-canvas ring-2 ring-offset-2',
           resizing && 'ring-accent-brand ring-2 ring-offset-2',
+          dropTarget &&
+            'ring-accent-brand ring-offset-canvas ring-[3px] ring-offset-4',
+          dropTarget && !reduceMotion && '[scale:1.03]',
           dragging && 'shadow-surface-lg',
           dragging && !reduceMotion && '[scale:1.02]',
         )}
@@ -211,6 +217,8 @@ export function CardShell({
                 className="text-card-foreground min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium outline-none"
                 onBlur={commitTitle}
                 onChange={(event) => setTitleDraft(event.target.value)}
+                // Typing replaces the name, as in any rename.
+                onFocus={(event) => event.currentTarget.select()}
                 onKeyDown={handleTitleKeyDown}
                 onPointerDown={(event) => event.stopPropagation()}
                 placeholder={`Untitled ${label.toLowerCase()}`}

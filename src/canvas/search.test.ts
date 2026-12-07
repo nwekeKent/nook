@@ -29,6 +29,32 @@ describe('searchBlocks', () => {
     expect(results[0].block.id).toBe('demo-link');
   });
 
+  it('forgives a typo or two, ranking near misses after exact matches', () => {
+    // A swapped pair, a missing letter, and a misspelt start of a word.
+    for (const query of ['regsitry', 'registy', 'craete', 'regis']) {
+      expect(searchBlocks(blocks, query)[0]?.block.id).toBe('demo-code');
+    }
+    const [result] = searchBlocks(blocks, 'regsitry');
+    expect(result.highlights).toEqual(['registry']);
+    // Words under four letters have to match exactly.
+    expect(searchBlocks(blocks, 'tso')).toEqual([]);
+    expect(searchBlocks(blocks, 'regs')).not.toEqual([]);
+
+    const exact = withChanges(blocks[0], {
+      id: 'exact',
+      title: 'Registry',
+      updatedAt: 0,
+    });
+    const near = withChanges(blocks[0], {
+      id: 'near',
+      title: 'Regstry',
+      updatedAt: Date.now() * 2,
+    });
+    expect(
+      searchBlocks([near, exact], 'registry').map(({ block }) => block.id),
+    ).toEqual(['exact', 'near']);
+  });
+
   it('finds words in titles and content, in any case and order', () => {
     expect(
       searchBlocks(blocks, 'REGISTRY create').map(({ block }) => block.id),

@@ -294,25 +294,39 @@ export function useBlockActions(createBlock?: CreateBlock) {
     useCanvasToolStore.getState().setOpenFolderId(id);
   }, []);
 
-  const moveSelectionToFolder = useCallback(
-    (target: { folderId: string } | { name: string }) => {
+  const moveCardsToFolder = useCallback(
+    (
+      ids: Iterable<string>,
+      target: { folderId: string } | { name: string },
+      // Start typing the folder's name instead of focusing the folder card.
+      options: { editName?: boolean } = {},
+    ) => {
       const store = useWorkspaceStore.getState();
-      const count = [...store.selectedIds].filter(
+      const list = [...ids];
+      const count = list.filter(
         (id) => store.blocks[id] && store.blocks[id].type !== 'folder',
       ).length;
-      const folderId = store.moveToFolder(store.selectedIds, target);
+      const folderId = store.moveToFolder(list, target);
       if (!folderId) return;
       const next = useWorkspaceStore.getState();
       next.selectBlock(folderId);
-      focusWorkspaceTarget(folderId);
+      if (options.editName) next.setTitleEditingBlockId(folderId);
+      else focusWorkspaceTarget(folderId);
       const name = next.blocks[folderId].title ?? 'folder';
       const message = `${cardCount(count)} moved to ${name}`;
       announce(message);
       toast(message, {
         action: { label: 'Undo', onClick: () => runHistory('undo') },
       });
+      return folderId;
     },
     [announce, runHistory],
+  );
+
+  const moveSelectionToFolder = useCallback(
+    (target: { folderId: string } | { name: string }) =>
+      moveCardsToFolder(useWorkspaceStore.getState().selectedIds, target),
+    [moveCardsToFolder],
   );
 
   const takeOutOfFolder = useCallback(
@@ -566,6 +580,7 @@ export function useBlockActions(createBlock?: CreateBlock) {
     confirmDelete,
     cancelDelete,
     openFolder,
+    moveCardsToFolder,
     moveSelectionToFolder,
     takeOutOfFolder,
     ungroupFolder,

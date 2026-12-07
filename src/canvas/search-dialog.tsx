@@ -15,7 +15,6 @@ import type { BlockType } from '@/blocks/types';
 import {
   countByType,
   describeDistance,
-  queryTerms,
   searchBlocks,
   type SearchResult,
 } from '@/canvas/search';
@@ -140,7 +139,6 @@ function SearchPanel({ inputRef, onJump }: SearchPanelProps) {
   const viewport = useWorkspaceStore((state) => state.viewport);
   const canvasSize = useWorkspaceStore((state) => state.canvasSize);
 
-  const terms = queryTerms(query);
   const matches = useMemo(
     () => searchBlocks(Object.values(blocks), query),
     [blocks, query],
@@ -260,7 +258,7 @@ function SearchPanel({ inputRef, onJump }: SearchPanelProps) {
         role="listbox"
       >
         {results.map((result) => {
-          const { block, title, snippet } = result;
+          const { block, title, snippet, highlights } = result;
           const definition = blockRegistry[block.type];
           const isActive = active?.block.id === block.id;
           return (
@@ -287,11 +285,11 @@ function SearchPanel({ inputRef, onJump }: SearchPanelProps) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="text-foreground block truncate text-[13px] font-medium">
-                  <Highlight terms={terms} text={title} />
+                  <Highlight terms={highlights} text={title} />
                 </span>
                 {snippet && snippet !== title ? (
                   <span className="text-muted-foreground block truncate text-[12px]">
-                    <Highlight terms={terms} text={snippet} />
+                    <Highlight terms={highlights} text={snippet} />
                   </span>
                 ) : null}
               </span>

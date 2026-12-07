@@ -35,6 +35,7 @@ type BlockRendererProps = {
   selected?: boolean;
   // Selected along with other cards: ringed, but without handles or menus.
   inGroup?: boolean;
+  dropTarget?: boolean;
   dragging?: boolean;
 } & BlockDragProps &
   Partial<BlockResizeProps>;
@@ -56,6 +57,7 @@ export const BlockRenderer = memo(function BlockRenderer({
   onTitleCancel = () => {},
   selected,
   inGroup,
+  dropTarget,
   dragging,
   onHeaderLostPointerCapture,
   onHeaderPointerCancel,
@@ -123,6 +125,7 @@ export const BlockRenderer = memo(function BlockRenderer({
       onHeaderPointerMove={onHeaderPointerMove}
       onHeaderPointerUp={onHeaderPointerUp}
       inGroup={inGroup}
+      dropTarget={dropTarget}
       selected={selected}
       getResizeHandleProps={getResizeHandleProps}
       resizing={resizing}
