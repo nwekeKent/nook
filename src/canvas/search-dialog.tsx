@@ -33,6 +33,7 @@ const FILTER_LABELS: Record<Filter, string> = {
   link: 'Links',
   task: 'Tasks',
   sticky: 'Stickies',
+  folder: 'Folders',
 };
 const FILTERS = [
   'all',
@@ -295,7 +296,9 @@ function SearchPanel({ inputRef, onJump }: SearchPanelProps) {
                 ) : null}
               </span>
               <span className="text-muted-foreground shrink-0 text-[11px]">
-                {describeDistance(block, viewport, canvasSize)}
+                {block.folderId && blocks[block.folderId]
+                  ? `in ${blocks[block.folderId].title ?? 'a folder'}`
+                  : describeDistance(block, viewport, canvasSize)}
               </span>
               <kbd
                 aria-hidden="true"

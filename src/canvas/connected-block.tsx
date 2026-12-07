@@ -1,12 +1,18 @@
-import { memo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
-import type { BlockBodyRuntime } from '@/blocks/types';
+import { blockRegistry } from '@/blocks/block-registry';
+
+import type { Block, BlockBodyRuntime, FolderItem } from '@/blocks/types';
 import { BlockRenderer } from '@/canvas/block-renderer';
+import { blockDisplayTitle } from '@/canvas/search';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import type { useBlockResize } from '@/canvas/hooks/use-block-resize';
 import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+
+const NO_MEMBERS: Block[] = [];
 
 type ConnectedBlockProps = {
   blockActions: ReturnType<typeof useBlockActions>;
@@ -39,6 +45,26 @@ export const ConnectedBlock = memo(function ConnectedBlock({
     (state) => state.tagEditingBlockId === blockId,
   );
   const tagFilter = useCanvasToolStore((state) => state.tagFilter);
+  // A folder lists its cards, in the order they went in.
+  const members = useWorkspaceStore(
+    useShallow((state) =>
+      state.blocks[blockId]?.type === 'folder'
+        ? Object.values(state.blocks)
+            .filter((candidate) => candidate.folderId === blockId)
+            .sort((a, b) => a.zIndex - b.zIndex)
+        : NO_MEMBERS,
+    ),
+  );
+  const folderItems = useMemo<FolderItem[]>(
+    () =>
+      members.map((member) => ({
+        id: member.id,
+        title: blockDisplayTitle(member),
+        icon: blockRegistry[member.type].icon,
+        accent: blockRegistry[member.type].accent,
+      })),
+    [members],
+  );
 
   // Keep the last known record so the exit animation can still render after
   // the block has been removed from the store.
@@ -67,6 +93,10 @@ export const ConnectedBlock = memo(function ConnectedBlock({
       useWorkspaceStore
         .getState()
         .resizeBlock(id, { height }, { history: false }),
+    folder:
+      renderBlock.type === 'folder'
+        ? { items: folderItems, open: () => blockActions.openFolder(id) }
+        : undefined,
   };
 
   return (
@@ -119,7 +149,11 @@ export const ConnectedBlock = memo(function ConnectedBlock({
         store.bringToFront(id, { history: false });
       }}
       onDelete={() => blockActions.deleteBlock(id)}
-      onEdit={() => blockActions.editBlock(id)}
+      onEdit={() =>
+        renderBlock.type === 'folder'
+          ? blockActions.openFolder(id)
+          : blockActions.editBlock(id)
+      }
       onTitleCancel={() => blockActions.cancelTitleEdit()}
       onTitleCommit={(title) => blockActions.commitTitle(id, title)}
       onTitleEdit={() => blockActions.editTitle(id)}

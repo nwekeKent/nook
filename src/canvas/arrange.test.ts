@@ -1,4 +1,4 @@
-import { rectsIntersect, tidyLayout } from '@/canvas/arrange';
+import { freeSpot, rectsIntersect, tidyLayout } from '@/canvas/arrange';
 import { GRID_SIZE } from '@/canvas/viewport-constants';
 
 describe('tidyLayout', () => {
@@ -57,5 +57,20 @@ describe('rectsIntersect', () => {
     expect(rectsIntersect(base, { x: 10, y: 10, width: 5, height: 5 })).toBe(
       true,
     );
+  });
+});
+
+describe('freeSpot', () => {
+  it('keeps the start when it is free, and moves down past cards otherwise', () => {
+    const size = { width: 100, height: 100 };
+    expect(freeSpot(size, { x: 0, y: 0 }, [])).toEqual({ x: 0, y: 0 });
+
+    const obstacles = [
+      { x: 0, y: 0, width: 200, height: 100 },
+      { x: 50, y: 120, width: 50, height: 50 },
+    ];
+    // Below the first card (ends at 100, plus a gap: 144), which still hits
+    // the second (ends at 170, plus a gap: 216).
+    expect(freeSpot(size, { x: 0, y: 0 }, obstacles)).toEqual({ x: 0, y: 216 });
   });
 });

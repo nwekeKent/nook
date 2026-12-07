@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { tagsInUse } from '@/blocks/card-meta';
 import { cn } from '@/lib/utils';
 import { useCanvasToolStore } from '@/stores/canvas-tool-store';
+import { isOnCanvas } from '@/stores/slices/blocks-slice';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const MAX_VISIBLE_TAGS = 8;
@@ -15,7 +16,9 @@ const MAX_VISIBLE_TAGS = 8;
 export function TagFilterBar() {
   const tagLists = useWorkspaceStore(
     useShallow((state) =>
-      Object.values(state.blocks).map((block) => block.tags),
+      Object.values(state.blocks)
+        .filter(isOnCanvas)
+        .map((block) => block.tags),
     ),
   );
   const tags = useMemo(

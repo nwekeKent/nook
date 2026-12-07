@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { NotebookIcon } from '@hugeicons/core-free-icons';
 
-import { blockRegistry } from '@/blocks/block-registry';
+import { blockRegistry, creatableBlockTypes } from '@/blocks/block-registry';
 import { Button } from '@/components/ui/button';
 
 type WorkspaceEmptyStateProps = {
@@ -42,16 +42,18 @@ export function WorkspaceEmptyState({
           aria-label="Block types"
           className="mt-4 flex items-center justify-center gap-2"
         >
-          {Object.values(blockRegistry).map(({ accent, icon, label }) => (
-            <li
-              className="flex items-center gap-1.5 rounded-md py-1 pr-2 pl-1.5 font-mono text-[11px] font-medium"
-              key={label}
-              style={{ backgroundColor: accent.soft, color: accent.fg }}
-            >
-              <HugeiconsIcon icon={icon} size={13} strokeWidth={2.5} />
-              {label}
-            </li>
-          ))}
+          {creatableBlockTypes
+            .map((type) => blockRegistry[type])
+            .map(({ accent, icon, label }) => (
+              <li
+                className="flex items-center gap-1.5 rounded-md py-1 pr-2 pl-1.5 font-mono text-[11px] font-medium"
+                key={label}
+                style={{ backgroundColor: accent.soft, color: accent.fg }}
+              >
+                <HugeiconsIcon icon={icon} size={13} strokeWidth={2.5} />
+                {label}
+              </li>
+            ))}
         </ul>
         <Button className="mt-5" onClick={onCreateNote}>
           <HugeiconsIcon icon={NotebookIcon} />

@@ -21,7 +21,12 @@ export default function RootLayout() {
         <Outlet />
       </main>
       <UpdatePrompt />
-      <Toaster position="bottom-center" />
+      {/* Raised so toasts sit above the selection bar. */}
+      <Toaster
+        mobileOffset={{ bottom: 120 }}
+        offset={{ bottom: 88 }}
+        position="bottom-center"
+      />
     </div>
   );
 }

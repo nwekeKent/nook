@@ -18,12 +18,18 @@ function ceilToGrid(value: number) {
 // tall as its tallest card, with one grid step between cards.
 export function tidyLayout(
   rects: readonly Rect[],
+  // Where the grid starts. Defaults to the group's own top-left corner.
+  origin?: { x: number; y: number },
 ): Record<string, { x: number; y: number }> {
   if (rects.length === 0) return {};
   const columns = Math.ceil(Math.sqrt(rects.length));
   const ordered = [...rects].sort((a, b) => a.y - b.y || a.x - b.x);
-  const originX = snapToGrid(Math.min(...rects.map((rect) => rect.x)));
-  const originY = snapToGrid(Math.min(...rects.map((rect) => rect.y)));
+  const originX = snapToGrid(
+    origin?.x ?? Math.min(...rects.map((rect) => rect.x)),
+  );
+  const originY = snapToGrid(
+    origin?.y ?? Math.min(...rects.map((rect) => rect.y)),
+  );
 
   const positions: Record<string, { x: number; y: number }> = {};
   let y = originY;
@@ -49,4 +55,22 @@ export function rectsIntersect(
     a.y < b.y + b.height &&
     a.y + a.height > b.y
   );
+}
+
+// The first spot at or below `start` where a box of this size overlaps none
+// of `obstacles`, moving down past each card it hits. Stays on the grid.
+export function freeSpot(
+  size: { width: number; height: number },
+  start: { x: number; y: number },
+  obstacles: readonly { x: number; y: number; width: number; height: number }[],
+) {
+  const spot = { x: snapToGrid(start.x), y: snapToGrid(start.y) };
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const hit = obstacles.find((obstacle) =>
+      rectsIntersect({ ...spot, ...size }, obstacle),
+    );
+    if (!hit) break;
+    spot.y = ceilToGrid(hit.y + hit.height + TIDY_GAP);
+  }
+  return spot;
 }

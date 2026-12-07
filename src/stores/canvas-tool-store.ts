@@ -19,6 +19,10 @@ type CanvasToolStore = {
   tagEditingBlockId: string | null;
   // The Shift+drag selection box, in canvas (screen) pixels.
   marquee: { x: number; y: number; width: number; height: number } | null;
+  // The folder whose cards are shown in the open-folder view.
+  openFolderId: string | null;
+  // Cards waiting on the "what about the folder's cards?" question.
+  pendingDelete: string[] | null;
   setTool: (tool: CanvasTool) => void;
   setSpaceHeld: (held: boolean) => void;
   setGuides: (guides: SnapGuide[]) => void;
@@ -28,6 +32,8 @@ type CanvasToolStore = {
   setTagFilter: (tag: string | null) => void;
   setTagEditingBlockId: (id: string | null) => void;
   setMarquee: (marquee: CanvasToolStore['marquee']) => void;
+  setOpenFolderId: (id: string | null) => void;
+  setPendingDelete: (ids: string[] | null) => void;
 };
 
 function sameGuides(left: SnapGuide[], right: SnapGuide[]) {
@@ -53,6 +59,8 @@ export const useCanvasToolStore = create<CanvasToolStore>()((set, get) => ({
   tagFilter: null,
   tagEditingBlockId: null,
   marquee: null,
+  openFolderId: null,
+  pendingDelete: null,
   setTool: (tool) => set({ tool }),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
   flashBlock: (id) => set({ flash: { id, key: (get().flash?.key ?? 0) + 1 } }),
@@ -60,6 +68,8 @@ export const useCanvasToolStore = create<CanvasToolStore>()((set, get) => ({
   setTagFilter: (tagFilter) => set({ tagFilter }),
   setTagEditingBlockId: (tagEditingBlockId) => set({ tagEditingBlockId }),
   setMarquee: (marquee) => set({ marquee }),
+  setOpenFolderId: (openFolderId) => set({ openFolderId }),
+  setPendingDelete: (pendingDelete) => set({ pendingDelete }),
   setSpaceHeld: (spaceHeld) => {
     if (get().spaceHeld !== spaceHeld) set({ spaceHeld });
   },

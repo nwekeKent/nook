@@ -15,6 +15,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { MoveToFolder } from '@/canvas/move-to-folder';
 import { cn } from '@/lib/utils';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -22,6 +23,7 @@ type SelectionBarProps = {
   onDuplicate: () => void;
   onColor: (color: CardColor | undefined) => void;
   onTidy: () => void;
+  onMoveToFolder: (target: { folderId: string } | { name: string }) => void;
   onDelete: () => void;
 };
 
@@ -70,9 +72,16 @@ export function SelectionBar({
   onDuplicate,
   onColor,
   onTidy,
+  onMoveToFolder,
   onDelete,
 }: SelectionBarProps) {
   const count = useWorkspaceStore((state) => state.selectedIds.size);
+  const folderable = useWorkspaceStore(
+    (state) =>
+      [...state.selectedIds].filter(
+        (id) => state.blocks[id] && state.blocks[id].type !== 'folder',
+      ).length,
+  );
   // The shared colour, if every non-sticky card in the group has the same.
   const color = useWorkspaceStore((state) => {
     const colors = new Set(
@@ -155,6 +164,11 @@ export function SelectionBar({
               <HugeiconsIcon icon={LayoutGridIcon} size={16} />
               Tidy
             </Action>
+            <MoveToFolder
+              count={folderable}
+              onMove={onMoveToFolder}
+              triggerClassName={cn(actionClassName, 'disabled:opacity-40')}
+            />
             <Action
               className="text-destructive"
               label="Delete (⌫)"

@@ -4,6 +4,7 @@ import { blockRegistry } from '@/blocks/block-registry';
 import type { Block, BlockContent, BlockType } from '@/blocks/types';
 import { screenToWorld } from '@/canvas/geometry';
 import type { Point } from '@/canvas/viewport-types';
+import { isOnCanvas } from '@/stores/slices/blocks-slice';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type CreateBlockOptions = {
@@ -35,6 +36,7 @@ export function useBlockCreation() {
       for (let attempt = 0; attempt < MAX_PLACEMENT_ATTEMPTS; attempt += 1) {
         const overlaps = Object.values(store.blocks).some(
           (candidate) =>
+            isOnCanvas(candidate) &&
             x < candidate.x + candidate.width &&
             x + definition.defaultSize.width > candidate.x &&
             y < candidate.y + candidate.height &&

@@ -6,6 +6,7 @@ This list comes from a review of the current codebase. It's grouped into **fixes
 
 These were implemented after the initial review:
 
+- **Folders:** **Move to folder** in the selection bar puts cards in a new or existing folder card. Opening it shows the cards in a grid; drag one out, take it out, or ungroup. Deleting a folder asks whether to keep its cards. Backups moved to version 3.
 - **Multi-select and bulk actions:** `Shift`-click, `Shift`-drag box selection and `Mod+A`. Group drag, and a bar with duplicate, colour, tidy and delete, each one undo step.
 - **Card colours and tags:** five pastel colours, up to 8 tags per card, and a tag filter that dims the rest. Backups moved to version 2 and still restore version 1.
 - **Duplicate and restack:** `Mod+D`, `Mod+]` and `Mod+[`, also in a card **More actions** menu.

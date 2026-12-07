@@ -1,5 +1,9 @@
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import { Delete01Icon, PencilEdit01Icon } from '@hugeicons/core-free-icons';
+import {
+  Delete01Icon,
+  FolderOpenIcon,
+  PencilEdit01Icon,
+} from '@hugeicons/core-free-icons';
 import {
   useRef,
   useState,
@@ -44,6 +48,8 @@ type CardShellProps = {
   dragging?: boolean;
   onActivate?: (press: CardPress) => void;
   onEdit: () => void;
+  // A folder's edit button opens it instead.
+  opens?: boolean;
   onDelete: () => void;
   arrange: CardArrangeActions;
   titleEditing?: boolean;
@@ -75,6 +81,7 @@ export function CardShell({
   dragging = false,
   onActivate,
   onEdit,
+  opens = false,
   onDelete,
   arrange,
   titleEditing = false,
@@ -227,13 +234,16 @@ export function CardShell({
           </div>
           <span data-card-menu className="flex shrink-0 items-center gap-0.5">
             <Button
-              aria-label="Edit"
+              aria-label={opens ? 'Open folder' : 'Edit'}
               className="hover:text-card-foreground size-7 rounded-md transition-transform duration-150 ease-out hover:scale-110 hover:bg-transparent active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100"
               onClick={onEdit}
               size="icon"
               variant="ghost"
             >
-              <HugeiconsIcon icon={PencilEdit01Icon} size={16} />
+              <HugeiconsIcon
+                icon={opens ? FolderOpenIcon : PencilEdit01Icon}
+                size={16}
+              />
             </Button>
             <CardActionsMenu
               className="hover:text-card-foreground"

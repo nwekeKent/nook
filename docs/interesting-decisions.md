@@ -67,6 +67,10 @@ Block components (`src/blocks/*`) never import the store. `ConnectedBlock` hands
 
 `selectedIds: Set<string>` started with single-select behavior, so adding multi-select later didn't change the state shape or its consumers. Group actions (`moveBlocks`, `deleteBlocks`, `duplicateBlocks`, `setBlocksColor`, `restackBlocks`, `tidyBlocks`) each record history once, so a group change is one undo step. A group drag moves the other selected cards by the same DOM transform and commits every position on release. Box selection is `Shift`-drag so a plain drag on empty canvas keeps panning.
 
+### 13b. Folders are cards, and membership lives on the card
+
+A folder is a `folder` block whose name is its title. Cards inside point at it with an optional `folderId`, so there's one folder per card and no list to keep in sync. Everything that draws or measures the canvas (rendering, snapping, box select, select-all, zoom to fit, the tag bar) skips cards with a `folderId` through `isOnCanvas`. Undo needs nothing new: moving cards into a folder is one snapshot like any other change. Backups and stored data drop a `folderId` that points at a missing folder, or sits on a folder, so a bad link can only put a card back on the canvas, never hide it.
+
 ### 14. Exit animations survive store deletion
 
 `ConnectedBlock` keeps a `lastBlockRef`. When a block is removed from the store, the component still renders its last known record, so `AnimatePresence` can play the exit animation. A later fix animates the `scale` property instead of `transform` (`1089ee3`), because transform was already used for drag previews and the two fought each other.

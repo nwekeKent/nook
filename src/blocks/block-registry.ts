@@ -6,9 +6,11 @@ import {
   NotebookIcon,
   AddToListIcon,
   StickyNote01Icon,
+  Folder01Icon,
 } from '@hugeicons/core-free-icons';
 
 import { CodeBlockBody } from '@/blocks/code/code-block-body';
+import { FolderBlockBody } from '@/blocks/folder/folder-block-body';
 import { LinkBlockBody } from '@/blocks/link/link-block-body';
 import { NoteBlockBody } from '@/blocks/note/note-block-body';
 import { StickyBlockBody } from '@/blocks/sticky/sticky-block-body';
@@ -17,6 +19,7 @@ import type {
   BlockBodyProps,
   BlockType,
   CodeContent,
+  FolderContent,
   LinkContent,
   NoteContent,
   StickyContent,
@@ -40,6 +43,8 @@ export type BlockDefinition<TType extends BlockType, TContent> = {
   body: ComponentType<BlockBodyProps>;
   // What a new card focuses first. Cards without a title start in the body.
   createEdit?: 'title' | 'body';
+  // Folders are made from a selection, not from the toolbar.
+  creatable?: false;
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
   createBlock: (args: BlockFactoryArgs) => {
@@ -84,6 +89,7 @@ export const blockRegistry: {
   link: BlockDefinition<'link', LinkContent>;
   task: BlockDefinition<'task', TaskContent>;
   sticky: BlockDefinition<'sticky', StickyContent>;
+  folder: BlockDefinition<'folder', FolderContent>;
 } = {
   note: {
     label: 'Note',
@@ -240,4 +246,42 @@ export const blockRegistry: {
       };
     },
   },
+  folder: {
+    label: 'Folder',
+    description: 'Hold a group of cards',
+    icon: Folder01Icon,
+    accent: { fg: 'var(--type-folder)', soft: 'var(--type-folder-soft)' },
+    surface: {
+      '--card': '#f4f2ec',
+      '--card-header': '#ebe7dd',
+      '--card-border': '#ddd8cb',
+      ...pastelInk,
+      '--type-folder': '#6b5d3e',
+      '--type-folder-soft': '#e6e0d1',
+    },
+    body: FolderBlockBody,
+    creatable: false,
+    defaultSize: { width: 280, height: 220 },
+    minSize: { width: 220, height: 140 },
+    createBlock: ({ id, x, y, zIndex }) => {
+      const timestamp = Date.now();
+      return {
+        id,
+        type: 'folder',
+        x,
+        y,
+        zIndex,
+        width: 280,
+        height: 220,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        content: { kind: 'folder' },
+      };
+    },
+  },
 };
+
+// The types the toolbar, empty state and shortcuts can create.
+export const creatableBlockTypes = (
+  Object.keys(blockRegistry) as BlockType[]
+).filter((type) => blockRegistry[type].creatable !== false);

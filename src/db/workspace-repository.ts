@@ -2,7 +2,7 @@ import type { Block } from '@/blocks/types';
 import { INITIAL_VIEWPORT } from '@/canvas/viewport-constants';
 import type { Viewport } from '@/canvas/viewport-types';
 import { db, type NookDatabase } from './database';
-import { BACKUP_VERSION, isViewport } from './schema';
+import { BACKUP_VERSION, isViewport, withValidFolders } from './schema';
 
 export type StoredWorkspace = {
   initialized: boolean;
@@ -21,7 +21,7 @@ export async function loadWorkspace(
 
   return {
     initialized: initialized?.value === true,
-    blocks,
+    blocks: withValidFolders(blocks),
     viewport: isViewport(viewport?.value) ? viewport.value : INITIAL_VIEWPORT,
   };
 }

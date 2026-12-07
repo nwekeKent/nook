@@ -4,10 +4,11 @@ import type { Block, BlockType } from '@/blocks/types';
 import type { Viewport } from '@/canvas/viewport-types';
 
 export const BACKUP_FORMAT = 'nook-workspace';
-// 2 added card colours and tags. Version 1 backups still restore: they
-// simply have neither.
-export const BACKUP_VERSION = 2;
-const SUPPORTED_BACKUP_VERSIONS: readonly number[] = [1, BACKUP_VERSION];
+// 2 added card colours and tags, and 3 added folders (a `folder` block type
+// and `folderId` on cards). Older backups still restore: they simply have
+// none of these.
+export const BACKUP_VERSION = 3;
+const SUPPORTED_BACKUP_VERSIONS: readonly number[] = [1, 2, BACKUP_VERSION];
 
 export type SettingKey = 'initialized' | 'backupVersion' | 'viewport';
 
@@ -30,6 +31,7 @@ const blockTypes = new Set<BlockType>([
   'link',
   'task',
   'sticky',
+  'folder',
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -55,6 +57,7 @@ function isValidContent(type: BlockType, content: unknown): boolean {
   if (!isRecord(content)) return false;
 
   if (type === 'note') return typeof content.text === 'string';
+  if (type === 'folder') return content.kind === 'folder';
   if (type === 'sticky') {
     return (
       typeof content.text === 'string' &&
@@ -106,8 +109,29 @@ export function isBlock(value: unknown): value is Block {
     (value.title === undefined || typeof value.title === 'string') &&
     (value.color === undefined || isCardColor(value.color)) &&
     (value.tags === undefined || isTagList(value.tags)) &&
+    (value.folderId === undefined ||
+      (typeof value.folderId === 'string' && value.folderId.length > 0)) &&
     isValidContent(value.type as BlockType, value.content)
   );
+}
+
+// A card can only sit in a folder that exists, and folders don't nest. A
+// card pointing anywhere else goes back on the canvas.
+export function withValidFolders(blocks: Block[]): Block[] {
+  const folderIds = new Set(
+    blocks.filter((block) => block.type === 'folder').map((block) => block.id),
+  );
+  return blocks.map((block) => {
+    if (
+      block.folderId === undefined ||
+      (block.type !== 'folder' && folderIds.has(block.folderId))
+    ) {
+      return block;
+    }
+    const rest = { ...block };
+    delete rest.folderId;
+    return rest;
+  });
 }
 
 export function createBackup(
@@ -144,5 +168,9 @@ export function parseBackup(value: unknown): WorkspaceBackup {
   }
 
   // Older versions are a subset of this one, so they upgrade as they are.
-  return { ...value, version: BACKUP_VERSION } as WorkspaceBackup;
+  return {
+    ...value,
+    version: BACKUP_VERSION,
+    blocks: withValidFolders(value.blocks),
+  } as WorkspaceBackup;
 }

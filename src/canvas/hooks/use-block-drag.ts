@@ -15,6 +15,7 @@ import { GRID_SIZE } from '@/canvas/viewport-constants';
 import type { Point } from '@/canvas/viewport-types';
 import type { Viewport } from '@/canvas/viewport-types';
 import { useCanvasToolStore } from '@/stores/canvas-tool-store';
+import { isOnCanvas } from '@/stores/slices/blocks-slice';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type DragGesture = {
@@ -142,7 +143,7 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       width: block.width,
       height: block.height,
       others: Object.values(store.blocks).filter(
-        (candidate) => !group.has(candidate.id),
+        (candidate) => isOnCanvas(candidate) && !group.has(candidate.id),
       ),
       element,
       followers,

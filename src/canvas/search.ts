@@ -57,6 +57,8 @@ function contentText(block: Block): string {
         .join(' ');
     case 'task':
       return block.content.items.map((item) => item.text).join(' · ');
+    case 'folder':
+      return '';
   }
 }
 

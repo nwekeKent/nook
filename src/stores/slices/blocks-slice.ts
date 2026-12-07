@@ -7,7 +7,8 @@ import type {
   BlockType,
   CardColor,
 } from '@/blocks/types';
-import { tidyLayout } from '@/canvas/arrange';
+import { blockRegistry } from '@/blocks/block-registry';
+import { freeSpot, tidyLayout } from '@/canvas/arrange';
 import { GRID_SIZE } from '@/canvas/viewport-constants';
 import type { WorkspaceStore } from '../workspace-store';
 
@@ -51,11 +52,25 @@ export type BlocksSlice = {
     positions: Record<string, { x: number; y: number }>,
     options?: MutationOptions,
   ) => void;
-  deleteBlocks: (ids: Iterable<string>) => void;
+  // A deleted folder's cards go back on the canvas, laid out where the
+  // folder was, unless `folderContents` is 'delete'.
+  deleteBlocks: (
+    ids: Iterable<string>,
+    options?: { folderContents?: 'keep' | 'delete' },
+  ) => void;
   duplicateBlocks: (ids: Iterable<string>) => string[];
   setBlocksColor: (ids: Iterable<string>, color?: CardColor) => void;
   restackBlocks: (ids: Iterable<string>, to: 'front' | 'back') => void;
   tidyBlocks: (ids: Iterable<string>) => void;
+  // Puts cards in a folder: an existing one, or a new one with this name
+  // where the cards were. Folders don't nest. Returns the folder's id.
+  moveToFolder: (
+    ids: Iterable<string>,
+    target: { folderId: string } | { name: string },
+  ) => string | null;
+  // Puts a card from a folder back on the canvas, at `position` or beside
+  // its folder, on top.
+  takeOutOfFolder: (id: string, position?: { x: number; y: number }) => void;
   setDraggingBlockId: (id: string | null) => void;
   setEditingBlockId: (id: string | null) => void;
   setTitleEditingBlockId: (id: string | null) => void;
@@ -67,6 +82,59 @@ type MutationOptions = {
 };
 
 const DUPLICATE_OFFSET = GRID_SIZE;
+
+function maxZIndexOf(blocks: Record<string, Block>) {
+  return Object.values(blocks).reduce(
+    (max, block) => Math.max(max, block.zIndex),
+    0,
+  );
+}
+
+export function folderMembers(blocks: Record<string, Block>, folderId: string) {
+  return Object.values(blocks).filter((block) => block.folderId === folderId);
+}
+
+// Cards in a folder are off the canvas.
+export function isOnCanvas(block: Block) {
+  return block.folderId === undefined;
+}
+
+// Lays a folder's cards out on the canvas where the folder is, on top, and
+// takes them out of it. Mutates `blocks`, a copy of the store's.
+function releaseMembers(
+  blocks: Record<string, Block>,
+  folder: Block,
+  now: number,
+) {
+  const members = folderMembers(blocks, folder.id);
+  if (members.length === 0) return;
+  // Lay the cards out where the folder is, moved down past any cards there.
+  const layout = tidyLayout(members, { x: 0, y: 0 });
+  const placed = members.map((member) => ({ ...member, ...layout[member.id] }));
+  const obstacles = Object.values(blocks).filter(
+    (block) => isOnCanvas(block) && block.id !== folder.id,
+  );
+  const origin = freeSpot(
+    {
+      width: Math.max(...placed.map((card) => card.x + card.width)),
+      height: Math.max(...placed.map((card) => card.y + card.height)),
+    },
+    folder,
+    obstacles,
+  );
+  const positions = tidyLayout(members, origin);
+  let zIndex = maxZIndexOf(blocks);
+  for (const member of members.sort((a, b) => a.zIndex - b.zIndex)) {
+    const next = {
+      ...member,
+      ...positions[member.id],
+      zIndex: (zIndex += 1),
+      updatedAt: now,
+    };
+    delete next.folderId;
+    blocks[member.id] = next;
+  }
+}
 
 function copyContent(block: Block): Block {
   const content = structuredClone(block.content);
@@ -93,6 +161,9 @@ function contentForBlock(block: Block, content: BlockContent): Block | null {
     return { ...block, content, updatedAt };
   }
   if (block.type === 'sticky' && 'text' in content && 'color' in content) {
+    return { ...block, content, updatedAt };
+  }
+  if (block.type === 'folder' && 'kind' in content) {
     return { ...block, content, updatedAt };
   }
   return null;
@@ -210,6 +281,10 @@ export const createBlocksSlice: StateCreator<
   deleteBlock: (id) => {
     const state = get();
     if (!state.blocks[id]) return;
+    if (state.blocks[id].type === 'folder') {
+      get().deleteBlocks([id]);
+      return;
+    }
     state.recordHistory(`delete:${id}`);
     const blocks = { ...state.blocks };
     delete blocks[id];
@@ -272,6 +347,7 @@ export const createBlocksSlice: StateCreator<
     const state = get();
     const block = state.blocks[id];
     if (!block) return null;
+    if (block.type === 'folder') return get().duplicateBlocks([id])[0] ?? null;
     const blocks = Object.values(state.blocks);
     // Step past earlier copies so repeated duplicates fan out.
     let x = block.x + DUPLICATE_OFFSET;
@@ -300,7 +376,11 @@ export const createBlocksSlice: StateCreator<
 
   selectBlocks: (ids) => {
     const { blocks } = get();
-    set({ selectedIds: new Set([...ids].filter((id) => blocks[id])) });
+    set({
+      selectedIds: new Set(
+        [...ids].filter((id) => blocks[id] && isOnCanvas(blocks[id])),
+      ),
+    });
   },
 
   toggleSelection: (id) => {
@@ -327,12 +407,25 @@ export const createBlocksSlice: StateCreator<
     if (options.persist !== false) get().schedulePersist();
   },
 
-  deleteBlocks: (ids) => {
+  deleteBlocks: (ids, options = {}) => {
     const state = get();
-    const doomed = [...ids].filter((id) => state.blocks[id]);
+    const doomed = [...new Set(ids)].filter((id) => state.blocks[id]);
     if (doomed.length === 0) return;
     state.recordHistory(`delete:${doomed.join(',')}`);
     const blocks = { ...state.blocks };
+    const folders = doomed
+      .map((id) => blocks[id])
+      .filter((block) => block.type === 'folder');
+    const now = Date.now();
+    for (const folder of folders) {
+      if (options.folderContents === 'delete') {
+        for (const member of folderMembers(blocks, folder.id)) {
+          if (!doomed.includes(member.id)) doomed.push(member.id);
+        }
+      } else {
+        releaseMembers(blocks, folder, now);
+      }
+    }
     const selectedIds = new Set(state.selectedIds);
     for (const id of doomed) {
       delete blocks[id];
@@ -357,7 +450,7 @@ export const createBlocksSlice: StateCreator<
       // Copies keep the originals' stacking order.
       .sort((a, b) => a.zIndex - b.zIndex);
     if (originals.length === 0) return [];
-    const existing = Object.values(state.blocks);
+    const existing = Object.values(state.blocks).filter(isOnCanvas);
     // Step the whole group until no copy lands exactly on another card.
     let offset = DUPLICATE_OFFSET;
     while (
@@ -370,10 +463,7 @@ export const createBlocksSlice: StateCreator<
     ) {
       offset += DUPLICATE_OFFSET;
     }
-    let zIndex = existing.reduce(
-      (max, block) => Math.max(max, block.zIndex),
-      0,
-    );
+    let zIndex = maxZIndexOf(state.blocks);
     const now = Date.now();
     const copies = originals.map((block) => ({
       ...copyContent(block),
@@ -384,9 +474,22 @@ export const createBlocksSlice: StateCreator<
       createdAt: now,
       updatedAt: now,
     }));
+    // A copied folder gets copies of its cards.
+    const memberCopies = originals.flatMap((block, index) =>
+      block.type === 'folder'
+        ? folderMembers(state.blocks, block.id).map((member) => ({
+            ...copyContent(member),
+            id: crypto.randomUUID(),
+            folderId: copies[index].id,
+            zIndex: (zIndex += 1),
+            createdAt: now,
+            updatedAt: now,
+          }))
+        : [],
+    );
     state.recordHistory(`add:${copies.map((copy) => copy.id).join(',')}`);
     const blocks = { ...state.blocks };
-    for (const copy of copies) blocks[copy.id] = copy;
+    for (const copy of [...copies, ...memberCopies]) blocks[copy.id] = copy;
     set({ blocks });
     get().schedulePersist(true);
     return copies.map((copy) => copy.id);
@@ -431,6 +534,76 @@ export const createBlocksSlice: StateCreator<
       }
     });
     set({ blocks });
+    get().schedulePersist();
+  },
+
+  moveToFolder: (ids, target) => {
+    const state = get();
+    const cards = [...new Set(ids)]
+      .map((id) => state.blocks[id])
+      .filter((block) => block && block.type !== 'folder' && isOnCanvas(block));
+    if (cards.length === 0) return null;
+    const existing =
+      'folderId' in target ? state.blocks[target.folderId] : undefined;
+    if ('folderId' in target && existing?.type !== 'folder') return null;
+    const now = Date.now();
+    const blocks = { ...state.blocks };
+    let folderId: string;
+    if (existing) {
+      folderId = existing.id;
+    } else {
+      // The new folder takes the group's top-left corner, on top.
+      folderId = crypto.randomUUID();
+      const folder = blockRegistry.folder.createBlock({
+        id: folderId,
+        x: Math.min(...cards.map((card) => card.x)),
+        y: Math.min(...cards.map((card) => card.y)),
+        zIndex: maxZIndexOf(state.blocks) + 1,
+      });
+      const name = 'name' in target ? target.name.trim() : '';
+      blocks[folderId] = name ? { ...folder, title: name } : folder;
+    }
+    state.recordHistory(`folder:${folderId}:${now}`);
+    for (const card of cards) {
+      blocks[card.id] = { ...card, folderId, updatedAt: now };
+    }
+    const gone = (id: string | null) =>
+      id && blocks[id]?.folderId ? null : id;
+    const selectedIds = new Set(
+      [...state.selectedIds].filter((id) => !blocks[id]?.folderId),
+    );
+    set({
+      blocks,
+      selectedIds,
+      editingBlockId: gone(state.editingBlockId),
+      titleEditingBlockId: gone(state.titleEditingBlockId),
+    });
+    get().schedulePersist(true);
+    return folderId;
+  },
+
+  takeOutOfFolder: (id, position) => {
+    const state = get();
+    const card = state.blocks[id];
+    if (!card?.folderId) return;
+    const folder = state.blocks[card.folderId];
+    state.recordHistory(`unfolder:${id}:${Date.now()}`);
+    // By default it goes beside its folder, below any cards already there.
+    const spot =
+      position ??
+      freeSpot(
+        card,
+        folder ? { x: folder.x + folder.width + GRID_SIZE, y: folder.y } : card,
+        Object.values(state.blocks).filter(isOnCanvas),
+      );
+    const next = {
+      ...card,
+      ...spot,
+      zIndex: maxZIndexOf(state.blocks) + 1,
+      updatedAt: Date.now(),
+    };
+    delete next.folderId;
+    set({ blocks: { ...state.blocks, [id]: next } });
     get().schedulePersist();
   },
 
