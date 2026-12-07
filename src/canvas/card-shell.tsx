@@ -52,6 +52,9 @@ type CardShellProps = {
   onEdit: () => void;
   // A folder's edit button opens it instead.
   opens?: boolean;
+  // A folder looks like a small stack of cards and shows how many it holds.
+  stacked?: boolean;
+  count?: number;
   onDelete: () => void;
   arrange: CardArrangeActions;
   titleEditing?: boolean;
@@ -85,6 +88,8 @@ export function CardShell({
   onActivate,
   onEdit,
   opens = false,
+  stacked = false,
+  count,
   onDelete,
   arrange,
   titleEditing = false,
@@ -165,6 +170,18 @@ export function CardShell({
         } as CSSProperties
       }
     >
+      {stacked ? (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0 transition-opacity duration-150',
+            (dragging || dropTarget) && 'opacity-0',
+          )}
+        >
+          <div className="absolute inset-x-3 -top-2.5 h-full rounded-[14px] border border-(--card-border) bg-[color-mix(in_oklab,var(--card-header)_75%,var(--card-border))]" />
+          <div className="absolute inset-x-1.5 -top-[5px] h-full rounded-[14px] border border-(--card-border) bg-[color-mix(in_oklab,var(--card),var(--card-header))]" />
+        </div>
+      ) : null}
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -176,7 +193,7 @@ export function CardShell({
         }}
         transition={{ type: 'spring', visualDuration: 0.25, bounce: 0 }}
         className={cn(
-          'border-card-border bg-card text-card-foreground shadow-surface-sm flex h-full flex-col overflow-hidden rounded-[14px] border transition-[box-shadow,border-color,scale] duration-150 ease-out',
+          'border-card-border bg-card text-card-foreground shadow-surface-sm relative flex h-full flex-col overflow-hidden rounded-[14px] border transition-[box-shadow,border-color,scale] duration-150 ease-out',
           (selected || inGroup) &&
             'ring-accent-brand ring-offset-canvas ring-2 ring-offset-2',
           resizing && 'ring-accent-brand ring-2 ring-offset-2',
@@ -239,6 +256,15 @@ export function CardShell({
                 {block.title ?? label}
               </button>
             )}
+            {count !== undefined ? (
+              <span
+                aria-label={`${count} ${count === 1 ? 'card' : 'cards'}`}
+                className="shrink-0 self-center rounded-full border border-(--card-border) bg-white/80 px-2 py-px text-[11px] font-semibold text-(--card-foreground) tabular-nums"
+                role="img"
+              >
+                {count}
+              </span>
+            ) : null}
           </div>
           <span data-card-menu className="flex shrink-0 items-center gap-0.5">
             <Button

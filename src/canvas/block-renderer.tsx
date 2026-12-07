@@ -115,6 +115,8 @@ export const BlockRenderer = memo(function BlockRenderer({
       onDelete={onDelete}
       onEdit={onEdit}
       opens={block.type === 'folder'}
+      stacked={block.type === 'folder'}
+      count={bodyRuntime.folder?.items.length}
       onTitleCancel={onTitleCancel}
       onTitleCommit={onTitleCommit}
       onTitleEdit={onTitleEdit}

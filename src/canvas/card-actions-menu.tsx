@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -26,8 +25,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useFolderList } from '@/canvas/hooks/use-folder-list';
 import { cn } from '@/lib/utils';
-import { useWorkspaceStore } from '@/stores/workspace-store';
 
 // What a press on a card needs for selection: Shift toggles, and a press on
 // the drag handle keeps a group selected so it can be dragged together.
@@ -59,30 +58,12 @@ function Shortcut({ keys }: { keys: string }) {
   );
 }
 
-// The folders a card can move into, newest first. Flat [id, name, ...] so
-// the shallow compare sees plain values.
-function useFolderChoices() {
-  const flat = useWorkspaceStore(
-    useShallow((state) =>
-      Object.values(state.blocks)
-        .filter((block) => block.type === 'folder')
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .flatMap((folder) => [folder.id, folder.title ?? 'Untitled folder']),
-    ),
-  );
-  const folders: { id: string; title: string }[] = [];
-  for (let index = 0; index < flat.length; index += 2) {
-    folders.push({ id: flat[index], title: flat[index + 1] });
-  }
-  return folders;
-}
-
 function MoveToFolderSubmenu({
   onMove,
 }: {
   onMove: (target: { folderId: string } | { name: string }) => void;
 }) {
-  const folders = useFolderChoices();
+  const folders = useFolderList();
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
@@ -104,7 +85,13 @@ function MoveToFolderSubmenu({
               className="text-(--type-folder)"
               icon={Folder01Icon}
             />
-            <span className="truncate">{folder.title}</span>
+            <span className="min-w-0 flex-1 truncate">{folder.title}</span>
+            <span
+              aria-hidden="true"
+              className="text-muted-foreground text-[11px] tabular-nums"
+            >
+              {folder.inside}
+            </span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuSubContent>

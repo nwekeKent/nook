@@ -11,7 +11,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowUpRight01Icon,
   Cancel01Icon,
-  FolderExportIcon,
+  Folder01Icon,
 } from '@hugeicons/core-free-icons';
 
 import { blockRegistry } from '@/blocks/block-registry';
@@ -93,7 +93,7 @@ function CardTile({ block }: { block: Block }) {
   return (
     <div
       className={cn(
-        'flex h-36 flex-col overflow-hidden border text-left',
+        'flex h-[120px] flex-col overflow-hidden border text-left',
         block.type === 'sticky'
           ? 'rounded-[6px] border-black/10'
           : 'rounded-xl border-(--card-border) bg-(--card) text-(--card-foreground)',
@@ -101,25 +101,20 @@ function CardTile({ block }: { block: Block }) {
       style={style}
     >
       {block.type === 'sticky' ? null : (
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-(--card-border) bg-(--card-header) px-2.5">
+        <div className="flex h-[30px] shrink-0 items-center gap-[7px] border-b border-(--card-border) bg-(--card-header) px-2.5">
           <span
             aria-hidden="true"
-            className="flex size-5 shrink-0 items-center justify-center rounded"
-            style={{
-              backgroundColor: definition.accent.soft,
-              color: definition.accent.fg,
-            }}
-          >
-            <HugeiconsIcon icon={definition.icon} size={12} strokeWidth={2.2} />
-          </span>
-          <span className="truncate font-mono text-[12px] font-medium">
+            className="size-2 shrink-0 rounded-[2px]"
+            style={{ backgroundColor: definition.accent.fg }}
+          />
+          <span className="truncate font-mono text-[11.5px] font-medium">
             {blockDisplayTitle(block)}
           </span>
         </div>
       )}
       <p
         className={cn(
-          'line-clamp-4 px-2.5 py-2 text-[12px] leading-relaxed whitespace-pre-line',
+          'line-clamp-4 p-2.5 text-[11.5px] leading-normal whitespace-pre-line',
           block.type === 'sticky' ? 'text-[13px] font-medium' : 'opacity-80',
           block.type === 'code' && 'font-mono text-[11px]',
         )}
@@ -301,7 +296,7 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
     >
       <DialogContent
         className={cn(
-          'flex max-h-[min(40rem,calc(100vh-4rem))] w-[min(52rem,calc(100vw-2rem))] flex-col p-0 transition-[scale,opacity,background-color]',
+          'flex max-h-[min(40rem,calc(100vh-4rem))] w-[min(32rem,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-[18px] p-0 transition-[scale,opacity,background-color]',
           drag?.outside && 'bg-transparent! shadow-none!',
         )}
         data-folder-view
@@ -309,22 +304,35 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
       >
         <div
           className={cn(
-            'flex items-center gap-2 border-b px-5 py-3.5 transition-opacity',
+            'flex h-[54px] shrink-0 items-center gap-2.5 border-b px-4 transition-opacity',
             drag?.outside && 'opacity-0',
           )}
         >
-          <DialogTitle className="truncate">{name}</DialogTitle>
-          <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[11px] font-medium">
-            {members.length}
+          <span
+            aria-hidden="true"
+            className="flex size-7 shrink-0 items-center justify-center rounded-lg"
+            style={{
+              backgroundColor: 'var(--type-folder-soft)',
+              color: 'var(--type-folder)',
+            }}
+          >
+            <HugeiconsIcon icon={Folder01Icon} size={16} />
           </span>
-          <span className="ml-auto" />
+          <div className="flex min-w-0 flex-1 items-baseline gap-1 text-[14px]">
+            <DialogTitle className="truncate text-[14px] font-semibold">
+              {name}
+            </DialogTitle>
+            <span className="text-muted-foreground shrink-0">
+              · {members.length} {members.length === 1 ? 'card' : 'cards'}
+            </span>
+          </div>
           {folder ? (
             <Button
+              className="bg-muted hover:bg-accent h-[30px] rounded-[9px] px-2.5 text-[12px]"
               onClick={() => onUngroup(folder.id)}
               size="sm"
               variant="ghost"
             >
-              <HugeiconsIcon icon={FolderExportIcon} size={16} />
               Ungroup
             </Button>
           ) : null}
@@ -350,7 +358,7 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
         ) : (
           <ul
             aria-label={`Cards in ${name}`}
-            className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-3 overflow-y-auto p-5"
+            className="grid min-h-0 grid-cols-2 gap-3 overflow-y-auto p-4"
             onLostPointerCapture={() => setDrag(null)}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -391,11 +399,13 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
         )}
         <p
           className={cn(
-            'text-muted-foreground border-t px-5 py-2.5 text-center text-[12px] transition-opacity',
+            'text-muted-foreground border-muted-foreground/40 mx-4 mb-4 flex min-h-11 shrink-0 flex-wrap items-center justify-center gap-x-1.5 rounded-xl border-[1.5px] border-dashed px-3 py-2 text-center text-[12px] transition-[opacity,border-color]',
+            drag?.active && !drag.outside && 'border-accent-brand',
             drag?.outside && 'opacity-0',
           )}
         >
-          Drag to reorder, or out to put a card back on the canvas
+          Drag a card out to put it back on the canvas
+          <span className="opacity-70">· Alt + arrows to reorder</span>
         </p>
       </DialogContent>
       {drag && draggedBlock
