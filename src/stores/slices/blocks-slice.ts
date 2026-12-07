@@ -8,6 +8,7 @@ import type {
   CardColor,
 } from '@/blocks/types';
 import { blockRegistry } from '@/blocks/block-registry';
+import { normalizeTag } from '@/blocks/card-meta';
 import { freeSpot, tidyLayout } from '@/canvas/arrange';
 import { GRID_SIZE } from '@/canvas/viewport-constants';
 import type { WorkspaceStore } from '../workspace-store';
@@ -38,6 +39,9 @@ export type BlocksSlice = {
   updateBlockTitle: (id: string, title?: string) => void;
   setBlockColor: (id: string, color?: CardColor) => void;
   setBlockTags: (id: string, tags: string[]) => void;
+  // Renames a tag on every card, merging it into the new name where a card
+  // already has both. One undo step. Returns how many cards changed.
+  renameTag: (from: string, to: string) => number;
   deleteBlock: (id: string) => void;
   bringToFront: (id: string, options?: MutationOptions) => void;
   sendToBack: (id: string) => void;
@@ -71,6 +75,9 @@ export type BlocksSlice = {
   // Puts a card from a folder back on the canvas, at `position` or beside
   // its folder, on top.
   takeOutOfFolder: (id: string, position?: { x: number; y: number }) => void;
+  // Puts a folder's cards in this order (their stacking order, which is the
+  // order the folder shows them in). Ids not in the folder are ignored.
+  reorderFolder: (folderId: string, orderedIds: string[]) => void;
   setDraggingBlockId: (id: string | null) => void;
   setEditingBlockId: (id: string | null) => void;
   setTitleEditingBlockId: (id: string | null) => void;
@@ -276,6 +283,28 @@ export const createBlocksSlice: StateCreator<
     else delete next.tags;
     set({ blocks: { ...state.blocks, [id]: next } });
     get().schedulePersist();
+  },
+
+  renameTag: (from, raw) => {
+    const to = normalizeTag(raw);
+    const state = get();
+    if (!to || to === from) return 0;
+    const changed = Object.values(state.blocks).filter((block) =>
+      block.tags?.includes(from),
+    );
+    if (changed.length === 0) return 0;
+    state.recordHistory(`rename-tag:${from}`);
+    const now = Date.now();
+    const blocks = { ...state.blocks };
+    for (const block of changed) {
+      const tags = [
+        ...new Set(block.tags!.map((tag) => (tag === from ? to : tag))),
+      ];
+      blocks[block.id] = { ...block, tags, updatedAt: now };
+    }
+    set({ blocks });
+    get().schedulePersist();
+    return changed.length;
   },
 
   deleteBlock: (id) => {
@@ -580,6 +609,29 @@ export const createBlocksSlice: StateCreator<
     });
     get().schedulePersist(true);
     return folderId;
+  },
+
+  reorderFolder: (folderId, orderedIds) => {
+    const state = get();
+    const members = folderMembers(state.blocks, folderId);
+    const memberIds = new Set(members.map((block) => block.id));
+    const order = [
+      ...new Set(orderedIds.filter((id) => memberIds.has(id))),
+      // Anything left out keeps its place at the end.
+      ...members
+        .map((block) => block.id)
+        .filter((id) => !orderedIds.includes(id)),
+    ];
+    const zIndexes = members.map((block) => block.zIndex).sort((a, b) => a - b);
+    if (order.every((id, index) => state.blocks[id].zIndex === zIndexes[index]))
+      return;
+    state.recordHistory(`reorder:${folderId}`);
+    const blocks = { ...state.blocks };
+    order.forEach((id, index) => {
+      blocks[id] = { ...blocks[id], zIndex: zIndexes[index] };
+    });
+    set({ blocks });
+    get().schedulePersist();
   },
 
   takeOutOfFolder: (id, position) => {

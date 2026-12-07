@@ -1,4 +1,4 @@
-import { snapRect } from './snapping';
+import { snapRect, snapResize } from './snapping';
 
 const options = { threshold: 6, gridSize: 24 };
 
@@ -64,5 +64,51 @@ describe('snapRect', () => {
       { axis: 'x', position: 207, start: 0, end: 450 },
       { axis: 'x', position: 257, start: 0, end: 450 },
     ]);
+  });
+});
+
+describe('snapResize', () => {
+  const min = { width: 120, height: 80 };
+  const other = { x: 400, y: 0, width: 200, height: 300 };
+
+  it('snaps the moving right edge to a card edge, with a guide', () => {
+    const result = snapResize(
+      { x: 100, y: 100, width: 296, height: 130 },
+      { x: 'end' },
+      [other],
+      options,
+      min,
+    );
+
+    expect(result.rect).toEqual({ x: 100, y: 100, width: 300, height: 130 });
+    expect(result.guides).toEqual([
+      { axis: 'x', position: 400, start: 0, end: 300 },
+    ]);
+  });
+
+  it('falls back to the grid and moves a top-left corner on both axes', () => {
+    const result = snapResize(
+      { x: 37, y: 61, width: 200, height: 200 },
+      { x: 'start', y: 'start' },
+      [],
+      options,
+      min,
+    );
+
+    // The right and bottom edges stay at 237 and 261.
+    expect(result.rect).toEqual({ x: 48, y: 72, width: 189, height: 189 });
+    expect(result.guides).toEqual([]);
+  });
+
+  it('keeps an edge put when snapping would go under the minimum size', () => {
+    const result = snapResize(
+      { x: 0, y: 0, width: 130, height: 100 },
+      { x: 'end' },
+      [],
+      { ...options, gridSize: 300 },
+      min,
+    );
+
+    expect(result.rect.width).toBe(130);
   });
 });

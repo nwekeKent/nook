@@ -6,6 +6,7 @@ This list comes from a review of the current codebase. It's grouped into **fixes
 
 These were implemented after the initial review:
 
+- **Folder, snapping, tag and search follow-ups:** drop a dragged card onto a folder card, **Move to folder** in each card's menu, and reorder cards in an open folder by dragging or `Alt + arrow`. Snapping can be turned off in **Workspace options**, and resizing now snaps too. The tag bar filters by several tags (any or all) and renames a tag on every card. Search forgives typos.
 - **Folders:** **Move to folder** in the selection bar puts cards in a new or existing folder card. Opening it shows the cards in a grid; drag one out, take it out, or ungroup. Deleting a folder asks whether to keep its cards. Backups moved to version 3.
 - **Multi-select and bulk actions:** `Shift`-click, `Shift`-drag box selection and `Mod+A`. Group drag, and a bar with duplicate, colour, tidy and delete, each one undo step.
 - **Card colours and tags:** five pastel colours, up to 8 tags per card, and a tag filter that dims the rest. Backups moved to version 2 and still restore version 1.

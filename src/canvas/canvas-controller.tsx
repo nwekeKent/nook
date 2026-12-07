@@ -56,9 +56,11 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
     focusBlock,
     zoomControlsProps,
   } = useCanvasViewport();
-  const blockDrag = useBlockDrag(beginCanvasInteraction);
-  const blockResize = useBlockResize(beginCanvasInteraction);
   const blockActions = useBlockActions(createBlock);
+  const blockDrag = useBlockDrag(beginCanvasInteraction, (ids, folderId) =>
+    blockActions.moveCardsToFolder(ids, { folderId }),
+  );
+  const blockResize = useBlockResize(beginCanvasInteraction);
   const handActive = useCanvasToolStore(
     (state) => selectActiveTool(state) === 'hand',
   );

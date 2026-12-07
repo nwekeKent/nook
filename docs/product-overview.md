@@ -25,7 +25,7 @@ This document describes what a user can do with the app in its current state (br
 | See zoom level | Live percentage between the zoom buttons |
 | Zoom to fit | **Zoom to fit** button or `Shift + 1` frames every card (never zooming past 100%) |
 | Pan with keyboard | Focus the canvas, then use arrow keys (40px). `Shift` + arrows pans 120px |
-| Search and jump | `Mod + K` or the search button in the header. Type to match card titles and content, `↑` / `↓` to move, `Tab` to filter by type, `Enter` to jump. The canvas centres the card (zooming to 100% if you were zoomed far out), selects it, and rings it for a moment. Each result says where the card is, e.g. "2 screens right" |
+| Search and jump | `Mod + K` or the search button in the header. Type to match card titles and content (near misses like "lanch" still find "launch", listed after exact matches), `↑` / `↓` to move, `Tab` to filter by type, `Enter` to jump. The canvas centres the card (zooming to 100% if you were zoomed far out), selects it, and rings it for a moment. Each result says where the card is, e.g. "2 screens right" |
 
 - Zoom range is **25% to 200%**.
 - A dot grid scales and moves with the canvas, so cards and grid stay aligned at every zoom level.
@@ -59,20 +59,20 @@ Every block type shares the same card shell:
 - **Select:** click a card to select it. A brand-colored ring and corner markers appear. Clicking empty canvas clears the selection.
 - **Select several:** `Shift`-click cards to add or remove them, `Shift`-drag on empty canvas to draw a box that adds every card it touches, or press `Mod + A` to select every card. A plain drag on empty canvas still pans. Selected cards get a ring, and a dashed outline frames the group.
 - **Group actions:** with two or more cards selected, a bar at the bottom of the canvas shows the count and **Duplicate**, **Colour**, **Tidy** and **Delete**. Dragging any selected card by its header moves the whole group, and `Alt + arrow`, `Mod + D`, `Mod + ]` / `Mod + [` and `Delete` act on the whole group. **Tidy** lays the cards out in a grid in reading order, starting from the group's top-left corner. Each group action is one undo step, and undoing a group delete brings the cards back selected. Group colour skips stickies.
-- **Folders:** **Move to folder** in the selection bar names a new folder or picks an existing one. A new folder card appears where the cards were, listing them, and the cards leave the canvas. Double-click the folder or press its open button to see its cards in a grid. Drag a card out of the panel to drop it on the canvas where you let go, or use its take-out button to put it beside the folder. **Ungroup** puts every card back where the folder is. Deleting a folder that holds cards asks whether to keep them (they go back on the canvas) or delete them too. Each of these is one undo step. Folders can be moved, resized, coloured, tagged and duplicated (with their cards) like any card, and search finds cards inside folders and opens the folder.
+- **Folders:** **Move to folder** in the selection bar names a new folder or picks an existing one. A new folder card appears where the cards were, listing them, and the cards leave the canvas. A single card can also go in from **More actions → Move to folder**, which lists the folders and offers **New folder** (its name is ready to type), or by dragging it onto a folder card: the folder rings while the card is over it, and letting go drops the card (or the whole selection) in. Double-click the folder or press its open button to see its cards in a grid. Drag a card within the grid to reorder it, or focus it and press `Alt + arrow`. Drag a card out of the panel to drop it on the canvas where you let go, or use its take-out button to put it beside the folder. **Ungroup** puts every card back where the folder is. Deleting a folder that holds cards asks whether to keep them (they go back on the canvas) or delete them too. Each of these is one undo step. Folders can be moved, resized, coloured, tagged and duplicated (with their cards) like any card, and search finds cards inside folders and opens the folder.
 - **Move:** press and hold a card's header (the hand cursor shows there), then drag. The card lifts with a larger shadow once the hold registers, comes to the front, and lands where you release it. A quick click on the header just selects the card, even if the cursor is moving.
-- **Snapping:** while dragging, a card lines its edges and centre up with other cards within 6 screen pixels, and pink guides show what it lines up with. Otherwise its top-left corner snaps to the 24px dot grid. Hold `Alt` to drag freely.
+- **Snapping:** while dragging, a card lines its edges and centre up with other cards within 6 screen pixels, and pink guides show what it lines up with. Otherwise its top-left corner snaps to the 24px dot grid. Resizing snaps the moving edges the same way. Hold `Alt` to drag or resize freely, or turn **Snap to cards and grid** off in **Workspace options** (the choice is remembered on this device).
 - **Move with keyboard:** with a card selected, `Alt + arrow` moves it 1 unit and `Alt + Shift + arrow` moves it 10 units. A screen reader announces the new position.
 - **Resize:** a selected card has invisible resize handles on all 4 edges and 4 corners. Press and hold a handle briefly, then drag. Each type has a minimum size, so content stays usable.
 - **Resize with keyboard:** tab to a resize handle and use the arrow keys (1 unit), or `Shift` + arrows (10 units).
 - **Auto-grow:** cards grow taller while you type, up to 560px. After that their content scrolls.
-- **Card actions:** **Edit** and **Delete** buttons in the header, and a **More actions** (`⋯`) menu with **Duplicate**, **Bring to front**, **Send to back**, **Colour** and **Edit tags**. Stickies show the same buttons and menu in the bar above them while selected.
+- **Card actions:** **Edit** and **Delete** buttons in the header, and a **More actions** (`⋯`) menu with **Duplicate**, **Bring to front**, **Send to back**, **Move to folder** (not on folders), **Colour** and **Edit tags**. Stickies show the same buttons and menu in the bar above them while selected.
 - **Duplicate:** `Mod + D` or the menu copies the selected card one grid step down and right, on top of everything, and selects the copy. Duplicating again fans copies out instead of stacking them. One undo removes the copy.
 - **Delete:** use the card menu, or press `Delete` / `Backspace` with a card selected while no text field is focused. Deletion happens immediately and shows a toast with an **Undo** button. Focus then moves to the nearest card that is on screen, or back to the canvas.
 - **Stacking:** dragging or editing a card brings it to the front. `Mod + ]` / `Mod + [` or the menu bring the selected card to the front or send it to the back.
 - **Colour:** pick rose, orange, green, blue or purple in the card menu to repaint a card in that pastel, or the crossed-out swatch for the type's own tint. The menu stays open so colours can be compared. Code cards keep their dark body; only the header and border take the colour. Stickies use their own five paper colours instead.
 - **Tags:** **Edit tags** in the card menu opens an input along the bottom of the card. `Enter` or `,` adds a tag, `Backspace` in the empty input removes the last one, and `Escape` or clicking away finishes. Tags are lowercased, lose any leading `#`, and turn spaces into dashes (`#Launch Day` becomes `launch-day`). A card holds up to 8. Search also matches tags.
-- **Tag filter:** once any card has a tag, a bar at the top of the canvas lists every tag, most used first. Picking one, or clicking a tag on a card, dims every card without it. Nothing is hidden or moved. **Clear** or picking the tag again turns the filter off. The bar is hidden on narrow screens.
+- **Tag filter:** once any card has a tag, a bar at the top of the canvas lists every tag, most used first. Picking tags, or clicking a tag on a card, adds them to the filter and dims every card without them. With two or more picked, **Any** / **All** chooses whether a card needs one of them or every one. Nothing is hidden or moved. Picking a tag again takes it off, and **Clear** turns the filter off. Right-click a tag (or focus it and press `F2`) to rename it on every card: the new name is normalised like any tag, merges with that name on cards that already have it, and is one undo step. The bar is hidden on narrow screens.
 - **Type identity:** each type has its own accent color and icon in the header (Note amber, Code blue, Link teal, Task brand green).
 - **Animations:** cards fade and scale in when created and out when deleted. Motion respects the OS reduced-motion setting.
 
@@ -156,7 +156,7 @@ Every block type shares the same card shell:
 | `N` / `C` / `L` / `T` / `S` (no field focused) | New Note / Code / Link / Task / Sticky |
 | `V` / `H` | Select tool / Hand tool |
 | Hold `Space` | Pan with the hand while held |
-| `Alt` while dragging a card | Drag without snapping |
+| `Alt` while dragging or resizing a card | Drag or resize without snapping |
 | `Shift + click` / `Shift + drag` | Add or remove a card / box-select on empty canvas |
 | `Mod + A` | Select every card |
 | `Mod + D` | Duplicate selected cards |
@@ -165,6 +165,8 @@ Every block type shares the same card shell:
 | `Escape` | Exit editing, clear selection |
 | `Shift + 1` | Zoom to fit all cards |
 | `Alt + Arrow` (`+ Shift`) | Move selected cards by 1 (10) units |
+| `Alt + Arrow` on a card in an open folder | Move it one place in the folder |
+| `F2` on a tag in the tag bar | Rename the tag on every card |
 | Arrow (`+ Shift`) on focused canvas | Pan by 40 (120) px |
 | Arrow (`+ Shift`) on a resize handle | Resize by 1 (10) units |
 | `Enter` in a card title | Save the title and start editing the body |
@@ -173,9 +175,8 @@ Every block type shares the same card shell:
 ## 11. Current Limitations (What You *Can't* Do Yet)
 
 - Only one workspace. There are no multiple boards.
-- The tag filter shows one tag at a time.
 - Folders don't nest, and a card can be in only one folder. There's no align or distribute for a selection beyond **Tidy**.
-- No minimap. Search matches plain words only, with no fuzzy matching.
+- No minimap. Fuzzy search forgives one typo in words of four to seven letters and two in longer ones, but doesn't match synonyms or meaning.
 - No connections or arrows between cards.
 - No images, files, or other block types beyond the five above.
 - No sync across devices or browsers, no sharing, and no collaboration.

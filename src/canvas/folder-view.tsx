@@ -1,4 +1,10 @@
-import { useRef, useState, type PointerEvent, type CSSProperties } from 'react';
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -43,11 +49,20 @@ type TileDrag = {
   width: number;
   active: boolean;
   outside: boolean;
+  // Where the tile would land if dropped inside the panel.
+  overIndex: number | null;
 };
 
 const DRAG_SLOP_PX = 4;
 // The dropped card's header lands under the pointer.
 const DROP_GRAB = { x: 32, y: 18 };
+
+function moveItem<T>(items: T[], from: number, to: number) {
+  const next = [...items];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
 
 function snap(value: number) {
   return Math.round(value / GRID_SIZE) * GRID_SIZE;
@@ -135,6 +150,7 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
     ),
   );
   const popupRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const [drag, setDragState] = useState<TileDrag | null>(null);
   // Pointer handlers read the ref, so quick events never see a stale drag.
   const dragRef = useRef<TileDrag | null>(null);
@@ -145,6 +161,58 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
   const draggedBlock = drag?.active
     ? members.find((block) => block.id === drag.id)
     : undefined;
+  // While a tile is dragged inside the panel, the others make room for it.
+  const dragIndex = drag
+    ? members.findIndex((block) => block.id === drag.id)
+    : -1;
+  const shown =
+    drag?.active && !drag.outside && drag.overIndex !== null && dragIndex >= 0
+      ? moveItem(members, dragIndex, drag.overIndex)
+      : members;
+
+  // The tile under the pointer, as an index into the tiles as shown.
+  function tileIndexAt(clientX: number, clientY: number) {
+    const tiles =
+      listRef.current?.querySelectorAll<HTMLElement>('[data-folder-tile]');
+    if (!tiles) return null;
+    for (const [index, tile] of [...tiles].entries()) {
+      const rect = tile.getBoundingClientRect();
+      if (
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom
+      )
+        return index;
+    }
+    return null;
+  }
+
+  function reorder(ids: string[]) {
+    if (folder) useWorkspaceStore.getState().reorderFolder(folder.id, ids);
+  }
+
+  // Alt+arrow moves the focused tile one place, keeping focus on it.
+  function handleTileKeyDown(event: KeyboardEvent<HTMLElement>, id: string) {
+    if (!event.altKey) return;
+    const step =
+      event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+        ? -1
+        : event.key === 'ArrowRight' || event.key === 'ArrowDown'
+          ? 1
+          : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const from = members.findIndex((block) => block.id === id);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= members.length) return;
+    reorder(moveItem(members, from, to).map((block) => block.id));
+    requestAnimationFrame(() => {
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-folder-tile="${id}"]`)
+        ?.focus();
+    });
+  }
 
   function isOutsidePanel(clientX: number, clientY: number) {
     const rect = popupRef.current?.getBoundingClientRect();
@@ -162,7 +230,8 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
     if (event.target instanceof Element && event.target.closest('button'))
       return;
     const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    // The list holds the capture: tiles move around in it while dragging.
+    listRef.current?.setPointerCapture?.(event.pointerId);
     setDrag({
       id,
       pointerId: event.pointerId,
@@ -175,6 +244,7 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
       width: rect.width,
       active: false,
       outside: false,
+      overIndex: null,
     });
   }
 
@@ -184,12 +254,18 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
     const moved =
       Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >
       DRAG_SLOP_PX;
+    const outside = isOutsidePanel(event.clientX, event.clientY);
+    const active = drag.active || moved;
     setDrag({
       ...drag,
       x: event.clientX,
       y: event.clientY,
-      active: drag.active || moved,
-      outside: isOutsidePanel(event.clientX, event.clientY),
+      active,
+      outside,
+      overIndex:
+        active && !outside
+          ? (tileIndexAt(event.clientX, event.clientY) ?? drag.overIndex)
+          : null,
     });
   }
 
@@ -197,7 +273,16 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     setDrag(null);
-    if (!drag.active || !isOutsidePanel(event.clientX, event.clientY)) return;
+    if (!drag.active) return;
+    if (!isOutsidePanel(event.clientX, event.clientY)) {
+      const from = members.findIndex((block) => block.id === drag.id);
+      if (drag.overIndex !== null && from >= 0 && drag.overIndex !== from) {
+        reorder(
+          moveItem(members, from, drag.overIndex).map((block) => block.id),
+        );
+      }
+      return;
+    }
     const point = worldPointAt(event.clientX, event.clientY);
     onTakeOut(drag.id, {
       x: snap(point.x - DROP_GRAB.x),
@@ -266,24 +351,27 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
           <ul
             aria-label={`Cards in ${name}`}
             className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-3 overflow-y-auto p-5"
+            onLostPointerCapture={() => setDrag(null)}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            ref={listRef}
           >
-            {members.map((block) => {
+            {shown.map((block) => {
               const title = blockDisplayTitle(block);
               const dragged = drag?.active && drag.id === block.id;
               return (
                 <li
                   aria-label={title}
                   className={cn(
-                    'group relative cursor-grab touch-none transition-opacity select-none',
+                    'group focus-visible:ring-accent-brand relative cursor-grab touch-none rounded-xl transition-opacity outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-2',
                     dragged && 'opacity-30',
                     drag?.outside && !dragged && 'opacity-0',
                   )}
                   data-folder-tile={block.id}
                   key={block.id}
-                  onLostPointerCapture={() => setDrag(null)}
+                  onKeyDown={(event) => handleTileKeyDown(event, block.id)}
                   onPointerDown={(event) => handlePointerDown(event, block.id)}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
+                  tabIndex={0}
                 >
                   <CardTile block={block} />
                   <Button
@@ -307,7 +395,7 @@ export function FolderView({ onTakeOut, onUngroup }: FolderViewProps) {
             drag?.outside && 'opacity-0',
           )}
         >
-          Drag a card out to put it back on the canvas
+          Drag to reorder, or out to put a card back on the canvas
         </p>
       </DialogContent>
       {drag && draggedBlock

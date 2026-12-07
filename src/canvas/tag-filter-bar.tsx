@@ -1,9 +1,10 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Tag01Icon } from '@hugeicons/core-free-icons';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { useShallow } from 'zustand/react/shallow';
 
-import { tagsInUse } from '@/blocks/card-meta';
+import { normalizeTag, tagsInUse } from '@/blocks/card-meta';
 import { cn } from '@/lib/utils';
 import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { isOnCanvas } from '@/stores/slices/blocks-slice';
@@ -11,8 +12,50 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const MAX_VISIBLE_TAGS = 8;
 
-// Every tag in use, as chips. Picking one dims the cards without it; nothing
-// is hidden or moved.
+function cardCount(count: number) {
+  return `${count} ${count === 1 ? 'card' : 'cards'}`;
+}
+
+// Renaming a tag in place: Enter saves, Escape or leaving cancels.
+function TagRenameInput({
+  tag,
+  onDone,
+}: {
+  tag: string;
+  onDone: (to: string | null) => void;
+}) {
+  const [value, setValue] = useState(tag);
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    onDone(value);
+  }
+
+  return (
+    <form className="shrink-0" onSubmit={handleSubmit}>
+      <input
+        aria-label={`Rename #${tag}`}
+        autoFocus
+        className="bg-background text-foreground focus-visible:ring-accent-brand h-7 w-28 rounded-full border px-2.5 text-[12px] font-medium outline-none focus-visible:ring-2"
+        onBlur={() => onDone(null)}
+        onChange={(event) => setValue(event.target.value)}
+        onFocus={(event) => event.currentTarget.select()}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            onDone(null);
+          }
+        }}
+        value={value}
+      />
+    </form>
+  );
+}
+
+// Every tag in use, as chips. Picking tags dims the cards without them (any
+// or all of them); nothing is hidden or moved. Right-click a chip (or F2) to
+// rename the tag on every card.
 export function TagFilterBar() {
   const tagLists = useWorkspaceStore(
     useShallow((state) =>
@@ -25,20 +68,63 @@ export function TagFilterBar() {
     () => tagsInUse(tagLists.map((list) => ({ tags: list }))),
     [tagLists],
   );
-  const storedFilter = useCanvasToolStore((state) => state.tagFilter);
-  const setTagFilter = useCanvasToolStore((state) => state.setTagFilter);
-  // A filter whose last card lost the tag no longer applies.
-  const filter =
-    storedFilter && tags.includes(storedFilter) ? storedFilter : null;
+  const storedFilters = useCanvasToolStore((state) => state.tagFilters);
+  const tagMatch = useCanvasToolStore((state) => state.tagMatch);
+  const { toggleTagFilter, setTagFilters, setTagMatch } = useCanvasToolStore(
+    useShallow((state) => ({
+      toggleTagFilter: state.toggleTagFilter,
+      setTagFilters: state.setTagFilters,
+      setTagMatch: state.setTagMatch,
+    })),
+  );
+  const [renaming, setRenaming] = useState<string | null>(null);
+  // A tag whose last card lost it no longer filters.
+  const filters = storedFilters.filter((tag) => tags.includes(tag));
+  const stale = filters.length !== storedFilters.length;
   useEffect(() => {
-    if (storedFilter && !filter) setTagFilter(null);
-  }, [filter, setTagFilter, storedFilter]);
+    if (stale) {
+      setTagFilters(
+        useCanvasToolStore
+          .getState()
+          .tagFilters.filter((tag) => tags.includes(tag)),
+      );
+    }
+  }, [setTagFilters, stale, tags]);
 
   if (tags.length === 0) return null;
 
-  // Keep the active tag visible even when it isn't among the most used.
+  // Keep the active tags visible even when they aren't among the most used.
   const visible = tags.slice(0, MAX_VISIBLE_TAGS);
-  if (filter && !visible.includes(filter)) visible[visible.length - 1] = filter;
+  for (const tag of filters) {
+    if (visible.includes(tag)) continue;
+    const spare = visible.findLastIndex(
+      (candidate) => !filters.includes(candidate),
+    );
+    if (spare >= 0) visible[spare] = tag;
+    else visible.push(tag);
+  }
+
+  function finishRename(from: string, raw: string | null) {
+    setRenaming(null);
+    if (raw === null) return;
+    const to = normalizeTag(raw);
+    if (!to || to === from) return;
+    const changed = useWorkspaceStore.getState().renameTag(from, to);
+    if (changed === 0) return;
+    // Keep filtering by the tag under its new name.
+    const tools = useCanvasToolStore.getState();
+    if (tools.tagFilters.includes(from)) {
+      tools.setTagFilters([
+        ...new Set(tools.tagFilters.map((tag) => (tag === from ? to : tag))),
+      ]);
+    }
+    toast(`Renamed #${from} to #${to} on ${cardCount(changed)}`, {
+      action: {
+        label: 'Undo',
+        onClick: () => useWorkspaceStore.getState().undo(),
+      },
+    });
+  }
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-3 z-20 hidden justify-center sm:top-4 md:flex">
@@ -53,10 +139,19 @@ export function TagFilterBar() {
           icon={Tag01Icon}
         />
         <span className="text-muted-foreground mr-0.5 shrink-0">
-          {filter ? 'Showing' : 'Tags'}
+          {filters.length ? 'Showing' : 'Tags'}
         </span>
         {visible.map((tag) => {
-          const active = tag === filter;
+          if (tag === renaming) {
+            return (
+              <TagRenameInput
+                key={tag}
+                onDone={(to) => finishRename(tag, to)}
+                tag={tag}
+              />
+            );
+          }
+          const active = filters.includes(tag);
           return (
             <button
               aria-pressed={active}
@@ -67,7 +162,20 @@ export function TagFilterBar() {
                   : 'bg-muted text-foreground hover:bg-accent',
               )}
               key={tag}
-              onClick={() => setTagFilter(active ? null : tag)}
+              onClick={() => toggleTagFilter(tag)}
+              // Not double-click: the first click toggles the chip, which
+              // can shift the bar under the second.
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setRenaming(tag);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'F2') {
+                  event.preventDefault();
+                  setRenaming(tag);
+                }
+              }}
+              title="Right-click or press F2 to rename"
               type="button"
             >
               #{tag}
@@ -75,10 +183,35 @@ export function TagFilterBar() {
             </button>
           );
         })}
-        {filter ? (
+        {filters.length > 1 ? (
+          <div
+            aria-label="Cards must have"
+            className="bg-muted ml-1 flex h-7 shrink-0 items-center rounded-full p-0.5"
+            role="radiogroup"
+          >
+            {(['any', 'all'] as const).map((match) => (
+              <button
+                aria-checked={tagMatch === match}
+                className={cn(
+                  'h-6 rounded-full px-2 font-medium transition-colors duration-150',
+                  tagMatch === match
+                    ? 'bg-background text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                key={match}
+                onClick={() => setTagMatch(match)}
+                role="radio"
+                type="button"
+              >
+                {match === 'any' ? 'Any' : 'All'}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {filters.length ? (
           <button
             className="text-accent-brand h-7 shrink-0 rounded-full px-2.5 font-semibold hover:underline"
-            onClick={() => setTagFilter(null)}
+            onClick={() => setTagFilters([])}
             type="button"
           >
             Clear

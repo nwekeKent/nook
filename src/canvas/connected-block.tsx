@@ -2,6 +2,7 @@ import { memo, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { blockRegistry } from '@/blocks/block-registry';
+import { matchesTags } from '@/blocks/card-meta';
 
 import type { Block, BlockBodyRuntime, FolderItem } from '@/blocks/types';
 import { BlockRenderer } from '@/canvas/block-renderer';
@@ -44,7 +45,11 @@ export const ConnectedBlock = memo(function ConnectedBlock({
   const tagsEditing = useCanvasToolStore(
     (state) => state.tagEditingBlockId === blockId,
   );
-  const tagFilter = useCanvasToolStore((state) => state.tagFilter);
+  const tagFilters = useCanvasToolStore((state) => state.tagFilters);
+  const tagMatch = useCanvasToolStore((state) => state.tagMatch);
+  const dropTarget = useCanvasToolStore(
+    (state) => state.dropFolderId === blockId,
+  );
   // A folder lists its cards, in the order they went in.
   const members = useWorkspaceStore(
     useShallow((state) =>
@@ -106,6 +111,14 @@ export const ConnectedBlock = memo(function ConnectedBlock({
         onBringToFront: () => blockActions.bringToFront(id),
         onSendToBack: () => blockActions.sendToBack(id),
         onEditTags: () => blockActions.editTags(id),
+        onMoveToFolder:
+          renderBlock.type === 'folder'
+            ? undefined
+            : (target) =>
+                // A new folder starts with its name ready to type.
+                blockActions.moveCardsToFolder([id], target, {
+                  editName: 'name' in target,
+                }),
         color:
           renderBlock.type === 'sticky'
             ? undefined
@@ -115,9 +128,7 @@ export const ConnectedBlock = memo(function ConnectedBlock({
                   useWorkspaceStore.getState().setBlockColor(id, color),
               },
       }}
-      dimmed={
-        tagFilter !== null && !(renderBlock.tags ?? []).includes(tagFilter)
-      }
+      dimmed={!matchesTags(renderBlock.tags, tagFilters, tagMatch)}
       tags={{
         editing: tagsEditing,
         onChange: (tags) => useWorkspaceStore.getState().setBlockTags(id, tags),
@@ -125,7 +136,7 @@ export const ConnectedBlock = memo(function ConnectedBlock({
           const tools = useCanvasToolStore.getState();
           if (tools.tagEditingBlockId === id) tools.setTagEditingBlockId(null);
         },
-        onPickTag: (tag) => useCanvasToolStore.getState().setTagFilter(tag),
+        onPickTag: (tag) => useCanvasToolStore.getState().toggleTagFilter(tag),
       }}
       autoFocus={editing}
       block={renderBlock}
@@ -158,6 +169,7 @@ export const ConnectedBlock = memo(function ConnectedBlock({
       onTitleCommit={(title) => blockActions.commitTitle(id, title)}
       onTitleEdit={() => blockActions.editTitle(id)}
       onTitleSubmit={(title) => blockActions.submitTitle(id, title)}
+      dropTarget={dropTarget}
       inGroup={selected && groupSelected}
       selected={selected && !groupSelected}
       {...blockDrag.getBlockDragProps(id)}

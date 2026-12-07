@@ -2,6 +2,7 @@ import { representativeBlocks } from '@/test/fixtures/workspace-fixtures';
 
 import { rectsIntersect } from '@/canvas/arrange';
 
+import { folderMembers } from './blocks-slice';
 import { useWorkspaceStore } from '../workspace-store';
 
 describe('blocks slice', () => {
@@ -218,6 +219,37 @@ describe('blocks slice', () => {
     expect(useWorkspaceStore.getState().blocks[noteId]).not.toHaveProperty(
       'tags',
     );
+  });
+
+  it('renames a tag on every card in one undo step, merging duplicates', () => {
+    const store = useWorkspaceStore.getState();
+    store.setBlockTags(noteId, ['launch', 'copy']);
+    store.setBlockTags('demo-link', ['launch', 'launch-day']);
+    store.setBlockTags('demo-code', ['other']);
+    const before = useWorkspaceStore.getState().past.length;
+
+    expect(
+      useWorkspaceStore.getState().renameTag('launch', '#Launch Day'),
+    ).toBe(2);
+
+    const { blocks, past } = useWorkspaceStore.getState();
+    expect(blocks[noteId].tags).toEqual(['launch-day', 'copy']);
+    expect(blocks['demo-link'].tags).toEqual(['launch-day']);
+    expect(blocks['demo-code'].tags).toEqual(['other']);
+    expect(past.length).toBe(before + 1);
+
+    // Nothing to do: an empty name, the same name, or an unused tag.
+    expect(useWorkspaceStore.getState().renameTag('launch-day', '  ')).toBe(0);
+    expect(
+      useWorkspaceStore.getState().renameTag('launch-day', 'launch-day'),
+    ).toBe(0);
+    expect(useWorkspaceStore.getState().renameTag('missing', 'x')).toBe(0);
+
+    useWorkspaceStore.getState().undo();
+    expect(useWorkspaceStore.getState().blocks['demo-link'].tags).toEqual([
+      'launch',
+      'launch-day',
+    ]);
   });
 
   it('copies colour and tags when duplicating', () => {
@@ -481,6 +513,40 @@ describe('blocks slice', () => {
       state = useWorkspaceStore.getState();
       expect(state.blocks[folderId]).toBeDefined();
       expect(state.blocks['demo-note'].folderId).toBe(folderId);
+    });
+
+    it('reorders a folder by swapping stacking order, as one undo step', () => {
+      const folderId = useWorkspaceStore
+        .getState()
+        .moveToFolder(['demo-note', 'demo-code', 'demo-link'], {
+          name: 'Launch',
+        })!;
+      const order = () =>
+        folderMembers(useWorkspaceStore.getState().blocks, folderId)
+          .sort((a, b) => a.zIndex - b.zIndex)
+          .map((block) => block.id);
+      const before = order();
+      const zIndexes = before.map(
+        (id) => useWorkspaceStore.getState().blocks[id].zIndex,
+      );
+      const past = useWorkspaceStore.getState().past.length;
+
+      const reversed = [...before].reverse();
+      useWorkspaceStore.getState().reorderFolder(folderId, reversed);
+
+      expect(order()).toEqual(reversed);
+      // The same stacking values, handed out in the new order.
+      expect(
+        reversed.map((id) => useWorkspaceStore.getState().blocks[id].zIndex),
+      ).toEqual(zIndexes);
+      expect(useWorkspaceStore.getState().past.length).toBe(past + 1);
+
+      // The same order again changes nothing.
+      useWorkspaceStore.getState().reorderFolder(folderId, reversed);
+      expect(useWorkspaceStore.getState().past.length).toBe(past + 1);
+
+      useWorkspaceStore.getState().undo();
+      expect(order()).toEqual(before);
     });
 
     it('duplicating a folder copies the cards inside it', () => {

@@ -79,6 +79,19 @@ export function tagsInUse(blocks: readonly Pick<Block, 'tags'>[]): string[] {
     .map(([tag]) => tag);
 }
 
+// Whether a card shows under the tag filter. No filter shows everything.
+export function matchesTags(
+  tags: readonly string[] | undefined,
+  filters: readonly string[],
+  match: 'any' | 'all',
+): boolean {
+  if (filters.length === 0) return true;
+  const own = tags ?? [];
+  return match === 'all'
+    ? filters.every((tag) => own.includes(tag))
+    : filters.some((tag) => own.includes(tag));
+}
+
 export function isCardColor(value: unknown): value is CardColor {
   return (CARD_COLORS as readonly unknown[]).includes(value);
 }

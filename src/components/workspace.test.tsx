@@ -76,12 +76,16 @@ describe('Workspace', () => {
         guides: [],
         searchOpen: false,
         flash: null,
-        tagFilter: null,
+        tagFilters: [],
+        tagMatch: 'any',
         tagEditingBlockId: null,
         marquee: null,
         openFolderId: null,
         pendingDelete: null,
+        snapping: true,
+        dropFolderId: null,
       });
+      localStorage.removeItem('nook-snapping');
     });
   });
 
@@ -158,6 +162,92 @@ describe('Workspace', () => {
     expect(moved.x).toBe(210);
     expect(moved.y).toBe(216);
     expect(canvas.querySelectorAll('[data-snap-guide]')).toHaveLength(0);
+  });
+
+  it('drags freely once snapping is turned off in the menu, and remembers it', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Workspace options' }));
+    const option = await screen.findByRole('menuitemcheckbox', {
+      name: 'Snap to cards and grid',
+    });
+    expect(option).toHaveAttribute('aria-checked', 'true');
+    await user.click(option);
+    expect(option).toHaveAttribute('aria-checked', 'false');
+    expect(useCanvasToolStore.getState().snapping).toBe(false);
+    expect(localStorage.getItem('nook-snapping')).toBe('off');
+    await user.keyboard('{Escape}');
+
+    useHoldTimers();
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const header = note.querySelector('[data-card-header]') as HTMLElement;
+    fireEvent.pointerDown(header, {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    hold();
+    fireEvent.pointerMove(header, {
+      buttons: 1,
+      pointerId: 1,
+      clientX: 130,
+      clientY: 140,
+    });
+    expect(document.querySelectorAll('[data-snap-guide]')).toHaveLength(0);
+    fireEvent.pointerUp(header, { pointerId: 1, clientX: 130, clientY: 140 });
+
+    // The raw position, 210, 210, with no grid or alignment.
+    expect(useWorkspaceStore.getState().blocks['demo-note']).toMatchObject({
+      x: 210,
+      y: 210,
+    });
+  });
+
+  it('drops a dragged card into a folder card it is released over', () => {
+    const folderId = useWorkspaceStore
+      .getState()
+      .moveToFolder(['demo-link'], { name: 'Reading' })!;
+    useHoldTimers();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const { viewport, blocks } = useWorkspaceStore.getState();
+    const folder = blocks[folderId];
+    const toScreen = (x: number, y: number) => ({
+      clientX: x * viewport.zoom + viewport.x,
+      clientY: y * viewport.zoom + viewport.y,
+    });
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+    const header = note.querySelector('[data-card-header]') as HTMLElement;
+    const start = toScreen(200, 180);
+    const over = toScreen(
+      folder.x + folder.width / 2,
+      folder.y + folder.height / 2,
+    );
+
+    fireEvent.pointerDown(header, { button: 0, pointerId: 1, ...start });
+    hold();
+    fireEvent.pointerMove(header, { buttons: 1, pointerId: 1, ...over });
+    expect(useCanvasToolStore.getState().dropFolderId).toBe(folderId);
+    fireEvent.pointerUp(header, { pointerId: 1, ...over });
+
+    const state = useWorkspaceStore.getState();
+    expect(state.blocks['demo-note'].folderId).toBe(folderId);
+    // Where it was on the canvas is kept for when it comes back out.
+    expect(state.blocks['demo-note']).toMatchObject({ x: 180, y: 170 });
+    expect(useCanvasToolStore.getState().dropFolderId).toBeNull();
+    expect([...state.selectedIds]).toEqual([folderId]);
   });
 
   it('pans over cards with the hand tool and keeps the selection', async () => {
@@ -429,6 +519,8 @@ describe('Workspace', () => {
     });
     hold();
     fireEvent.pointerMove(rightHandle, {
+      // Alt resizes freely, so the size follows the pointer exactly.
+      altKey: true,
       buttons: 1,
       pointerId: 2,
       clientX: 140,
@@ -453,6 +545,8 @@ describe('Workspace', () => {
     });
     hold();
     fireEvent.pointerMove(bottomHandle, {
+      // Alt resizes freely, so the size follows the pointer exactly.
+      altKey: true,
       buttons: 1,
       pointerId: 3,
       clientX: 100,
@@ -1491,17 +1585,65 @@ describe('Workspace', () => {
     expect(article('Code block: createBlock.ts')).toHaveClass('opacity-30');
     expect(article('Task block: Canvas prototype')).toHaveClass('opacity-30');
 
-    // A tag on a card switches the filter to it.
+    // A tag on a card adds it to the filter. Any tag shows a card...
     await user.click(
       within(article('Link block: Local-first software')).getByRole('button', {
         name: 'Show cards tagged read',
       }),
     );
+    expect(within(bar).getByRole('button', { name: '#read' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(article('Note block: Launch notes')).not.toHaveClass('opacity-30');
+
+    // ...or a card needs all of them.
+    await user.click(within(bar).getByRole('radio', { name: 'All' }));
     expect(article('Note block: Launch notes')).toHaveClass('opacity-30');
+    expect(article('Link block: Local-first software')).not.toHaveClass(
+      'opacity-30',
+    );
 
     await user.click(within(bar).getByRole('button', { name: 'Clear' }));
     expect(article('Note block: Launch notes')).not.toHaveClass('opacity-30');
     expect(article('Code block: createBlock.ts')).not.toHaveClass('opacity-30');
+  });
+
+  it('renames a tag on every card from the tag bar, with undo', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useWorkspaceStore.getState().setBlockTags('demo-note', ['launch']);
+      useWorkspaceStore
+        .getState()
+        .setBlockTags('demo-link', ['launch', 'read']);
+      useCanvasToolStore.getState().setTagFilters(['launch']);
+    });
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const bar = screen.getByRole('group', { name: 'Filter by tag' });
+
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: within(bar).getByRole('button', { name: /#launch/ }),
+    });
+    const input = within(bar).getByRole('textbox', { name: 'Rename #launch' });
+    await user.clear(input);
+    await user.type(input, 'Launch Day{Enter}');
+
+    const { blocks } = useWorkspaceStore.getState();
+    expect(blocks['demo-note'].tags).toEqual(['launch-day']);
+    expect(blocks['demo-link'].tags).toEqual(['launch-day', 'read']);
+    // The filter follows the new name.
+    expect(useCanvasToolStore.getState().tagFilters).toEqual(['launch-day']);
+
+    act(() => useWorkspaceStore.getState().undo());
+    expect(useWorkspaceStore.getState().blocks['demo-link'].tags).toEqual([
+      'launch',
+      'read',
+    ]);
   });
 
   it('has no colour choice for stickies, which have their own', async () => {
@@ -1806,6 +1948,86 @@ describe('Workspace', () => {
         useWorkspaceStore.getState().blocks['demo-note'],
       ).not.toHaveProperty('folderId');
       expect(within(view).getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    it('moves one card to a new folder from its menu, ready to name', async () => {
+      // Submenu items are picked with the keyboard: the submenu ignores the
+      // pointer while it animates in, which jsdom never finishes.
+      const user = userEvent.setup();
+      renderWorkspace();
+      const note = screen.getByRole('article', {
+        name: 'Note block: Launch notes',
+      });
+
+      await user.click(
+        within(note).getByRole('button', { name: 'More actions' }),
+      );
+      await user.click(
+        await screen.findByRole('menuitem', { name: 'Move to folder' }),
+      );
+      const newFolder = await screen.findByRole('menuitem', {
+        name: 'New folder',
+      });
+      act(() => newFolder.focus());
+      await user.keyboard('{Enter}');
+
+      const state = useWorkspaceStore.getState();
+      const folderId = state.blocks['demo-note'].folderId!;
+      expect(state.blocks[folderId]).toMatchObject({
+        type: 'folder',
+        title: 'New folder',
+      });
+      expect(state.titleEditingBlockId).toBe(folderId);
+
+      // An existing folder is offered next time.
+      act(() => {
+        useWorkspaceStore.getState().setTitleEditingBlockId(null);
+        useWorkspaceStore.getState().updateBlockTitle(folderId, 'Ideas');
+      });
+      const code = screen.getByRole('article', {
+        name: 'Code block: createBlock.ts',
+      });
+      await user.click(
+        within(code).getByRole('button', { name: 'More actions' }),
+      );
+      await user.click(
+        await screen.findByRole('menuitem', { name: 'Move to folder' }),
+      );
+      const ideas = await screen.findByRole('menuitem', { name: 'Ideas' });
+      act(() => ideas.focus());
+      await user.keyboard('{Enter}');
+      expect(useWorkspaceStore.getState().blocks['demo-code'].folderId).toBe(
+        folderId,
+      );
+    });
+
+    it('reorders cards in an open folder with Alt+arrow keys', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      const folder = await makeFolder(user);
+      await user.click(
+        within(folder).getByRole('button', { name: 'Open folder' }),
+      );
+      const view = await screen.findByRole('dialog', { name: 'Launch week' });
+      const names = () =>
+        within(view)
+          .getAllByRole('listitem')
+          .map((item) => item.getAttribute('aria-label'));
+      expect(names()).toEqual(['Launch notes', 'createBlock.ts']);
+
+      within(view).getAllByRole('listitem')[0].focus();
+      await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+
+      expect(names()).toEqual(['createBlock.ts', 'Launch notes']);
+      await waitFor(() =>
+        expect(document.activeElement).toHaveAttribute(
+          'aria-label',
+          'Launch notes',
+        ),
+      );
+      // Already last: nothing moves.
+      await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+      expect(names()).toEqual(['createBlock.ts', 'Launch notes']);
     });
 
     it('ungroups a folder from the open view', async () => {

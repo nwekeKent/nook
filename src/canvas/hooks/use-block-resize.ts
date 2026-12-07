@@ -7,6 +7,10 @@ import {
 } from 'react';
 
 import { resizeRect, screenDeltaToWorld } from '@/canvas/geometry';
+import { snapResize, type SnapRect } from '@/canvas/snapping';
+import { GRID_SIZE } from '@/canvas/viewport-constants';
+import { useCanvasToolStore } from '@/stores/canvas-tool-store';
+import { isOnCanvas } from '@/stores/slices/blocks-slice';
 import {
   exceedsSlop,
   HOLD_TO_DRAG_MS,
@@ -39,6 +43,8 @@ type ResizeGesture = {
   startBlock: Pick<Block, 'x' | 'y' | 'width' | 'height'>;
   minSize: { width: number; height: number };
   zoom: number;
+  // Cards the moving edges can line up with.
+  others: SnapRect[];
   element: HTMLElement;
   nextBlock: Pick<Block, 'x' | 'y' | 'width' | 'height'>;
   previousUserSelect: string;
@@ -51,6 +57,24 @@ export type BlockResizeProps = {
   resizing: boolean;
   getResizeHandleProps: (direction: ResizeDirection) => ResizeHandleProps;
 };
+
+// Edges this close on screen line up while resizing, as when dragging.
+const SNAP_THRESHOLD_PX = 6;
+
+function movingEdges(direction: ResizeDirection) {
+  return {
+    x: direction.includes('w')
+      ? ('start' as const)
+      : direction.includes('e')
+        ? ('end' as const)
+        : undefined,
+    y: direction.includes('n')
+      ? ('start' as const)
+      : direction.includes('s')
+        ? ('end' as const)
+        : undefined,
+  };
+}
 
 const directionLabels: Record<ResizeDirection, string> = {
   n: 'Resize top edge',
@@ -109,6 +133,7 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
       delete resize.element.dataset.resizing;
       document.body.style.userSelect = resize.previousUserSelect;
       resizeRef.current = null;
+      useCanvasToolStore.getState().setGuides([]);
     },
     [],
   );
@@ -143,6 +168,9 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
       },
       minSize: blockRegistry[block.type].minSize,
       zoom: viewport.zoom,
+      others: Object.values(useWorkspaceStore.getState().blocks).filter(
+        (candidate) => isOnCanvas(candidate) && candidate.id !== blockId,
+      ),
       element,
       nextBlock: {
         x: block.x,
@@ -187,12 +215,27 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
       },
       resize.zoom,
     );
-    resize.nextBlock = resizeRect(
+    const free = resizeRect(
       resize.startBlock,
       resize.direction,
       delta,
       resize.minSize,
     );
+    // Alt resizes freely, and so does turning snapping off.
+    if (event.altKey || !useCanvasToolStore.getState().snapping) {
+      resize.nextBlock = free;
+      useCanvasToolStore.getState().setGuides([]);
+    } else {
+      const snapped = snapResize(
+        free,
+        movingEdges(resize.direction),
+        resize.others,
+        { threshold: SNAP_THRESHOLD_PX / resize.zoom, gridSize: GRID_SIZE },
+        resize.minSize,
+      );
+      resize.nextBlock = snapped.rect;
+      useCanvasToolStore.getState().setGuides(snapped.guides);
+    }
     renderResizePreview(resize);
   }
 
@@ -205,6 +248,7 @@ export function useBlockResize(beginCanvasInteraction: () => Viewport) {
     }
     resizeRef.current = null;
     clearTimeout(resize.holdTimer);
+    useCanvasToolStore.getState().setGuides([]);
     if (resize.active) {
       useWorkspaceStore
         .getState()
