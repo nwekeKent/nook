@@ -76,6 +76,8 @@ describe('Workspace', () => {
         guides: [],
         searchOpen: false,
         flash: null,
+        tagFilter: null,
+        tagEditingBlockId: null,
       });
     });
   });
@@ -1405,5 +1407,116 @@ describe('Workspace', () => {
     expect(
       screen.getAllByRole('article', { name: /^Sticky block/ }),
     ).toHaveLength(2);
+  });
+
+  it('colours a card and edits its tags from the card menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const note = screen.getByRole('article', {
+      name: 'Note block: Launch notes',
+    });
+
+    await user.click(
+      within(note).getByRole('button', { name: 'More actions' }),
+    );
+    await user.click(
+      await screen.findByRole('menuitemradio', { name: 'Rose' }),
+    );
+    expect(useWorkspaceStore.getState().blocks['demo-note'].color).toBe('rose');
+    // The menu stays open so colours can be compared.
+    expect(screen.getByRole('menuitemradio', { name: 'Rose' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    await user.click(screen.getByRole('menuitem', { name: 'Edit tags' }));
+    const input = within(note).getByRole('textbox', { name: 'Add tag' });
+    await waitFor(() => expect(input).toHaveFocus());
+    await user.type(input, '#Launch Day{Enter}copy,');
+    expect(useWorkspaceStore.getState().blocks['demo-note'].tags).toEqual([
+      'launch-day',
+      'copy',
+    ]);
+
+    // Backspace in the empty input removes the last tag.
+    await user.keyboard('{Backspace}');
+    expect(useWorkspaceStore.getState().blocks['demo-note'].tags).toEqual([
+      'launch-day',
+    ]);
+
+    await user.keyboard('{Escape}');
+    expect(
+      within(note).queryByRole('textbox', { name: 'Add tag' }),
+    ).not.toBeInTheDocument();
+    // Escape in the tag input leaves the card selected.
+    expect(useWorkspaceStore.getState().selectedIds.has('demo-note')).toBe(
+      true,
+    );
+    expect(
+      within(note).getByRole('button', {
+        name: 'Show cards tagged launch-day',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('dims cards without the picked tag', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useWorkspaceStore.getState().setBlockTags('demo-note', ['launch']);
+      useWorkspaceStore
+        .getState()
+        .setBlockTags('demo-link', ['launch', 'read']);
+    });
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const bar = screen.getByRole('group', { name: 'Filter by tag' });
+    const article = (name: string) => screen.getByRole('article', { name });
+
+    await user.click(within(bar).getByRole('button', { name: '#launch' }));
+
+    expect(article('Note block: Launch notes')).not.toHaveClass('opacity-30');
+    expect(article('Link block: Local-first software')).not.toHaveClass(
+      'opacity-30',
+    );
+    expect(article('Code block: createBlock.ts')).toHaveClass('opacity-30');
+    expect(article('Task block: Canvas prototype')).toHaveClass('opacity-30');
+
+    // A tag on a card switches the filter to it.
+    await user.click(
+      within(article('Link block: Local-first software')).getByRole('button', {
+        name: 'Show cards tagged read',
+      }),
+    );
+    expect(article('Note block: Launch notes')).toHaveClass('opacity-30');
+
+    await user.click(within(bar).getByRole('button', { name: 'Clear' }));
+    expect(article('Note block: Launch notes')).not.toHaveClass('opacity-30');
+    expect(article('Code block: createBlock.ts')).not.toHaveClass('opacity-30');
+  });
+
+  it('has no colour choice for stickies, which have their own', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'New sticky' }));
+    const sticky = screen.getByRole('article', { name: /^Sticky block/ });
+
+    await user.click(
+      within(sticky).getByRole('button', { name: 'More actions' }),
+    );
+    await screen.findByRole('menuitem', { name: 'Edit tags' });
+    expect(
+      screen.queryByRole('menuitemradio', { name: 'Rose' }),
+    ).not.toBeInTheDocument();
   });
 });

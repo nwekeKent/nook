@@ -34,6 +34,10 @@ export type StickyContent = {
   color: StickyColor;
 };
 
+// A colour the user picks for their own grouping. No colour keeps the
+// type's own tint.
+export type CardColor = 'rose' | 'orange' | 'green' | 'blue' | 'purple';
+
 type BlockBase<TType extends BlockType, TContent> = {
   id: string;
   type: TType;
@@ -45,6 +49,9 @@ type BlockBase<TType extends BlockType, TContent> = {
   createdAt: number;
   updatedAt: number;
   title?: string;
+  color?: CardColor;
+  // Lowercase, without the leading #.
+  tags?: string[];
   content: TContent;
 };
 

@@ -63,10 +63,13 @@ Every block type shares the same card shell:
 - **Resize:** a selected card has invisible resize handles on all 4 edges and 4 corners. Press and hold a handle briefly, then drag. Each type has a minimum size, so content stays usable.
 - **Resize with keyboard:** tab to a resize handle and use the arrow keys (1 unit), or `Shift` + arrows (10 units).
 - **Auto-grow:** cards grow taller while you type, up to 560px. After that their content scrolls.
-- **Card actions:** **Edit** and **Delete** buttons in the header, and a **More actions** (`⋯`) menu with **Duplicate**, **Bring to front** and **Send to back**. Stickies show the same buttons and menu in the bar above them while selected.
+- **Card actions:** **Edit** and **Delete** buttons in the header, and a **More actions** (`⋯`) menu with **Duplicate**, **Bring to front**, **Send to back**, **Colour** and **Edit tags**. Stickies show the same buttons and menu in the bar above them while selected.
 - **Duplicate:** `Mod + D` or the menu copies the selected card one grid step down and right, on top of everything, and selects the copy. Duplicating again fans copies out instead of stacking them. One undo removes the copy.
 - **Delete:** use the card menu, or press `Delete` / `Backspace` with a card selected while no text field is focused. Deletion happens immediately and shows a toast with an **Undo** button. Focus then moves to the nearest card that is on screen, or back to the canvas.
 - **Stacking:** dragging or editing a card brings it to the front. `Mod + ]` / `Mod + [` or the menu bring the selected card to the front or send it to the back.
+- **Colour:** pick rose, orange, green, blue or purple in the card menu to repaint a card in that pastel, or the crossed-out swatch for the type's own tint. The menu stays open so colours can be compared. Code cards keep their dark body; only the header and border take the colour. Stickies use their own five paper colours instead.
+- **Tags:** **Edit tags** in the card menu opens an input along the bottom of the card. `Enter` or `,` adds a tag, `Backspace` in the empty input removes the last one, and `Escape` or clicking away finishes. Tags are lowercased, lose any leading `#`, and turn spaces into dashes (`#Launch Day` becomes `launch-day`). A card holds up to 8. Search also matches tags.
+- **Tag filter:** once any card has a tag, a bar at the top of the canvas lists every tag, most used first. Picking one, or clicking a tag on a card, dims every card without it. Nothing is hidden or moved. **Clear** or picking the tag again turns the filter off. The bar is hidden on narrow screens.
 - **Type identity:** each type has its own accent color and icon in the header (Note amber, Code blue, Link teal, Task brand green).
 - **Animations:** cards fade and scale in when created and out when deleted. Motion respects the OS reduced-motion setting.
 
@@ -123,7 +126,7 @@ Every block type shares the same card shell:
 - Pending edits are flushed when the tab is hidden or closed, so typing right before switching away isn't lost.
 - **Multiple tabs:** with Nook open in several tabs, or in a tab and the installed app, changes made in one show up in the others. Tabs no longer erase each other's work. If two tabs edit the *same* card, the last save wins. Each tab keeps its own pan and zoom.
 - **Export backup:** **Workspace options → Export backup** downloads `nook-backup-YYYY-MM-DD.json` with all blocks and the viewport.
-- **Restore backup:** **Workspace options → Restore backup** picks a `.json` file and validates it (format, version, every field, duplicate IDs, 10 MB limit). A confirmation dialog then shows the backup's date and card count. Confirming *replaces* the current workspace. An invalid file shows a dismissible error toast and leaves the workspace untouched.
+- **Restore backup:** **Workspace options → Restore backup** picks a `.json` file and validates it (format, version, every field, duplicate IDs, 10 MB limit). Backups are version 2 since colours and tags were added; version 1 backups still restore. A confirmation dialog then shows the backup's date and card count. Confirming *replaces* the current workspace. An invalid file shows a dismissible error toast and leaves the workspace untouched.
 - **Storage:** Nook asks the browser to keep its data persistent so it isn't evicted under storage pressure. The options menu shows how much is stored on this device, and warns when the browser may still clear it.
 
 ## 8. Appearance
@@ -164,7 +167,8 @@ Every block type shares the same card shell:
 
 ## 11. Current Limitations (What You *Can't* Do Yet)
 
-- Only one workspace. There are no multiple boards, folders, or tags.
+- Only one workspace. There are no multiple boards or folders.
+- The tag filter shows one tag at a time.
 - Only one card can be selected at a time: no multi-select or box selection.
 - No minimap. Search matches plain words only, with no fuzzy matching.
 - No connections or arrows between cards.

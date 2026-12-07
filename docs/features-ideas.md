@@ -4,11 +4,7 @@ Ideas for new Nook functionality. None of these exist yet. Items already describ
 
 ## Toolbar candidates
 
-The toolbar has the Select and Hand tools and one button per block type. The Hand tool, the Sticky block, snapping with alignment guides, search (`Mod+K`), and duplicate / bring to front / send to back are built.
-
-### Card colors and tags
-
-Let users color-code or tag cards on top of the type accent, with a filter that dims everything else. This adds a field to the data model and needs a backup schema version bump.
+The toolbar has the Select and Hand tools and one button per block type. The Hand tool, the Sticky block, snapping with alignment guides, search (`Mod+K`), duplicate / bring to front / send to back, and card colours and tags are built.
 
 ### Multi-select and folders
 
@@ -29,5 +25,6 @@ Select several cards at once and group them into a folder.
 
 ## Notes on scope
 
+- **Tag follow-ups:** filtering by more than one tag, renaming a tag across every card, and showing the tag bar on narrow screens.
 - **Search follow-ups:** fuzzy matching, and searching inside link previews once page titles are fetched.
 - Anything that changes stored block data (colors, tags) must update the versioned backup format in `src/db/schema.ts` and keep restoring older backups working.

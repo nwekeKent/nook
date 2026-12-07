@@ -1,9 +1,13 @@
+import { isCardColor, isTagList } from '@/blocks/card-meta';
 import { STICKY_COLORS } from '@/blocks/sticky/sticky-colors';
 import type { Block, BlockType } from '@/blocks/types';
 import type { Viewport } from '@/canvas/viewport-types';
 
 export const BACKUP_FORMAT = 'nook-workspace';
-export const BACKUP_VERSION = 1;
+// 2 added card colours and tags. Version 1 backups still restore: they
+// simply have neither.
+export const BACKUP_VERSION = 2;
+const SUPPORTED_BACKUP_VERSIONS: readonly number[] = [1, BACKUP_VERSION];
 
 export type SettingKey = 'initialized' | 'backupVersion' | 'viewport';
 
@@ -100,6 +104,8 @@ export function isBlock(value: unknown): value is Block {
     isFiniteNumber(value.createdAt) &&
     isFiniteNumber(value.updatedAt) &&
     (value.title === undefined || typeof value.title === 'string') &&
+    (value.color === undefined || isCardColor(value.color)) &&
+    (value.tags === undefined || isTagList(value.tags)) &&
     isValidContent(value.type as BlockType, value.content)
   );
 }
@@ -121,7 +127,8 @@ export function parseBackup(value: unknown): WorkspaceBackup {
   if (
     !isRecord(value) ||
     value.format !== BACKUP_FORMAT ||
-    value.version !== BACKUP_VERSION ||
+    typeof value.version !== 'number' ||
+    !SUPPORTED_BACKUP_VERSIONS.includes(value.version) ||
     typeof value.exportedAt !== 'string' ||
     Number.isNaN(Date.parse(value.exportedAt)) ||
     !isViewport(value.viewport) ||
@@ -136,5 +143,6 @@ export function parseBackup(value: unknown): WorkspaceBackup {
     throw new Error('The backup contains duplicate block IDs.');
   }
 
-  return value as WorkspaceBackup;
+  // Older versions are a subset of this one, so they upgrade as they are.
+  return { ...value, version: BACKUP_VERSION } as WorkspaceBackup;
 }

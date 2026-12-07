@@ -14,12 +14,17 @@ type CanvasToolStore = {
   // A card that search just jumped to, ringed for a moment. The key restarts
   // the ring when the same card is picked twice.
   flash: { id: string; key: number } | null;
+  // Cards without this tag are dimmed.
+  tagFilter: string | null;
+  tagEditingBlockId: string | null;
   setTool: (tool: CanvasTool) => void;
   setSpaceHeld: (held: boolean) => void;
   setGuides: (guides: SnapGuide[]) => void;
   setSearchOpen: (open: boolean) => void;
   flashBlock: (id: string) => void;
   clearFlash: () => void;
+  setTagFilter: (tag: string | null) => void;
+  setTagEditingBlockId: (id: string | null) => void;
 };
 
 function sameGuides(left: SnapGuide[], right: SnapGuide[]) {
@@ -42,10 +47,14 @@ export const useCanvasToolStore = create<CanvasToolStore>()((set, get) => ({
   guides: [],
   searchOpen: false,
   flash: null,
+  tagFilter: null,
+  tagEditingBlockId: null,
   setTool: (tool) => set({ tool }),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
   flashBlock: (id) => set({ flash: { id, key: (get().flash?.key ?? 0) + 1 } }),
   clearFlash: () => set({ flash: null }),
+  setTagFilter: (tagFilter) => set({ tagFilter }),
+  setTagEditingBlockId: (tagEditingBlockId) => set({ tagEditingBlockId }),
   setSpaceHeld: (spaceHeld) => {
     if (get().spaceHeld !== spaceHeld) set({ spaceHeld });
   },

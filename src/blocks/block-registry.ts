@@ -58,7 +58,7 @@ export type BlockDefinition<TType extends BlockType, TContent> = {
 
 // The note, link and task cards stay pastel in both themes, so their text,
 // borders and accents are pinned to the light theme's values.
-const pastelInk = {
+export const pastelInk = {
   '--card-foreground': '#1b1e1a',
   '--foreground': '#1b1e1a',
   '--muted': '#eef0eb',

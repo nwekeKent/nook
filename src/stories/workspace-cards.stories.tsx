@@ -15,6 +15,7 @@ const noopDragProps: BlockDragProps & {
     onDuplicate: () => {},
     onBringToFront: () => {},
     onSendToBack: () => {},
+    onEditTags: () => {},
   },
   onDelete: () => {},
   onEdit: () => {},

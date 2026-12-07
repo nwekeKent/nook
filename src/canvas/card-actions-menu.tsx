@@ -1,16 +1,23 @@
+import { useRef } from 'react';
+import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Copy01Icon,
   LayerBringToFrontIcon,
   LayerSendToBackIcon,
   MoreHorizontalIcon,
+  Tag01Icon,
 } from '@hugeicons/core-free-icons';
 
+import { CARD_COLORS, cardPalette } from '@/blocks/card-meta';
+import type { CardColor } from '@/blocks/types';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
@@ -19,6 +26,12 @@ export type CardArrangeActions = {
   onDuplicate: () => void;
   onBringToFront: () => void;
   onSendToBack: () => void;
+  onEditTags: () => void;
+  // Left out for stickies, which have their own paper colours.
+  color?: {
+    value: CardColor | undefined;
+    onChange: (color: CardColor | undefined) => void;
+  };
 };
 
 type CardActionsMenuProps = CardArrangeActions & {
@@ -33,15 +46,28 @@ function Shortcut({ keys }: { keys: string }) {
   );
 }
 
+const swatchClassName =
+  'size-6 shrink-0 rounded-full border border-black/15 outline-none transition-transform duration-150 ease-out hover:scale-110 data-checked:ring-2 data-checked:ring-accent-brand data-checked:ring-offset-2 data-checked:ring-offset-popover data-highlighted:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100';
+
 // The "more" menu on a card: actions that don't earn a button of their own.
 export function CardActionsMenu({
   className,
   onDuplicate,
   onBringToFront,
   onSendToBack,
+  onEditTags,
+  color,
 }: CardActionsMenuProps) {
+  // The tag input takes focus as the menu closes, so the menu must not hand
+  // focus back to its trigger.
+  const keepFocusRef = useRef(false);
+
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) keepFocusRef.current = false;
+      }}
+    >
       <DropdownMenuTrigger
         render={
           <Button
@@ -57,7 +83,13 @@ export function CardActionsMenu({
       >
         <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="bottom" sideOffset={6}>
+      <DropdownMenuContent
+        align="end"
+        className="w-60"
+        finalFocus={() => !keepFocusRef.current}
+        side="bottom"
+        sideOffset={6}
+      >
         <DropdownMenuItem onClick={onDuplicate}>
           <HugeiconsIcon icon={Copy01Icon} />
           Duplicate
@@ -72,6 +104,50 @@ export function CardActionsMenu({
           <HugeiconsIcon icon={LayerSendToBackIcon} />
           Send to back
           <Shortcut keys="⌘[" />
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {color ? (
+          <MenuPrimitive.Group>
+            <DropdownMenuLabel>Colour</DropdownMenuLabel>
+            <MenuPrimitive.RadioGroup
+              className="flex items-center gap-2 px-2 pt-1 pb-2"
+              onValueChange={(value: string) =>
+                color.onChange(
+                  value === 'none' ? undefined : (value as CardColor),
+                )
+              }
+              value={color.value ?? 'none'}
+            >
+              <MenuPrimitive.RadioItem
+                aria-label="No colour"
+                className={cn(
+                  swatchClassName,
+                  'bg-[linear-gradient(135deg,white_45%,#b3372f_45%,#b3372f_55%,white_55%)]',
+                )}
+                closeOnClick={false}
+                value="none"
+              />
+              {CARD_COLORS.map((option) => (
+                <MenuPrimitive.RadioItem
+                  aria-label={cardPalette[option].label}
+                  className={swatchClassName}
+                  closeOnClick={false}
+                  key={option}
+                  style={{ backgroundColor: cardPalette[option].card }}
+                  value={option}
+                />
+              ))}
+            </MenuPrimitive.RadioGroup>
+          </MenuPrimitive.Group>
+        ) : null}
+        <DropdownMenuItem
+          onClick={() => {
+            keepFocusRef.current = true;
+            onEditTags();
+          }}
+        >
+          <HugeiconsIcon icon={Tag01Icon} />
+          Edit tags
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

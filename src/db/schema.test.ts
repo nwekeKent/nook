@@ -65,4 +65,46 @@ describe('workspace backups', () => {
       }),
     ).toThrow('valid Nook backup');
   });
+
+  it('round-trips card colours and tags', () => {
+    const note = { ...demoBlocks[0], color: 'rose' as const, tags: ['launch'] };
+    const backup = createBackup({ [note.id]: note }, INITIAL_VIEWPORT);
+
+    expect(backup.version).toBe(2);
+    expect(parseBackup(JSON.parse(JSON.stringify(backup))).blocks).toEqual([
+      note,
+    ]);
+  });
+
+  it('restores version 1 backups as the current version', () => {
+    const backup = createBackup(
+      { [demoBlocks[0].id]: demoBlocks[0] },
+      INITIAL_VIEWPORT,
+    );
+
+    const parsed = parseBackup({ ...backup, version: 1 });
+
+    expect(parsed.version).toBe(BACKUP_VERSION);
+    expect(parsed.blocks).toEqual([demoBlocks[0]]);
+  });
+
+  it('rejects unknown colours and malformed tags', () => {
+    const backup = createBackup(
+      { [demoBlocks[0].id]: demoBlocks[0] },
+      INITIAL_VIEWPORT,
+    );
+    const withBlock = (changes: Record<string, unknown>) => ({
+      ...backup,
+      blocks: [{ ...demoBlocks[0], ...changes }],
+    });
+
+    expect(() => parseBackup(withBlock({ color: 'teal' }))).toThrow(
+      'valid Nook backup',
+    );
+    for (const tags of [['Launch'], ['#launch'], ['a', 'a'], [''], 'launch']) {
+      expect(() => parseBackup(withBlock({ tags }))).toThrow(
+        'valid Nook backup',
+      );
+    }
+  });
 });
