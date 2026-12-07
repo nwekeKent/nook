@@ -8,6 +8,7 @@ import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
 import { rectIntersectsViewport } from '@/canvas/geometry';
 import { OffscreenHint } from '@/canvas/offscreen-hint';
 import { SearchDialog } from '@/canvas/search-dialog';
+import { TagFilterBar } from '@/canvas/tag-filter-bar';
 import { classifyPastedText } from '@/canvas/smart-paste';
 import { ZoomControls } from '@/canvas/zoom-controls';
 import { WorkspaceEmptyState } from '@/canvas/workspace-empty-state';
@@ -101,6 +102,7 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
       ) : null}
       <ZoomControls {...zoomControlsProps} />
       <SearchDialog onJump={jumpToBlock} />
+      <TagFilterBar />
     </>
   );
 }

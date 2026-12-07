@@ -15,6 +15,7 @@ import {
 } from '@/canvas/card-actions-menu';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
+import { CardTags, type CardTagsRuntime } from '@/canvas/card-tags';
 import { SelectionFrame } from '@/canvas/selection-frame';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -28,10 +29,14 @@ type CardShellProps = {
     height: number;
     zIndex: number;
     title?: string;
+    tags?: string[];
   };
   icon: IconSvgElement;
   accent: { fg: string; soft: string };
   surface: Record<`--${string}`, string>;
+  headerSurface?: Record<`--${string}`, string>;
+  tags: CardTagsRuntime;
+  dimmed?: boolean;
   label: string;
   selected?: boolean;
   dragging?: boolean;
@@ -59,6 +64,9 @@ export function CardShell({
   icon,
   accent,
   surface,
+  headerSurface,
+  tags,
+  dimmed = false,
   label,
   selected = false,
   dragging = false,
@@ -108,7 +116,11 @@ export function CardShell({
   return (
     <article
       aria-label={`${label} block: ${block.title ?? label}`}
-      className={cn('absolute', dragging && 'select-none')}
+      className={cn(
+        'absolute transition-opacity duration-200 ease-out',
+        dragging && 'select-none',
+        dimmed && 'opacity-30',
+      )}
       data-block
       data-block-id={block.id}
       onPointerDownCapture={(event) => {
@@ -160,6 +172,7 @@ export function CardShell({
             dragging ? 'cursor-grabbing' : 'cursor-grab',
           )}
           data-card-header
+          style={headerSurface as CSSProperties | undefined}
           onLostPointerCapture={onHeaderLostPointerCapture}
           onPointerCancel={onHeaderPointerCancel}
           onPointerDown={onHeaderPointerDown}
@@ -238,6 +251,11 @@ export function CardShell({
         >
           {children}
         </div>
+        <CardTags
+          className="px-3 pt-1 pb-2.5"
+          tags={block.tags ?? []}
+          {...tags}
+        />
       </motion.div>
 
       {selected ? (

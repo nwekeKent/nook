@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 
 import type { BlockType } from '@/blocks/types';
 import { nearestVisibleRect } from '@/canvas/geometry';
+import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type CreateBlock = (type: BlockType) => string;
@@ -144,6 +145,14 @@ export function useBlockActions(createBlock?: CreateBlock) {
     },
     [announce],
   );
+
+  const editTags = useCallback((id: string) => {
+    const store = useWorkspaceStore.getState();
+    store.selectBlock(id);
+    store.setEditingBlockId(null);
+    store.setTitleEditingBlockId(null);
+    useCanvasToolStore.getState().setTagEditingBlockId(id);
+  }, []);
 
   const editTitle = useCallback((id: string) => {
     const store = useWorkspaceStore.getState();
@@ -317,6 +326,7 @@ export function useBlockActions(createBlock?: CreateBlock) {
     duplicateBlock,
     bringToFront,
     sendToBack,
+    editTags,
     announcement,
   };
 }

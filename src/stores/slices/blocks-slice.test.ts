@@ -182,4 +182,52 @@ describe('blocks slice', () => {
     expect(useWorkspaceStore.getState().blocks['demo-task'].zIndex).toBe(0);
     expect(useWorkspaceStore.getState().past).toHaveLength(before);
   });
+
+  it('sets and clears a card colour, as one undo step', () => {
+    const store = useWorkspaceStore.getState();
+    store.setBlockColor(noteId, 'blue');
+    expect(useWorkspaceStore.getState().blocks[noteId].color).toBe('blue');
+
+    useWorkspaceStore.getState().setBlockColor(noteId, undefined);
+    expect(useWorkspaceStore.getState().blocks[noteId]).not.toHaveProperty(
+      'color',
+    );
+
+    // Quick colour changes count as one step, like typing.
+    useWorkspaceStore.getState().undo();
+    expect(useWorkspaceStore.getState().blocks[noteId]).not.toHaveProperty(
+      'color',
+    );
+    expect(useWorkspaceStore.getState().past).toHaveLength(0);
+  });
+
+  it('sets tags, skipping no-op changes', () => {
+    useWorkspaceStore.getState().setBlockTags(noteId, ['launch', 'copy']);
+    const before = useWorkspaceStore.getState().past.length;
+    useWorkspaceStore.getState().setBlockTags(noteId, ['launch', 'copy']);
+
+    expect(useWorkspaceStore.getState().blocks[noteId].tags).toEqual([
+      'launch',
+      'copy',
+    ]);
+    expect(useWorkspaceStore.getState().past).toHaveLength(before);
+
+    useWorkspaceStore.getState().setBlockTags(noteId, []);
+    expect(useWorkspaceStore.getState().blocks[noteId]).not.toHaveProperty(
+      'tags',
+    );
+  });
+
+  it('copies colour and tags when duplicating', () => {
+    const store = useWorkspaceStore.getState();
+    store.setBlockColor(noteId, 'green');
+    useWorkspaceStore.getState().setBlockTags(noteId, ['launch']);
+    const copyId = useWorkspaceStore.getState().duplicateBlock(noteId)!;
+    const copy = useWorkspaceStore.getState().blocks[copyId];
+
+    expect(copy).toMatchObject({ color: 'green', tags: ['launch'] });
+    expect(copy.tags).not.toBe(
+      useWorkspaceStore.getState().blocks[noteId].tags,
+    );
+  });
 });

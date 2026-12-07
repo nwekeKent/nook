@@ -1,12 +1,49 @@
 import { memo } from 'react';
 
-import { blockRegistry } from '@/blocks/block-registry';
+import { blockRegistry, pastelInk } from '@/blocks/block-registry';
+import { cardPalette } from '@/blocks/card-meta';
 import type { Block, BlockBodyRuntime } from '@/blocks/types';
 import type { CardArrangeActions } from '@/canvas/card-actions-menu';
 import { CardShell } from '@/canvas/card-shell';
+import type { CardTagsRuntime } from '@/canvas/card-tags';
 import { StickyShell } from '@/canvas/sticky-shell';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
+
+const noTags: CardTagsRuntime = {
+  editing: false,
+  onChange: () => {},
+  onStopEditing: () => {},
+  onPickTag: () => {},
+};
+
+// A chosen colour repaints the card in that pastel. Code cards keep their
+// dark body, so only the header and border take the colour.
+function cardSurfaces(block: Block) {
+  const surface = blockRegistry[block.type].surface;
+  if (!block.color) return { surface };
+  const palette = cardPalette[block.color];
+  if (block.type === 'code') {
+    return {
+      surface: { ...surface, '--card-border': palette.border },
+      headerSurface: {
+        ...pastelInk,
+        '--card-header': palette.header,
+        '--card-accent': '#3b5bb5',
+        '--card-accent-soft': '#e8edfa',
+      },
+    };
+  }
+  return {
+    surface: {
+      ...surface,
+      ...pastelInk,
+      '--card': palette.card,
+      '--card-header': palette.header,
+      '--card-border': palette.border,
+    },
+  };
+}
 
 type BlockRendererProps = {
   block: Block;
@@ -16,6 +53,8 @@ type BlockRendererProps = {
   onEdit: () => void;
   onDelete: () => void;
   arrange: CardArrangeActions;
+  tags?: CardTagsRuntime;
+  dimmed?: boolean;
   titleEditing?: boolean;
   onTitleEdit?: () => void;
   onTitleCommit?: (title: string) => void;
@@ -34,6 +73,8 @@ export const BlockRenderer = memo(function BlockRenderer({
   onEdit,
   onDelete,
   arrange,
+  tags = noTags,
+  dimmed = false,
   titleEditing,
   onTitleEdit = () => {},
   onTitleCommit = () => {},
@@ -56,6 +97,8 @@ export const BlockRenderer = memo(function BlockRenderer({
     return (
       <StickyShell
         arrange={arrange}
+        dimmed={dimmed}
+        tags={tags}
         block={block}
         dragging={dragging}
         editing={bodyRuntime.editing}
@@ -84,7 +127,9 @@ export const BlockRenderer = memo(function BlockRenderer({
       arrange={arrange}
       block={block}
       accent={definition.accent}
-      surface={definition.surface}
+      {...cardSurfaces(block)}
+      dimmed={dimmed}
+      tags={tags}
       icon={definition.icon}
       label={definition.label}
       dragging={dragging}

@@ -11,6 +11,7 @@ import {
   CardActionsMenu,
   type CardArrangeActions,
 } from '@/canvas/card-actions-menu';
+import { CardTags, type CardTagsRuntime } from '@/canvas/card-tags';
 import { SelectionFrame } from '@/canvas/selection-frame';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,8 @@ type StickyShellProps = BlockDragProps & {
   onDelete: () => void;
   onRecolor: (color: StickyColor) => void;
   arrange: CardArrangeActions;
+  tags: CardTagsRuntime;
+  dimmed?: boolean;
   getResizeHandleProps?: BlockResizeProps['getResizeHandleProps'];
   children: ReactNode;
 };
@@ -48,6 +51,8 @@ export function StickyShell({
   onDelete,
   onRecolor,
   arrange,
+  tags,
+  dimmed = false,
   onHeaderLostPointerCapture,
   onHeaderPointerCancel,
   onHeaderPointerDown,
@@ -62,7 +67,11 @@ export function StickyShell({
   return (
     <article
       aria-label={`Sticky block: ${stickyName(block.content.text) || 'Empty'}`}
-      className={cn('absolute', dragging && 'select-none')}
+      className={cn(
+        'absolute transition-opacity duration-200 ease-out',
+        dragging && 'select-none',
+        dimmed && 'opacity-30',
+      )}
       data-block
       data-block-id={block.id}
       onPointerDownCapture={(event) => {
@@ -124,6 +133,11 @@ export function StickyShell({
         >
           {children}
         </div>
+        <CardTags
+          className="px-3.5 pt-1 pb-3 [--card-border:rgb(0_0_0/0.12)]"
+          tags={block.tags ?? []}
+          {...tags}
+        />
       </motion.div>
 
       {selected && !dragging ? (

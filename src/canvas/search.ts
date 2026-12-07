@@ -39,6 +39,12 @@ function hostname(url: string) {
 
 // Everything a card can be found by, besides its title.
 export function blockBodyText(block: Block): string {
+  const tags = block.tags?.map((tag) => `#${tag}`).join(' ');
+  const text = contentText(block);
+  return tags ? `${text}\n${tags}` : text;
+}
+
+function contentText(block: Block): string {
   switch (block.type) {
     case 'note':
     case 'sticky':
@@ -64,7 +70,7 @@ export function blockDisplayTitle(block: Block): string {
         (block.content.url && hostname(block.content.url))
       : block.type === 'task'
         ? block.content.items.find((item) => item.text.trim())?.text
-        : firstLine(blockBodyText(block));
+        : firstLine(contentText(block));
   return (
     fallback?.trim() ||
     `Untitled ${blockRegistry[block.type].label.toLowerCase()}`

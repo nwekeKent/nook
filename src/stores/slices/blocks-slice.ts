@@ -5,6 +5,7 @@ import type {
   BlockContent,
   BlockContentByType,
   BlockType,
+  CardColor,
 } from '@/blocks/types';
 import { GRID_SIZE } from '@/canvas/viewport-constants';
 import type { WorkspaceStore } from '../workspace-store';
@@ -33,6 +34,8 @@ export type BlocksSlice = {
     content: BlockContentByType[TType],
   ) => void;
   updateBlockTitle: (id: string, title?: string) => void;
+  setBlockColor: (id: string, color?: CardColor) => void;
+  setBlockTags: (id: string, tags: string[]) => void;
   deleteBlock: (id: string) => void;
   bringToFront: (id: string, options?: MutationOptions) => void;
   sendToBack: (id: string) => void;
@@ -57,7 +60,9 @@ function copyContent(block: Block): Block {
   if (block.type === 'task' && 'items' in content) {
     for (const item of content.items) item.id = crypto.randomUUID();
   }
-  return { ...block, content } as Block;
+  const copy = { ...block, content } as Block;
+  if (block.tags) copy.tags = [...block.tags];
+  return copy;
 }
 
 function contentForBlock(block: Block, content: BlockContent): Block | null {
@@ -156,6 +161,36 @@ export const createBlocksSlice: StateCreator<
         [id]: { ...block, title: normalizedTitle, updatedAt: Date.now() },
       },
     });
+    get().schedulePersist();
+  },
+
+  setBlockColor: (id, color) => {
+    const state = get();
+    const block = state.blocks[id];
+    if (!block || block.color === color) return;
+    state.recordHistory(`color:${id}`);
+    const next = { ...block, updatedAt: Date.now() };
+    if (color) next.color = color;
+    else delete next.color;
+    set({ blocks: { ...state.blocks, [id]: next } });
+    get().schedulePersist();
+  },
+
+  setBlockTags: (id, tags) => {
+    const state = get();
+    const block = state.blocks[id];
+    if (!block) return;
+    const current = block.tags ?? [];
+    if (
+      current.length === tags.length &&
+      current.every((tag, index) => tag === tags[index])
+    )
+      return;
+    state.recordHistory(`tags:${id}`);
+    const next = { ...block, updatedAt: Date.now() };
+    if (tags.length) next.tags = [...tags];
+    else delete next.tags;
+    set({ blocks: { ...state.blocks, [id]: next } });
     get().schedulePersist();
   },
 

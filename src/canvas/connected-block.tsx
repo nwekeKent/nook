@@ -5,6 +5,7 @@ import { BlockRenderer } from '@/canvas/block-renderer';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
 import type { useBlockResize } from '@/canvas/hooks/use-block-resize';
+import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type ConnectedBlockProps = {
@@ -31,6 +32,10 @@ export const ConnectedBlock = memo(function ConnectedBlock({
   const titleEditing = useWorkspaceStore(
     (state) => state.titleEditingBlockId === blockId,
   );
+  const tagsEditing = useCanvasToolStore(
+    (state) => state.tagEditingBlockId === blockId,
+  );
+  const tagFilter = useCanvasToolStore((state) => state.tagFilter);
 
   // Keep the last known record so the exit animation can still render after
   // the block has been removed from the store.
@@ -67,6 +72,27 @@ export const ConnectedBlock = memo(function ConnectedBlock({
         onDuplicate: () => blockActions.duplicateBlock(id),
         onBringToFront: () => blockActions.bringToFront(id),
         onSendToBack: () => blockActions.sendToBack(id),
+        onEditTags: () => blockActions.editTags(id),
+        color:
+          renderBlock.type === 'sticky'
+            ? undefined
+            : {
+                value: renderBlock.color,
+                onChange: (color) =>
+                  useWorkspaceStore.getState().setBlockColor(id, color),
+              },
+      }}
+      dimmed={
+        tagFilter !== null && !(renderBlock.tags ?? []).includes(tagFilter)
+      }
+      tags={{
+        editing: tagsEditing,
+        onChange: (tags) => useWorkspaceStore.getState().setBlockTags(id, tags),
+        onStopEditing: () => {
+          const tools = useCanvasToolStore.getState();
+          if (tools.tagEditingBlockId === id) tools.setTagEditingBlockId(null);
+        },
+        onPickTag: (tag) => useCanvasToolStore.getState().setTagFilter(tag),
       }}
       autoFocus={editing}
       block={renderBlock}
