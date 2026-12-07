@@ -25,6 +25,7 @@ This document describes what a user can do with the app in its current state (br
 | See zoom level | Live percentage between the zoom buttons |
 | Zoom to fit | **Zoom to fit** button or `Shift + 1` frames every card (never zooming past 100%) |
 | Pan with keyboard | Focus the canvas, then use arrow keys (40px). `Shift` + arrows pans 120px |
+| Search and jump | `Mod + K` or the search button in the header. Type to match card titles and content, `↑` / `↓` to move, `Tab` to filter by type, `Enter` to jump. The canvas centres the card (zooming to 100% if you were zoomed far out), selects it, and rings it for a moment. Each result says where the card is, e.g. "2 screens right" |
 
 - Zoom range is **25% to 200%**.
 - A dot grid scales and moves with the canvas, so cards and grid stay aligned at every zoom level.
@@ -143,6 +144,7 @@ Every block type shares the same card shell:
 
 | Shortcut | Action |
 | --- | --- |
+| `Mod + K` | Search cards and jump to one |
 | `Mod + Z` / `Mod + Shift + Z` | Undo / Redo |
 | `N` / `C` / `L` / `T` / `S` (no field focused) | New Note / Code / Link / Task / Sticky |
 | `V` / `H` | Select tool / Hand tool |
@@ -161,9 +163,9 @@ Every block type shares the same card shell:
 
 - Only one workspace. There are no multiple boards, folders, or tags.
 - Only one card can be selected at a time: no multi-select or box selection.
-- No search or minimap.
+- No minimap. Search matches plain words only, with no fuzzy matching.
 - No connections or arrows between cards.
-- No images, files, or other block types beyond the four above.
+- No images, files, or other block types beyond the five above.
 - No sync across devices or browsers, no sharing, and no collaboration.
 - Link previews are limited to favicon and hostname. Page titles must be entered by hand.
 - Desktop-first. Touch and phone editing aren't optimized.

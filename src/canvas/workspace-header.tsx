@@ -7,6 +7,7 @@ import {
   Moon02Icon,
   RotateCcwIcon,
   RotateClockwiseIcon,
+  Search01Icon,
   Settings01Icon,
   Sun01Icon,
 } from '@hugeicons/core-free-icons';
@@ -38,10 +39,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { formatBytes, getStorageInfo, type StorageInfo } from '@/db/storage';
 import { parseBackup, type WorkspaceBackup } from '@/db/schema';
+import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useThemeStore, type ThemePreference } from '@/stores/theme-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const SHORTCUTS: Array<[action: string, keys: string]> = [
+  ['Search cards', 'Mod K'],
   ['Undo / redo', 'Mod Z / Mod Shift Z'],
   ['Create note, code, link, task, sticky', 'N / C / L / T / S'],
   ['Select tool / hand tool', 'V / H'],
@@ -86,6 +89,7 @@ export function WorkspaceHeader() {
   const setThemePreference = useThemeStore((state) => state.setPreference);
   const undo = useWorkspaceStore((state) => state.undo);
   const redo = useWorkspaceStore((state) => state.redo);
+  const setSearchOpen = useCanvasToolStore((state) => state.setSearchOpen);
 
   function downloadBackup() {
     const backup = useWorkspaceStore.getState().exportBackup();
@@ -168,6 +172,14 @@ export function WorkspaceHeader() {
       </div>
 
       <div className="surface-floating pointer-events-auto flex h-11 items-center gap-0.5 p-1">
+        <ToolButton
+          label="Search cards"
+          onClick={() => setSearchOpen(true)}
+          shortcut="⌘K"
+        >
+          <HugeiconsIcon icon={Search01Icon} />
+        </ToolButton>
+        <span aria-hidden="true" className="bg-border mx-1 h-4 w-px" />
         <ToolButton
           disabled={!canUndo}
           label="Undo"

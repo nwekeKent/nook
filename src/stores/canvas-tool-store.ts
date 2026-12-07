@@ -10,9 +10,16 @@ type CanvasToolStore = {
   spaceHeld: boolean;
   // Alignment guides for the card being dragged, in world coordinates.
   guides: SnapGuide[];
+  searchOpen: boolean;
+  // A card that search just jumped to, ringed for a moment. The key restarts
+  // the ring when the same card is picked twice.
+  flash: { id: string; key: number } | null;
   setTool: (tool: CanvasTool) => void;
   setSpaceHeld: (held: boolean) => void;
   setGuides: (guides: SnapGuide[]) => void;
+  setSearchOpen: (open: boolean) => void;
+  flashBlock: (id: string) => void;
+  clearFlash: () => void;
 };
 
 function sameGuides(left: SnapGuide[], right: SnapGuide[]) {
@@ -33,7 +40,12 @@ export const useCanvasToolStore = create<CanvasToolStore>()((set, get) => ({
   tool: 'select',
   spaceHeld: false,
   guides: [],
+  searchOpen: false,
+  flash: null,
   setTool: (tool) => set({ tool }),
+  setSearchOpen: (searchOpen) => set({ searchOpen }),
+  flashBlock: (id) => set({ flash: { id, key: (get().flash?.key ?? 0) + 1 } }),
+  clearFlash: () => set({ flash: null }),
   setSpaceHeld: (spaceHeld) => {
     if (get().spaceHeld !== spaceHeld) set({ spaceHeld });
   },

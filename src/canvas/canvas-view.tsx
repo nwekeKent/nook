@@ -6,6 +6,7 @@ import type {
 import { AnimatePresence, MotionConfig } from 'motion/react';
 
 import { ConnectedBlock } from '@/canvas/connected-block';
+import { SearchFlash } from '@/canvas/search-flash';
 import { SnapGuides } from '@/canvas/snap-guides';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
@@ -96,6 +97,9 @@ export function CanvasView({
           </AnimatePresence>
         </MotionConfig>
         <SnapGuides />
+        <MotionConfig reducedMotion="user">
+          <SearchFlash />
+        </MotionConfig>
       </div>
 
       {handActive ? (

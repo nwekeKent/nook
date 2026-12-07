@@ -7,6 +7,7 @@ import { useCanvasToolShortcuts } from '@/canvas/hooks/use-canvas-tool-shortcuts
 import { useCanvasViewport } from '@/canvas/hooks/use-canvas-viewport';
 import { rectIntersectsViewport } from '@/canvas/geometry';
 import { OffscreenHint } from '@/canvas/offscreen-hint';
+import { SearchDialog } from '@/canvas/search-dialog';
 import { classifyPastedText } from '@/canvas/smart-paste';
 import { ZoomControls } from '@/canvas/zoom-controls';
 import { WorkspaceEmptyState } from '@/canvas/workspace-empty-state';
@@ -43,6 +44,7 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
     beginCanvasInteraction,
     canvasViewProps,
     fitToContent,
+    focusBlock,
     zoomControlsProps,
   } = useCanvasViewport();
   const blockDrag = useBlockDrag(beginCanvasInteraction);
@@ -52,6 +54,18 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
     (state) => selectActiveTool(state) === 'hand',
   );
   useCanvasToolShortcuts();
+
+  // Search picked a card: select it, lift it, centre it and ring it.
+  function jumpToBlock(id: string) {
+    const store = useWorkspaceStore.getState();
+    if (!store.blocks[id]) return;
+    store.setEditingBlockId(null);
+    store.setTitleEditingBlockId(null);
+    store.selectBlock(id);
+    store.bringToFront(id, { history: false });
+    focusBlock(id);
+    useCanvasToolStore.getState().flashBlock(id);
+  }
 
   function handlePaste(event: ClipboardEvent<HTMLElement>) {
     if (
@@ -86,6 +100,7 @@ export function CanvasController({ createBlock }: CanvasControllerProps) {
         <OffscreenHint count={offscreenCount} onShowAll={fitToContent} />
       ) : null}
       <ZoomControls {...zoomControlsProps} />
+      <SearchDialog onJump={jumpToBlock} />
     </>
   );
 }
