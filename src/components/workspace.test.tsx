@@ -1882,10 +1882,10 @@ describe('Workspace', () => {
       await user.click(
         within(bar).getByRole('button', { name: /Move to folder/ }),
       );
-      await user.type(
-        await screen.findByLabelText('New folder'),
-        'Launch week{Enter}',
-      );
+      // With no folders yet, the name field is already open.
+      const input = await screen.findByLabelText('Folder name');
+      await user.clear(input);
+      await user.type(input, 'Launch week{Enter}');
       return screen.findByRole('article', {
         name: 'Folder block: Launch week',
       });
@@ -1906,7 +1906,7 @@ describe('Workspace', () => {
       expect(
         within(folder).getByRole('list', { name: 'Cards in this folder' }),
       ).toHaveTextContent('Launch notes');
-      expect(within(folder).getByText('2 cards')).toBeInTheDocument();
+      expect(within(folder).getByLabelText('2 cards')).toHaveTextContent('2');
       await waitFor(() =>
         expect(
           screen.queryByRole('article', { name: /^Note block/ }),
@@ -1920,6 +1920,45 @@ describe('Workspace', () => {
       await user.keyboard('{Control>}z{/Control}');
       expect(
         await screen.findByRole('article', { name: /^Note block/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('starts another folder from the New folder row', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      await makeFolder(user);
+      act(() =>
+        useWorkspaceStore.getState().selectBlocks(['demo-link', 'demo-task']),
+      );
+      const bar = await screen.findByRole('toolbar', {
+        name: 'Selection actions',
+      });
+      await user.click(
+        within(bar).getByRole('button', { name: /Move to folder/ }),
+      );
+
+      // Existing folders are listed; the name field waits for New folder.
+      const popup = await screen.findByRole('dialog', {
+        name: 'Move 2 cards to',
+      });
+      expect(
+        within(popup).getByRole('button', { name: 'Launch week' }),
+      ).toBeInTheDocument();
+      expect(
+        within(popup).queryByLabelText('Folder name'),
+      ).not.toBeInTheDocument();
+      await user.click(
+        within(popup).getByRole('button', { name: 'New folder' }),
+      );
+      const input = within(popup).getByLabelText('Folder name');
+      await user.clear(input);
+      await user.type(input, 'Reading');
+      await user.click(
+        within(popup).getByRole('button', { name: 'Create folder' }),
+      );
+
+      expect(
+        await screen.findByRole('article', { name: 'Folder block: Reading' }),
       ).toBeInTheDocument();
     });
 

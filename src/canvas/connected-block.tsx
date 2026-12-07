@@ -3,9 +3,11 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { blockRegistry } from '@/blocks/block-registry';
 import { matchesTags } from '@/blocks/card-meta';
+import { stickyPalette } from '@/blocks/sticky/sticky-colors';
 
 import type { Block, BlockBodyRuntime, FolderItem } from '@/blocks/types';
 import { BlockRenderer } from '@/canvas/block-renderer';
+import { cardSurfaces } from '@/canvas/card-surfaces';
 import { blockDisplayTitle } from '@/canvas/search';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
@@ -67,6 +69,14 @@ export const ConnectedBlock = memo(function ConnectedBlock({
         title: blockDisplayTitle(member),
         icon: blockRegistry[member.type].icon,
         accent: blockRegistry[member.type].accent,
+        surface:
+          member.type === 'sticky'
+            ? {
+                '--card': stickyPalette[member.content.color].paper,
+                '--card-foreground': stickyPalette[member.content.color].ink,
+                '--card-border': 'rgb(0 0 0 / 0.1)',
+              }
+            : cardSurfaces(member).surface,
       })),
     [members],
   );

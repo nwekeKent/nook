@@ -100,6 +100,8 @@ export type FolderItem = {
   title: string;
   icon: IconSvgElement;
   accent: { fg: string; soft: string };
+  // The card's own surface colours, so its chip looks like it.
+  surface: Record<`--${string}`, string>;
 };
 
 export type BlockBodyRuntime = {

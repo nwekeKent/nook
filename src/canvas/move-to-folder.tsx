@@ -1,11 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Folder01Icon, FolderAddIcon } from '@hugeicons/core-free-icons';
-import { useShallow } from 'zustand/react/shallow';
+import {
+  Add01Icon,
+  Folder01Icon,
+  FolderAddIcon,
+} from '@hugeicons/core-free-icons';
 
+import { useFolderList } from '@/canvas/hooks/use-folder-list';
 import { Button } from '@/components/ui/button';
-import { useWorkspaceStore } from '@/stores/workspace-store';
+import { cn } from '@/lib/utils';
 
 type MoveToFolderProps = {
   // How many selected cards can go in a folder (folders themselves can't).
@@ -14,41 +18,33 @@ type MoveToFolderProps = {
   onMove: (target: { folderId: string } | { name: string }) => void;
 };
 
-// "Move to folder" in the selection bar: name a new folder, or pick one.
+const rowClassName =
+  'flex h-[38px] w-full items-center gap-2.5 rounded-[9px] px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent-brand';
+
+// "Move to folder" in the selection bar: start a new folder, or pick one.
 export function MoveToFolder({
   count,
   triggerClassName,
   onMove,
 }: MoveToFolderProps) {
+  const formId = useId();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  // Flat [id, name, count, ...] so the shallow compare sees plain values.
-  const flat = useWorkspaceStore(
-    useShallow((state) =>
-      Object.values(state.blocks)
-        .filter((block) => block.type === 'folder')
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .flatMap((folder) => [
-          folder.id,
-          folder.title ?? 'Untitled folder',
-          Object.values(state.blocks).filter(
-            (block) => block.folderId === folder.id,
-          ).length,
-        ]),
-    ),
-  );
-  const folders: { id: string; title: string; inside: number }[] = [];
-  for (let index = 0; index < flat.length; index += 3) {
-    folders.push({
-      id: flat[index] as string,
-      title: flat[index + 1] as string,
-      inside: flat[index + 2] as number,
-    });
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState('New folder');
+  const folders = useFolderList();
+  // With no folders yet, naming a new one is the only choice.
+  const naming = creating || folders.length === 0;
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (next) {
+      setCreating(false);
+      setName('New folder');
+    }
   }
 
   function move(target: { folderId: string } | { name: string }) {
     setOpen(false);
-    setName('');
     onMove(target);
   }
 
@@ -58,7 +54,7 @@ export function MoveToFolder({
   }
 
   return (
-    <Popover.Root onOpenChange={setOpen} open={open}>
+    <Popover.Root onOpenChange={handleOpenChange} open={open}>
       <Popover.Trigger className={triggerClassName} disabled={count === 0}>
         <HugeiconsIcon icon={FolderAddIcon} size={16} />
         Move to folder
@@ -70,62 +66,97 @@ export function MoveToFolder({
           sideOffset={8}
         >
           <Popover.Popup
-            className="surface-popup text-popover-foreground w-72 origin-(--transform-origin) p-3 text-[13px] transition-[scale,opacity] duration-100 ease-out outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0"
+            className="surface-popup text-popover-foreground w-[280px] origin-(--transform-origin) rounded-2xl p-2 text-[13px] transition-[scale,opacity] duration-100 ease-out outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0"
             data-move-to-folder
           >
-            <Popover.Title className="mb-2 text-[13px] font-semibold">
+            <Popover.Title className="text-muted-foreground px-2.5 pt-2 pb-1.5 text-[11px] font-semibold">
               Move {count} {count === 1 ? 'card' : 'cards'} to
             </Popover.Title>
-            <form onSubmit={handleSubmit}>
-              <label
-                className="text-muted-foreground mb-1 block text-[11px] font-medium"
-                htmlFor="new-folder-name"
-              >
-                New folder
-              </label>
-              <div className="flex gap-2">
+            <button
+              aria-expanded={naming}
+              className={cn(
+                rowClassName,
+                'bg-accent-brand-soft text-accent-brand font-semibold',
+              )}
+              onClick={() => setCreating(true)}
+              type="button"
+            >
+              <HugeiconsIcon icon={Add01Icon} size={16} />
+              New folder
+            </button>
+            {naming ? (
+              <form className="mx-1 my-1.5" id={formId} onSubmit={handleSubmit}>
                 <input
+                  aria-label="Folder name"
                   autoFocus
-                  className="border-input focus-visible:ring-accent-brand h-8 min-w-0 flex-1 rounded-md border bg-transparent px-2.5 text-[13px] outline-none focus-visible:ring-2"
-                  id="new-folder-name"
+                  className="border-accent-brand h-9 w-full rounded-[9px] border bg-transparent px-2.5 text-[13px] outline-none"
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Launch week"
+                  onFocus={(event) => event.currentTarget.select()}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && folders.length > 0) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setCreating(false);
+                    }
+                  }}
                   value={name}
                 />
-                <Button size="sm" type="submit">
-                  Create
-                </Button>
-              </div>
-            </form>
+              </form>
+            ) : null}
             {folders.length > 0 ? (
               <>
-                <p className="text-muted-foreground mt-3 mb-1 text-[11px] font-medium">
+                <div className="bg-border mx-0.5 my-1.5 h-px" />
+                <p className="text-muted-foreground px-2.5 py-1 text-[11px] font-semibold">
                   Existing
                 </p>
                 <ul aria-label="Folders" className="flex flex-col">
-                  {folders.map(({ id, title, inside }) => {
-                    return (
-                      <li key={id}>
-                        <button
-                          className="hover:bg-muted focus-visible:ring-accent-brand flex h-8 w-full items-center gap-2 rounded-md px-2 text-left outline-none focus-visible:ring-2"
-                          onClick={() => move({ folderId: id })}
-                          type="button"
+                  {folders.map(({ id, title, inside }) => (
+                    <li key={id}>
+                      <button
+                        className={cn(rowClassName, 'hover:bg-muted')}
+                        onClick={() => move({ folderId: id })}
+                        type="button"
+                      >
+                        <HugeiconsIcon
+                          className="text-muted-foreground shrink-0"
+                          icon={Folder01Icon}
+                          size={16}
+                        />
+                        <span className="min-w-0 flex-1 truncate">{title}</span>
+                        <span
+                          aria-hidden="true"
+                          className="text-muted-foreground text-[11px] tabular-nums"
                         >
-                          <HugeiconsIcon
-                            className="text-(--type-folder)"
-                            icon={Folder01Icon}
-                            size={15}
-                          />
-                          <span className="truncate">{title}</span>
-                          <span className="text-muted-foreground ml-auto text-[11px]">
-                            {inside}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
+                          {inside}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               </>
+            ) : null}
+            {naming ? (
+              <div className="flex justify-end gap-1.5 px-1 pt-2 pb-0.5">
+                <Button
+                  className="text-muted-foreground h-8 rounded-[9px] px-3 text-[12px]"
+                  onClick={() =>
+                    folders.length > 0 ? setCreating(false) : setOpen(false)
+                  }
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="bg-accent-brand text-accent-brand-foreground hover:bg-accent-brand/90 h-8 rounded-[9px] px-3.5 text-[12px] font-semibold"
+                  form={formId}
+                  size="sm"
+                  type="submit"
+                >
+                  Create folder
+                </Button>
+              </div>
             ) : null}
           </Popover.Popup>
         </Popover.Positioner>
