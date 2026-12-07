@@ -129,4 +129,57 @@ describe('blocks slice', () => {
     expect(state.selectedIds.has(noteId)).toBe(false);
     expect(state.editingBlockId).toBeNull();
   });
+
+  it('duplicates a card one grid step away, on top, with fresh ids', () => {
+    const copyId = useWorkspaceStore.getState().duplicateBlock('demo-task');
+    const state = useWorkspaceStore.getState();
+    const original = state.blocks['demo-task'];
+    const copy = copyId ? state.blocks[copyId] : undefined;
+
+    expect(copy).toMatchObject({
+      type: 'task',
+      title: original.title,
+      x: original.x + 24,
+      y: original.y + 24,
+      width: original.width,
+      height: original.height,
+      zIndex: 5,
+    });
+    if (copy?.type !== 'task' || original.type !== 'task') throw new Error();
+    expect(copy.content.items.map((item) => item.text)).toEqual(
+      original.content.items.map((item) => item.text),
+    );
+    // Task items get their own ids, and editing the copy leaves the original.
+    expect(copy.content.items[0].id).not.toBe(original.content.items[0].id);
+    expect(copy.content).not.toBe(original.content);
+  });
+
+  it('fans repeated duplicates out instead of stacking them', () => {
+    const store = useWorkspaceStore.getState();
+    const first = store.duplicateBlock(noteId)!;
+    const second = useWorkspaceStore.getState().duplicateBlock(noteId)!;
+    const { blocks } = useWorkspaceStore.getState();
+
+    expect(blocks[first]).toMatchObject({ x: 204, y: 194 });
+    expect(blocks[second]).toMatchObject({ x: 228, y: 218 });
+  });
+
+  it('undoes a duplicate in one step', () => {
+    const copyId = useWorkspaceStore.getState().duplicateBlock(noteId)!;
+    useWorkspaceStore.getState().undo();
+
+    expect(useWorkspaceStore.getState().blocks[copyId]).toBeUndefined();
+    expect(Object.keys(useWorkspaceStore.getState().blocks)).toHaveLength(4);
+  });
+
+  it('sends a block to the back', () => {
+    useWorkspaceStore.getState().sendToBack('demo-task');
+    expect(useWorkspaceStore.getState().blocks['demo-task'].zIndex).toBe(0);
+
+    // Already at the back: nothing changes and no history is added.
+    const before = useWorkspaceStore.getState().past.length;
+    useWorkspaceStore.getState().sendToBack('demo-task');
+    expect(useWorkspaceStore.getState().blocks['demo-task'].zIndex).toBe(0);
+    expect(useWorkspaceStore.getState().past).toHaveLength(before);
+  });
 });

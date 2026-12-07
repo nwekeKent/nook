@@ -6,6 +6,7 @@ import type {
   BlockContentByType,
   BlockType,
 } from '@/blocks/types';
+import { GRID_SIZE } from '@/canvas/viewport-constants';
 import type { WorkspaceStore } from '../workspace-store';
 
 export type BlocksSlice = {
@@ -34,6 +35,9 @@ export type BlocksSlice = {
   updateBlockTitle: (id: string, title?: string) => void;
   deleteBlock: (id: string) => void;
   bringToFront: (id: string, options?: MutationOptions) => void;
+  sendToBack: (id: string) => void;
+  // Copies a card one grid step down and right, on top. Returns the copy's id.
+  duplicateBlock: (id: string) => string | null;
   selectBlock: (id: string) => void;
   clearSelection: () => void;
   setDraggingBlockId: (id: string | null) => void;
@@ -45,6 +49,16 @@ type MutationOptions = {
   history?: boolean;
   persist?: boolean;
 };
+
+const DUPLICATE_OFFSET = GRID_SIZE;
+
+function copyContent(block: Block): Block {
+  const content = structuredClone(block.content);
+  if (block.type === 'task' && 'items' in content) {
+    for (const item of content.items) item.id = crypto.randomUUID();
+  }
+  return { ...block, content } as Block;
+}
 
 function contentForBlock(block: Block, content: BlockContent): Block | null {
   const updatedAt = Date.now();
@@ -182,6 +196,56 @@ export const createBlocksSlice: StateCreator<
       },
     });
     if (options.persist !== false) get().schedulePersist();
+  },
+
+  sendToBack: (id) => {
+    const state = get();
+    const block = state.blocks[id];
+    if (!block) return;
+    const others = Object.values(state.blocks).filter(
+      (candidate) => candidate.id !== id,
+    );
+    const minZIndex = others.reduce(
+      (min, candidate) => Math.min(min, candidate.zIndex),
+      Infinity,
+    );
+    if (others.length === 0 || block.zIndex < minZIndex) return;
+    state.recordHistory(`back:${id}`);
+    set({
+      blocks: {
+        ...state.blocks,
+        [id]: { ...block, zIndex: minZIndex - 1, updatedAt: Date.now() },
+      },
+    });
+    get().schedulePersist();
+  },
+
+  duplicateBlock: (id) => {
+    const state = get();
+    const block = state.blocks[id];
+    if (!block) return null;
+    const blocks = Object.values(state.blocks);
+    // Step past earlier copies so repeated duplicates fan out.
+    let x = block.x + DUPLICATE_OFFSET;
+    let y = block.y + DUPLICATE_OFFSET;
+    while (blocks.some((candidate) => candidate.x === x && candidate.y === y)) {
+      x += DUPLICATE_OFFSET;
+      y += DUPLICATE_OFFSET;
+    }
+    const now = Date.now();
+    const copy: Block = {
+      ...copyContent(block),
+      id: crypto.randomUUID(),
+      x,
+      y,
+      zIndex:
+        blocks.reduce((max, candidate) => Math.max(max, candidate.zIndex), 0) +
+        1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.addBlock(copy);
+    return copy.id;
   },
 
   selectBlock: (id) => set({ selectedIds: new Set([id]) }),

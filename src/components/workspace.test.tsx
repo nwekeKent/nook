@@ -1246,7 +1246,7 @@ describe('Workspace', () => {
 
     await user.keyboard('{Control>}k{/Control}');
     const input = await screen.findByRole('combobox', { name: 'Search cards' });
-    expect(input).toHaveFocus();
+    await waitFor(() => expect(input).toHaveFocus());
     // Empty search lists every card.
     expect(screen.getAllByRole('option')).toHaveLength(4);
 
@@ -1326,5 +1326,84 @@ describe('Workspace', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(useWorkspaceStore.getState().selectedIds.size).toBe(0);
+  });
+
+  it('duplicates the selected card with Mod+D and selects the copy', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    act(() => useWorkspaceStore.getState().selectBlock('demo-note'));
+
+    await user.keyboard('{Control>}d{/Control}');
+
+    const state = useWorkspaceStore.getState();
+    const copies = Object.values(state.blocks).filter(
+      (block) => block.title === 'Launch notes',
+    );
+    expect(copies).toHaveLength(2);
+    const copy = copies.find((block) => block.id !== 'demo-note')!;
+    expect([...state.selectedIds]).toEqual([copy.id]);
+    expect(copy).toMatchObject({ x: 204, y: 194 });
+    expect(
+      screen.getAllByRole('article', { name: 'Note block: Launch notes' }),
+    ).toHaveLength(2);
+
+    await user.keyboard('{Control>}z{/Control}');
+    expect(Object.keys(useWorkspaceStore.getState().blocks)).toHaveLength(4);
+  });
+
+  it('restacks cards from the card menu and with Mod+[ / Mod+]', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    const task = screen.getByRole('article', {
+      name: 'Task block: Canvas prototype',
+    });
+    const zIndexOf = (id: string) =>
+      useWorkspaceStore.getState().blocks[id].zIndex;
+
+    await user.click(
+      within(task).getByRole('button', { name: 'More actions' }),
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: /Send to back/ }),
+    );
+    expect(zIndexOf('demo-task')).toBe(0);
+
+    act(() => useWorkspaceStore.getState().selectBlock('demo-task'));
+    screen.getByRole('region', { name: 'Workspace canvas' }).focus();
+    await user.keyboard('{Control>}]{/Control}');
+    // Above the highest of the others (3).
+    expect(zIndexOf('demo-task')).toBe(4);
+    await user.keyboard('{Control>}[[{/Control}');
+    expect(zIndexOf('demo-task')).toBe(0);
+  });
+
+  it('duplicates a sticky from its menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <TooltipProvider>
+        <Workspace />
+      </TooltipProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'New sticky' }));
+    const sticky = screen.getByRole('article', { name: /^Sticky block/ });
+
+    await user.click(
+      within(sticky).getByRole('button', { name: 'More actions' }),
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: /Duplicate/ }),
+    );
+
+    expect(
+      screen.getAllByRole('article', { name: /^Sticky block/ }),
+    ).toHaveLength(2);
   });
 });

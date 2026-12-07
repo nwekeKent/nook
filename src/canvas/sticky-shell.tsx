@@ -7,6 +7,10 @@ import { STICKY_COLORS, stickyPalette } from '@/blocks/sticky/sticky-colors';
 import type { StickyBlockData, StickyColor } from '@/blocks/types';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
+import {
+  CardActionsMenu,
+  type CardArrangeActions,
+} from '@/canvas/card-actions-menu';
 import { SelectionFrame } from '@/canvas/selection-frame';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -21,6 +25,7 @@ type StickyShellProps = BlockDragProps & {
   onEdit: () => void;
   onDelete: () => void;
   onRecolor: (color: StickyColor) => void;
+  arrange: CardArrangeActions;
   getResizeHandleProps?: BlockResizeProps['getResizeHandleProps'];
   children: ReactNode;
 };
@@ -42,6 +47,7 @@ export function StickyShell({
   onEdit,
   onDelete,
   onRecolor,
+  arrange,
   onHeaderLostPointerCapture,
   onHeaderPointerCancel,
   onHeaderPointerDown,
@@ -147,6 +153,7 @@ export function StickyShell({
           >
             <HugeiconsIcon icon={PencilEdit01Icon} size={16} />
           </Button>
+          <CardActionsMenu {...arrange} />
           <Button
             aria-label="Delete"
             className="text-destructive hover:text-destructive size-7 rounded-md transition-transform duration-150 ease-out hover:scale-110 hover:bg-transparent active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100"

@@ -63,6 +63,11 @@ export const ConnectedBlock = memo(function ConnectedBlock({
 
   return (
     <BlockRenderer
+      arrange={{
+        onDuplicate: () => blockActions.duplicateBlock(id),
+        onBringToFront: () => blockActions.bringToFront(id),
+        onSendToBack: () => blockActions.sendToBack(id),
+      }}
       autoFocus={editing}
       block={renderBlock}
       bodyRuntime={bodyRuntime}

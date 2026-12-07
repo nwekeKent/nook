@@ -50,6 +50,8 @@ const SHORTCUTS: Array<[action: string, keys: string]> = [
   ['Select tool / hand tool', 'V / H'],
   ['Pan while held', 'Space'],
   ['Drag a card without snapping', 'Alt + drag'],
+  ['Duplicate selected card', 'Mod D'],
+  ['Bring to front / send to back', 'Mod ] / Mod ['],
   ['Delete selected card', 'Delete'],
   ['Move selected card', 'Alt + arrows'],
   ['Move by 10', 'Alt Shift + arrows'],
