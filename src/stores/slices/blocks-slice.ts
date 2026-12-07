@@ -7,6 +7,7 @@ import type {
   BlockType,
   CardColor,
 } from '@/blocks/types';
+import { tidyLayout } from '@/canvas/arrange';
 import { GRID_SIZE } from '@/canvas/viewport-constants';
 import type { WorkspaceStore } from '../workspace-store';
 
@@ -42,7 +43,19 @@ export type BlocksSlice = {
   // Copies a card one grid step down and right, on top. Returns the copy's id.
   duplicateBlock: (id: string) => string | null;
   selectBlock: (id: string) => void;
+  selectBlocks: (ids: Iterable<string>) => void;
+  toggleSelection: (id: string) => void;
   clearSelection: () => void;
+  // Group versions of the above. Each is a single undo step.
+  moveBlocks: (
+    positions: Record<string, { x: number; y: number }>,
+    options?: MutationOptions,
+  ) => void;
+  deleteBlocks: (ids: Iterable<string>) => void;
+  duplicateBlocks: (ids: Iterable<string>) => string[];
+  setBlocksColor: (ids: Iterable<string>, color?: CardColor) => void;
+  restackBlocks: (ids: Iterable<string>, to: 'front' | 'back') => void;
+  tidyBlocks: (ids: Iterable<string>) => void;
   setDraggingBlockId: (id: string | null) => void;
   setEditingBlockId: (id: string | null) => void;
   setTitleEditingBlockId: (id: string | null) => void;
@@ -284,6 +297,151 @@ export const createBlocksSlice: StateCreator<
   },
 
   selectBlock: (id) => set({ selectedIds: new Set([id]) }),
+
+  selectBlocks: (ids) => {
+    const { blocks } = get();
+    set({ selectedIds: new Set([...ids].filter((id) => blocks[id])) });
+  },
+
+  toggleSelection: (id) => {
+    const selectedIds = new Set(get().selectedIds);
+    if (selectedIds.has(id)) selectedIds.delete(id);
+    else selectedIds.add(id);
+    set({ selectedIds });
+  },
+
+  moveBlocks: (positions, options = {}) => {
+    const state = get();
+    const changed = Object.entries(positions).filter(([id, { x, y }]) => {
+      const block = state.blocks[id];
+      return block && (block.x !== x || block.y !== y);
+    });
+    if (changed.length === 0) return;
+    if (options.history !== false) state.recordHistory('move:group');
+    const blocks = { ...state.blocks };
+    const now = Date.now();
+    for (const [id, { x, y }] of changed) {
+      blocks[id] = { ...blocks[id], x, y, updatedAt: now };
+    }
+    set({ blocks });
+    if (options.persist !== false) get().schedulePersist();
+  },
+
+  deleteBlocks: (ids) => {
+    const state = get();
+    const doomed = [...ids].filter((id) => state.blocks[id]);
+    if (doomed.length === 0) return;
+    state.recordHistory(`delete:${doomed.join(',')}`);
+    const blocks = { ...state.blocks };
+    const selectedIds = new Set(state.selectedIds);
+    for (const id of doomed) {
+      delete blocks[id];
+      selectedIds.delete(id);
+    }
+    const gone = (id: string | null) => (id && !blocks[id] ? null : id);
+    set({
+      blocks,
+      selectedIds,
+      draggingBlockId: gone(state.draggingBlockId),
+      editingBlockId: gone(state.editingBlockId),
+      titleEditingBlockId: gone(state.titleEditingBlockId),
+    });
+    get().schedulePersist(true);
+  },
+
+  duplicateBlocks: (ids) => {
+    const state = get();
+    const originals = [...ids]
+      .map((id) => state.blocks[id])
+      .filter((block) => block !== undefined)
+      // Copies keep the originals' stacking order.
+      .sort((a, b) => a.zIndex - b.zIndex);
+    if (originals.length === 0) return [];
+    const existing = Object.values(state.blocks);
+    // Step the whole group until no copy lands exactly on another card.
+    let offset = DUPLICATE_OFFSET;
+    while (
+      originals.some((block) =>
+        existing.some(
+          (other) =>
+            other.x === block.x + offset && other.y === block.y + offset,
+        ),
+      )
+    ) {
+      offset += DUPLICATE_OFFSET;
+    }
+    let zIndex = existing.reduce(
+      (max, block) => Math.max(max, block.zIndex),
+      0,
+    );
+    const now = Date.now();
+    const copies = originals.map((block) => ({
+      ...copyContent(block),
+      id: crypto.randomUUID(),
+      x: block.x + offset,
+      y: block.y + offset,
+      zIndex: (zIndex += 1),
+      createdAt: now,
+      updatedAt: now,
+    }));
+    state.recordHistory(`add:${copies.map((copy) => copy.id).join(',')}`);
+    const blocks = { ...state.blocks };
+    for (const copy of copies) blocks[copy.id] = copy;
+    set({ blocks });
+    get().schedulePersist(true);
+    return copies.map((copy) => copy.id);
+  },
+
+  setBlocksColor: (ids, color) => {
+    const state = get();
+    const targets = [...ids].filter(
+      (id) => state.blocks[id] && state.blocks[id].type !== 'sticky',
+    );
+    if (targets.every((id) => state.blocks[id].color === color)) return;
+    state.recordHistory(`color:${targets.join(',')}`);
+    const blocks = { ...state.blocks };
+    const now = Date.now();
+    for (const id of targets) {
+      const next = { ...blocks[id], updatedAt: now };
+      if (color) next.color = color;
+      else delete next.color;
+      blocks[id] = next;
+    }
+    set({ blocks });
+    get().schedulePersist();
+  },
+
+  restackBlocks: (ids, to) => {
+    const state = get();
+    const group = new Set([...ids].filter((id) => state.blocks[id]));
+    if (group.size === 0) return;
+    // Renumber everything so the group keeps its own order at the new end.
+    const ordered = Object.values(state.blocks).sort(
+      (a, b) => a.zIndex - b.zIndex,
+    );
+    const inGroup = ordered.filter((block) => group.has(block.id));
+    const rest = ordered.filter((block) => !group.has(block.id));
+    const next = to === 'front' ? [...rest, ...inGroup] : [...inGroup, ...rest];
+    if (next.every((block, index) => block === ordered[index])) return;
+    state.recordHistory(`${to}:${[...group].join(',')}`);
+    const blocks = { ...state.blocks };
+    next.forEach((block, index) => {
+      if (block.zIndex !== index + 1) {
+        blocks[block.id] = { ...block, zIndex: index + 1 };
+      }
+    });
+    set({ blocks });
+    get().schedulePersist();
+  },
+
+  tidyBlocks: (ids) => {
+    const state = get();
+    const rects = [...ids]
+      .map((id) => state.blocks[id])
+      .filter((block) => block !== undefined);
+    if (rects.length < 2) return;
+    get().moveBlocks(tidyLayout(rects));
+  },
 
   clearSelection: () => set({ selectedIds: new Set<string>() }),
 

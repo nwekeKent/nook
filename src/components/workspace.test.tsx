@@ -78,6 +78,7 @@ describe('Workspace', () => {
         flash: null,
         tagFilter: null,
         tagEditingBlockId: null,
+        marquee: null,
       });
     });
   });
@@ -1518,5 +1519,206 @@ describe('Workspace', () => {
     expect(
       screen.queryByRole('menuitemradio', { name: 'Rose' }),
     ).not.toBeInTheDocument();
+  });
+  describe('multi-select', () => {
+    function renderWorkspace() {
+      return render(
+        <TooltipProvider>
+          <Workspace />
+        </TooltipProvider>,
+      );
+    }
+
+    function card(name: RegExp) {
+      return screen.getByRole('article', { name });
+    }
+
+    it('adds and removes cards with Shift-click', () => {
+      renderWorkspace();
+      const noteBody = card(/^Note block/).querySelector(
+        '[data-card-scroll]',
+      ) as HTMLElement;
+      const codeHeader = card(/^Code block/).querySelector(
+        '[data-card-header]',
+      ) as HTMLElement;
+
+      fireEvent.pointerDown(noteBody, { button: 0, pointerId: 1 });
+      fireEvent.pointerDown(codeHeader, {
+        button: 0,
+        pointerId: 2,
+        shiftKey: true,
+      });
+      expect(useWorkspaceStore.getState().selectedIds).toEqual(
+        new Set(['demo-note', 'demo-code']),
+      );
+      expect(
+        screen.getByRole('toolbar', { name: 'Selection actions' }),
+      ).toHaveTextContent('2 selected');
+
+      fireEvent.pointerDown(codeHeader, {
+        button: 0,
+        pointerId: 3,
+        shiftKey: true,
+      });
+      expect(useWorkspaceStore.getState().selectedIds).toEqual(
+        new Set(['demo-note']),
+      );
+    });
+
+    it('drags every selected card together and commits once', () => {
+      useHoldTimers();
+      act(() =>
+        useWorkspaceStore.getState().selectBlocks(['demo-note', 'demo-code']),
+      );
+      renderWorkspace();
+      const note = card(/^Note block/);
+      const code = card(/^Code block/);
+      const header = note.querySelector('[data-card-header]') as HTMLElement;
+
+      fireEvent.pointerDown(header, {
+        button: 0,
+        pointerId: 1,
+        clientX: 100,
+        clientY: 100,
+      });
+      hold();
+      fireEvent.pointerMove(header, {
+        altKey: true,
+        buttons: 1,
+        pointerId: 1,
+        clientX: 150,
+        clientY: 120,
+      });
+      expect(code.style.transform).toContain('translate3d(50px, 20px');
+      fireEvent.pointerUp(header, { pointerId: 1, clientX: 150, clientY: 120 });
+
+      const state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note']).toMatchObject({ x: 230, y: 190 });
+      expect(state.blocks['demo-code']).toMatchObject({ x: 610, y: 410 });
+      expect(state.blocks['demo-link']).toMatchObject({ x: 940, y: 160 });
+      expect(state.selectedIds.size).toBe(2);
+      expect(code.style.transform).toBe('');
+      expect(state.past).toHaveLength(1);
+    });
+
+    it('selects with a Shift-drag box on empty canvas', () => {
+      renderWorkspace();
+      const canvas = screen.getByRole('region', { name: 'Workspace canvas' });
+
+      fireEvent.pointerDown(canvas, {
+        button: 0,
+        pointerId: 4,
+        shiftKey: true,
+        clientX: 150,
+        clientY: 150,
+      });
+      fireEvent.pointerMove(canvas, {
+        buttons: 1,
+        pointerId: 4,
+        clientX: 260,
+        clientY: 600,
+      });
+      expect(canvas.querySelector('[data-marquee]')).toBeInTheDocument();
+      expect(useWorkspaceStore.getState().selectedIds).toEqual(
+        new Set(['demo-note', 'demo-task']),
+      );
+      // The view did not pan.
+      expect(useWorkspaceStore.getState().viewport).toEqual(INITIAL_VIEWPORT);
+
+      fireEvent.pointerUp(canvas, { pointerId: 4, clientX: 260, clientY: 600 });
+      expect(canvas.querySelector('[data-marquee]')).toBeNull();
+      expect(useWorkspaceStore.getState().selectedIds.size).toBe(2);
+    });
+
+    it('deletes a group in one step and undo brings it all back', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      act(() =>
+        useWorkspaceStore.getState().selectBlocks(['demo-note', 'demo-code']),
+      );
+
+      await user.keyboard('{Delete}');
+      let state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note']).toBeUndefined();
+      expect(state.blocks['demo-code']).toBeUndefined();
+      expect(state.blocks['demo-link']).toBeDefined();
+
+      await user.keyboard('{Control>}z{/Control}');
+      state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note']).toBeDefined();
+      expect(state.blocks['demo-code']).toBeDefined();
+      expect(state.selectedIds).toEqual(new Set(['demo-note', 'demo-code']));
+    });
+
+    it('selects all with Mod+A and acts on the group from the bar', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      screen.getByRole('region', { name: 'Workspace canvas' }).focus();
+
+      await user.keyboard('{Control>}a{/Control}');
+      expect(useWorkspaceStore.getState().selectedIds.size).toBe(4);
+      const bar = screen.getByRole('toolbar', { name: 'Selection actions' });
+      expect(bar).toHaveTextContent('4 selected');
+
+      await user.click(within(bar).getByRole('button', { name: /Tidy/ }));
+      expect(useWorkspaceStore.getState().blocks['demo-link']).toMatchObject({
+        x: 192,
+        y: 168,
+      });
+
+      await user.click(within(bar).getByRole('button', { name: /Duplicate/ }));
+      let state = useWorkspaceStore.getState();
+      expect(Object.keys(state.blocks)).toHaveLength(8);
+      expect(state.selectedIds.size).toBe(4);
+      expect([...state.selectedIds].some((id) => id.startsWith('demo-'))).toBe(
+        false,
+      );
+
+      await user.click(within(bar).getByRole('button', { name: /Delete/ }));
+      state = useWorkspaceStore.getState();
+      expect(Object.keys(state.blocks)).toHaveLength(4);
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('toolbar', { name: 'Selection actions' }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('moves and restacks the whole group from the keyboard', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      act(() =>
+        useWorkspaceStore.getState().selectBlocks(['demo-note', 'demo-link']),
+      );
+
+      await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+      let state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note'].x).toBe(181);
+      expect(state.blocks['demo-link'].x).toBe(941);
+      expect(state.blocks['demo-code'].x).toBe(560);
+
+      await user.keyboard('{Control>}]{/Control}');
+      state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note'].zIndex).toBe(3);
+      expect(state.blocks['demo-link'].zIndex).toBe(4);
+    });
+
+    it('colours the group from the bar', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      act(() =>
+        useWorkspaceStore.getState().selectBlocks(['demo-note', 'demo-code']),
+      );
+      const bar = screen.getByRole('toolbar', { name: 'Selection actions' });
+
+      await user.click(within(bar).getByRole('button', { name: /Colour/ }));
+      await user.click(
+        await screen.findByRole('menuitemradio', { name: 'Blue' }),
+      );
+      const state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note'].color).toBe('blue');
+      expect(state.blocks['demo-code'].color).toBe('blue');
+      expect(state.blocks['demo-link']).not.toHaveProperty('color');
+    });
   });
 });

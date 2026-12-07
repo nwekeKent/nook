@@ -23,6 +23,9 @@ export const ConnectedBlock = memo(function ConnectedBlock({
 }: ConnectedBlockProps) {
   const block = useWorkspaceStore((state) => state.blocks[blockId]);
   const selected = useWorkspaceStore((state) => state.selectedIds.has(blockId));
+  const groupSelected = useWorkspaceStore(
+    (state) => state.selectedIds.size > 1,
+  );
   const dragging = useWorkspaceStore(
     (state) => state.draggingBlockId === blockId,
   );
@@ -98,11 +101,19 @@ export const ConnectedBlock = memo(function ConnectedBlock({
       block={renderBlock}
       bodyRuntime={bodyRuntime}
       dragging={dragging}
-      onActivate={() => {
+      onActivate={({ shiftKey, onHandle }) => {
         // Any press inside a card selects it and lifts it above the cards that
         // overlap it, so its controls stay reachable.
         const store = useWorkspaceStore.getState();
-        if (store.selectedIds.size !== 1 || !store.selectedIds.has(id)) {
+        if (shiftKey) {
+          store.toggleSelection(id);
+          return;
+        }
+        const inGroup = store.selectedIds.size > 1 && store.selectedIds.has(id);
+        if (
+          !(inGroup && onHandle) &&
+          !(store.selectedIds.size === 1 && store.selectedIds.has(id))
+        ) {
           store.selectBlock(id);
         }
         store.bringToFront(id, { history: false });
@@ -113,7 +124,8 @@ export const ConnectedBlock = memo(function ConnectedBlock({
       onTitleCommit={(title) => blockActions.commitTitle(id, title)}
       onTitleEdit={() => blockActions.editTitle(id)}
       onTitleSubmit={(title) => blockActions.submitTitle(id, title)}
-      selected={selected}
+      inGroup={selected && groupSelected}
+      selected={selected && !groupSelected}
       {...blockDrag.getBlockDragProps(id)}
       {...blockResize.getBlockResizeProps(id)}
       titleEditing={titleEditing}

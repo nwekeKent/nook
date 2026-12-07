@@ -17,6 +17,8 @@ type CanvasToolStore = {
   // Cards without this tag are dimmed.
   tagFilter: string | null;
   tagEditingBlockId: string | null;
+  // The Shift+drag selection box, in canvas (screen) pixels.
+  marquee: { x: number; y: number; width: number; height: number } | null;
   setTool: (tool: CanvasTool) => void;
   setSpaceHeld: (held: boolean) => void;
   setGuides: (guides: SnapGuide[]) => void;
@@ -25,6 +27,7 @@ type CanvasToolStore = {
   clearFlash: () => void;
   setTagFilter: (tag: string | null) => void;
   setTagEditingBlockId: (id: string | null) => void;
+  setMarquee: (marquee: CanvasToolStore['marquee']) => void;
 };
 
 function sameGuides(left: SnapGuide[], right: SnapGuide[]) {
@@ -49,12 +52,14 @@ export const useCanvasToolStore = create<CanvasToolStore>()((set, get) => ({
   flash: null,
   tagFilter: null,
   tagEditingBlockId: null,
+  marquee: null,
   setTool: (tool) => set({ tool }),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
   flashBlock: (id) => set({ flash: { id, key: (get().flash?.key ?? 0) + 1 } }),
   clearFlash: () => set({ flash: null }),
   setTagFilter: (tagFilter) => set({ tagFilter }),
   setTagEditingBlockId: (tagEditingBlockId) => set({ tagEditingBlockId }),
+  setMarquee: (marquee) => set({ marquee }),
   setSpaceHeld: (spaceHeld) => {
     if (get().spaceHeld !== spaceHeld) set({ spaceHeld });
   },

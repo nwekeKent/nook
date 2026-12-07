@@ -26,7 +26,9 @@ import {
 } from '@/canvas/viewport-constants';
 import type { Point, Viewport } from '@/canvas/viewport-types';
 import { HOLD_SLOP_PX, isPrimaryButtonHeld } from '@/canvas/hooks/pointer';
+import { rectsIntersect } from '@/canvas/arrange';
 import { viewportFocusing } from '@/canvas/search';
+import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type PanGesture = {
@@ -34,6 +36,13 @@ type PanGesture = {
   startPoint: Point;
   lastPoint: Point;
   samples: PointerSample[];
+};
+
+type MarqueeGesture = {
+  pointerId: number;
+  start: Point;
+  // Shift+drag adds to whatever was already selected.
+  baseSelection: Set<string>;
 };
 
 type ViewportAnimation = {
@@ -56,6 +65,7 @@ export function useCanvasViewport() {
   const worldRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<Viewport>(useWorkspaceStore.getState().viewport);
   const panGestureRef = useRef<PanGesture | null>(null);
+  const marqueeRef = useRef<MarqueeGesture | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const pendingViewportRef = useRef<Viewport | null>(null);
   const viewportAnimationRef = useRef<ViewportAnimation | null>(null);
@@ -357,6 +367,24 @@ export function useCanvasViewport() {
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
+
+    const onHandOverlay =
+      target instanceof Element &&
+      Boolean(target.closest('[data-hand-overlay]'));
+    if (event.shiftKey && !onHandOverlay) {
+      const start = getCanvasPoint(event.clientX, event.clientY);
+      marqueeRef.current = {
+        pointerId: event.pointerId,
+        start,
+        baseSelection: new Set(useWorkspaceStore.getState().selectedIds),
+      };
+      useCanvasToolStore
+        .getState()
+        .setMarquee({ ...start, width: 0, height: 0 });
+      event.currentTarget.style.userSelect = 'none';
+      return;
+    }
+
     // The hand pans over cards without dropping the selection.
     if (!(target instanceof Element && target.closest('[data-hand-overlay]'))) {
       useWorkspaceStore.getState().clearSelection();
@@ -377,7 +405,58 @@ export function useCanvasViewport() {
     setIsPanning(true);
   }
 
+  function updateMarquee(event: ReactPointerEvent<HTMLElement>) {
+    const marquee = marqueeRef.current;
+    if (!marquee) return;
+    const point = getCanvasPoint(event.clientX, event.clientY);
+    const box = {
+      x: Math.min(marquee.start.x, point.x),
+      y: Math.min(marquee.start.y, point.y),
+      width: Math.abs(point.x - marquee.start.x),
+      height: Math.abs(point.y - marquee.start.y),
+    };
+    useCanvasToolStore.getState().setMarquee(box);
+    const viewport = viewportRef.current;
+    const worldBox = {
+      x: (box.x - viewport.x) / viewport.zoom,
+      y: (box.y - viewport.y) / viewport.zoom,
+      width: box.width / viewport.zoom,
+      height: box.height / viewport.zoom,
+    };
+    const store = useWorkspaceStore.getState();
+    const hits = Object.values(store.blocks)
+      .filter((block) => rectsIntersect(block, worldBox))
+      .map((block) => block.id);
+    const next = new Set([...marquee.baseSelection, ...hits]);
+    if (
+      next.size !== store.selectedIds.size ||
+      [...next].some((id) => !store.selectedIds.has(id))
+    ) {
+      store.selectBlocks(next);
+    }
+  }
+
+  function endMarquee(event: ReactPointerEvent<HTMLElement>) {
+    const marquee = marqueeRef.current;
+    if (!marquee || marquee.pointerId !== event.pointerId) return false;
+    marqueeRef.current = null;
+    if (
+      typeof event.currentTarget.hasPointerCapture === 'function' &&
+      event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    event.currentTarget.style.userSelect = '';
+    useCanvasToolStore.getState().setMarquee(null);
+    return true;
+  }
+
   function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (marqueeRef.current?.pointerId === event.pointerId) {
+      if (!isPrimaryButtonHeld(event)) endMarquee(event);
+      else updateMarquee(event);
+      return;
+    }
     const gesture = panGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
 
@@ -405,6 +484,7 @@ export function useCanvasViewport() {
   }
 
   function endPan(event: ReactPointerEvent<HTMLElement>) {
+    if (endMarquee(event)) return;
     const gesture = panGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
 

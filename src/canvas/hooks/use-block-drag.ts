@@ -29,6 +29,13 @@ type DragGesture = {
   // The other cards, captured once so each move only does the maths.
   others: SnapRect[];
   element: HTMLElement;
+  // Other selected cards, which follow the dragged one.
+  followers: Array<{
+    id: string;
+    startX: number;
+    startY: number;
+    element: HTMLElement | null;
+  }>;
   nextX: number;
   nextY: number;
   previousUserSelect: string;
@@ -61,6 +68,9 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       if (!drag) return;
       clearTimeout(drag.holdTimer);
       drag.element.style.removeProperty('transform');
+      for (const follower of drag.followers) {
+        follower.element?.style.removeProperty('transform');
+      }
       document.body.style.userSelect = drag.previousUserSelect;
       dragRef.current = null;
       useCanvasToolStore.getState().setGuides([]);
@@ -79,6 +89,8 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       event.target.closest(INTERACTIVE_SELECTOR)
     )
       return;
+    // Shift+press only adds or removes the card from the selection.
+    if (event.shiftKey) return;
 
     const store = useWorkspaceStore.getState();
     const block = store.blocks[blockId];
@@ -98,8 +110,27 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
     );
     const historyRecorded = block.zIndex !== maxZIndex;
     if (historyRecorded) store.recordHistory(`drag:${blockId}`);
-    store.selectBlock(blockId);
+    // Pressing a card in a group drags the whole group.
+    const group =
+      store.selectedIds.size > 1 && store.selectedIds.has(blockId)
+        ? new Set(store.selectedIds)
+        : new Set([blockId]);
+    if (group.size === 1) store.selectBlock(blockId);
     store.bringToFront(blockId, { history: false, persist: false });
+    const blockElements = new Map(
+      Array.from(
+        document.querySelectorAll<HTMLElement>('[data-block-id]'),
+        (candidate) => [candidate.dataset.blockId, candidate] as const,
+      ),
+    );
+    const followers = [...group]
+      .filter((id) => id !== blockId && store.blocks[id])
+      .map((id) => ({
+        id,
+        startX: store.blocks[id].x,
+        startY: store.blocks[id].y,
+        element: blockElements.get(id) ?? null,
+      }));
 
     const drag: DragGesture = {
       pointerId: event.pointerId,
@@ -111,9 +142,10 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       width: block.width,
       height: block.height,
       others: Object.values(store.blocks).filter(
-        (candidate) => candidate.id !== blockId,
+        (candidate) => !group.has(candidate.id),
       ),
       element,
+      followers,
       nextX: block.x,
       nextY: block.y,
       previousUserSelect: document.body.style.userSelect,
@@ -171,7 +203,11 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
     }
     drag.nextX = nextX;
     drag.nextY = nextY;
-    drag.element.style.transform = `translate3d(${nextX - drag.startX}px, ${nextY - drag.startY}px, 0)`;
+    const transform = `translate3d(${nextX - drag.startX}px, ${nextY - drag.startY}px, 0)`;
+    drag.element.style.transform = transform;
+    for (const follower of drag.followers) {
+      if (follower.element) follower.element.style.transform = transform;
+    }
   }
 
   function endDrag(event: ReactPointerEvent<HTMLElement>) {
@@ -196,13 +232,29 @@ export function useBlockDrag(beginCanvasInteraction: () => Viewport) {
       store.recordHistory(`drag:${drag.blockId}`);
     }
     if (moved) {
-      store.moveBlock(drag.blockId, drag.nextX, drag.nextY, {
-        history: false,
-        persist: false,
-      });
+      const dx = drag.nextX - drag.startX;
+      const dy = drag.nextY - drag.startY;
+      store.moveBlocks(
+        {
+          [drag.blockId]: { x: drag.nextX, y: drag.nextY },
+          ...Object.fromEntries(
+            drag.followers.map((follower) => [
+              follower.id,
+              { x: follower.startX + dx, y: follower.startY + dy },
+            ]),
+          ),
+        },
+        { history: false, persist: false },
+      );
+    } else if (!drag.active && drag.followers.length > 0) {
+      // A click on one card of a group picks just that card.
+      store.selectBlock(drag.blockId);
     }
     if (moved || drag.historyRecorded) store.schedulePersist();
     drag.element.style.removeProperty('transform');
+    for (const follower of drag.followers) {
+      follower.element?.style.removeProperty('transform');
+    }
     store.setDraggingBlockId(null);
     document.body.style.userSelect = drag.previousUserSelect;
   }

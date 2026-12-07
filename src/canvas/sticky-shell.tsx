@@ -10,6 +10,7 @@ import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
 import {
   CardActionsMenu,
   type CardArrangeActions,
+  type CardPress,
 } from '@/canvas/card-actions-menu';
 import { CardTags, type CardTagsRuntime } from '@/canvas/card-tags';
 import { SelectionFrame } from '@/canvas/selection-frame';
@@ -19,10 +20,11 @@ import { cn } from '@/lib/utils';
 type StickyShellProps = BlockDragProps & {
   block: StickyBlockData;
   selected?: boolean;
+  inGroup?: boolean;
   dragging?: boolean;
   resizing?: boolean;
   editing?: boolean;
-  onActivate?: () => void;
+  onActivate?: (press: CardPress) => void;
   onEdit: () => void;
   onDelete: () => void;
   onRecolor: (color: StickyColor) => void;
@@ -43,6 +45,7 @@ function stickyName(text: string) {
 export function StickyShell({
   block,
   selected = false,
+  inGroup = false,
   dragging = false,
   resizing = false,
   editing = false,
@@ -81,7 +84,12 @@ export function StickyShell({
           event.target.closest('[data-resize-handle]')
         )
           return;
-        onActivate?.();
+        onActivate?.({
+          shiftKey: event.shiftKey,
+          onHandle:
+            event.target instanceof Element &&
+            Boolean(event.target.closest('[data-card-header]')),
+        });
       }}
       tabIndex={-1}
       style={
@@ -107,7 +115,7 @@ export function StickyShell({
         className={cn(
           'flex h-full touch-none flex-col overflow-hidden rounded-[6px] shadow-[0_1px_2px_rgb(0_0_0/0.08),0_6px_16px_rgb(0_0_0/0.1)] transition-[box-shadow,scale] duration-150 ease-out',
           !editing && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
-          (selected || resizing) &&
+          (selected || inGroup || resizing) &&
             'ring-accent-brand ring-offset-canvas ring-2 ring-offset-2',
           dragging &&
             'shadow-[0_2px_6px_rgb(0_0_0/0.1),0_16px_32px_rgb(0_0_0/0.16)]',

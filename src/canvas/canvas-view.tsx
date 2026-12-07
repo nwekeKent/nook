@@ -7,6 +7,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react';
 
 import { ConnectedBlock } from '@/canvas/connected-block';
 import { SearchFlash } from '@/canvas/search-flash';
+import { GroupSelectionFrame, MarqueeBox } from '@/canvas/selection-overlays';
 import { SnapGuides } from '@/canvas/snap-guides';
 import type { useBlockActions } from '@/canvas/hooks/use-block-actions';
 import type { useBlockDrag } from '@/canvas/hooks/use-block-drag';
@@ -97,10 +98,13 @@ export function CanvasView({
           </AnimatePresence>
         </MotionConfig>
         <SnapGuides />
+        <GroupSelectionFrame />
         <MotionConfig reducedMotion="user">
           <SearchFlash />
         </MotionConfig>
       </div>
+
+      <MarqueeBox />
 
       {handActive ? (
         // Covers the cards so any press pans, the way Figma's hand tool does.

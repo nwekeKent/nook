@@ -63,9 +63,9 @@ Block components (`src/blocks/*`) never import the store. `ConnectedBlock` hands
 
 `block-registry.ts` is the only place that maps a type to its label, icon, accent colors, body component, default/min size, and factory. The toolbar, Add menu, empty state, renderer, and resize minimums all read from it, and the canvas code has no `switch (block.type)`. One caveat: schema validation (`db/schema.ts`) and `contentForBlock` still branch per type, so a new block type means touching those as well.
 
-### 13. Selection is a `Set` even though only one card can be selected
+### 13. Selection was a `Set` before multi-select existed
 
-`selectedIds: Set<string>` with single-select behavior. Multi-select, which was deferred, can be added without changing the state shape or every consumer.
+`selectedIds: Set<string>` started with single-select behavior, so adding multi-select later didn't change the state shape or its consumers. Group actions (`moveBlocks`, `deleteBlocks`, `duplicateBlocks`, `setBlocksColor`, `restackBlocks`, `tidyBlocks`) each record history once, so a group change is one undo step. A group drag moves the other selected cards by the same DOM transform and commits every position on release. Box selection is `Shift`-drag so a plain drag on empty canvas keeps panning.
 
 ### 14. Exit animations survive store deletion
 

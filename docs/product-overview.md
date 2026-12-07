@@ -57,6 +57,8 @@ Every block type shares the same card shell:
 
 - **Title:** click the title in the card header to rename it. `Enter` saves the title and moves into editing the body. `Escape` cancels. Clicking away saves. An empty title falls back to the type label, for example "Note".
 - **Select:** click a card to select it. A brand-colored ring and corner markers appear. Clicking empty canvas clears the selection.
+- **Select several:** `Shift`-click cards to add or remove them, `Shift`-drag on empty canvas to draw a box that adds every card it touches, or press `Mod + A` to select every card. A plain drag on empty canvas still pans. Selected cards get a ring, and a dashed outline frames the group.
+- **Group actions:** with two or more cards selected, a bar at the bottom of the canvas shows the count and **Duplicate**, **Colour**, **Tidy** and **Delete**. Dragging any selected card by its header moves the whole group, and `Alt + arrow`, `Mod + D`, `Mod + ]` / `Mod + [` and `Delete` act on the whole group. **Tidy** lays the cards out in a grid in reading order, starting from the group's top-left corner. Each group action is one undo step, and undoing a group delete brings the cards back selected. Group colour skips stickies.
 - **Move:** press and hold a card's header (the hand cursor shows there), then drag. The card lifts with a larger shadow once the hold registers, comes to the front, and lands where you release it. A quick click on the header just selects the card, even if the cursor is moving.
 - **Snapping:** while dragging, a card lines its edges and centre up with other cards within 6 screen pixels, and pink guides show what it lines up with. Otherwise its top-left corner snaps to the 24px dot grid. Hold `Alt` to drag freely.
 - **Move with keyboard:** with a card selected, `Alt + arrow` moves it 1 unit and `Alt + Shift + arrow` moves it 10 units. A screen reader announces the new position.
@@ -154,12 +156,14 @@ Every block type shares the same card shell:
 | `V` / `H` | Select tool / Hand tool |
 | Hold `Space` | Pan with the hand while held |
 | `Alt` while dragging a card | Drag without snapping |
-| `Mod + D` | Duplicate selected card |
-| `Mod + ]` / `Mod + [` | Bring selected card to front / send it to back |
-| `Delete` / `Backspace` | Delete selected card (outside editors) |
+| `Shift + click` / `Shift + drag` | Add or remove a card / box-select on empty canvas |
+| `Mod + A` | Select every card |
+| `Mod + D` | Duplicate selected cards |
+| `Mod + ]` / `Mod + [` | Bring selected cards to front / send them to back |
+| `Delete` / `Backspace` | Delete selected cards (outside editors) |
 | `Escape` | Exit editing, clear selection |
 | `Shift + 1` | Zoom to fit all cards |
-| `Alt + Arrow` (`+ Shift`) | Move selected card by 1 (10) units |
+| `Alt + Arrow` (`+ Shift`) | Move selected cards by 1 (10) units |
 | Arrow (`+ Shift`) on focused canvas | Pan by 40 (120) px |
 | Arrow (`+ Shift`) on a resize handle | Resize by 1 (10) units |
 | `Enter` in a card title | Save the title and start editing the body |
@@ -169,7 +173,7 @@ Every block type shares the same card shell:
 
 - Only one workspace. There are no multiple boards or folders.
 - The tag filter shows one tag at a time.
-- Only one card can be selected at a time: no multi-select or box selection.
+- No folders yet, and no align or distribute for a selection beyond **Tidy**.
 - No minimap. Search matches plain words only, with no fuzzy matching.
 - No connections or arrows between cards.
 - No images, files, or other block types beyond the five above.

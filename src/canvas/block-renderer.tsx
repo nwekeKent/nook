@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { blockRegistry, pastelInk } from '@/blocks/block-registry';
 import { cardPalette } from '@/blocks/card-meta';
 import type { Block, BlockBodyRuntime } from '@/blocks/types';
-import type { CardArrangeActions } from '@/canvas/card-actions-menu';
+import type { CardArrangeActions, CardPress } from '@/canvas/card-actions-menu';
 import { CardShell } from '@/canvas/card-shell';
 import type { CardTagsRuntime } from '@/canvas/card-tags';
 import { StickyShell } from '@/canvas/sticky-shell';
@@ -49,7 +49,7 @@ type BlockRendererProps = {
   block: Block;
   bodyRuntime: BlockBodyRuntime;
   autoFocus?: boolean;
-  onActivate?: () => void;
+  onActivate?: (press: CardPress) => void;
   onEdit: () => void;
   onDelete: () => void;
   arrange: CardArrangeActions;
@@ -61,6 +61,8 @@ type BlockRendererProps = {
   onTitleSubmit?: (title: string) => void;
   onTitleCancel?: () => void;
   selected?: boolean;
+  // Selected along with other cards: ringed, but without handles or menus.
+  inGroup?: boolean;
   dragging?: boolean;
 } & BlockDragProps &
   Partial<BlockResizeProps>;
@@ -81,6 +83,7 @@ export const BlockRenderer = memo(function BlockRenderer({
   onTitleSubmit = () => {},
   onTitleCancel = () => {},
   selected,
+  inGroup,
   dragging,
   onHeaderLostPointerCapture,
   onHeaderPointerCancel,
@@ -115,6 +118,7 @@ export const BlockRenderer = memo(function BlockRenderer({
           bodyRuntime.commitContent('sticky', { ...block.content, color })
         }
         resizing={resizing}
+        inGroup={inGroup}
         selected={selected}
       >
         <Body autoFocus={autoFocus} block={block} runtime={bodyRuntime} />
@@ -145,6 +149,7 @@ export const BlockRenderer = memo(function BlockRenderer({
       onHeaderPointerDown={onHeaderPointerDown}
       onHeaderPointerMove={onHeaderPointerMove}
       onHeaderPointerUp={onHeaderPointerUp}
+      inGroup={inGroup}
       selected={selected}
       getResizeHandleProps={getResizeHandleProps}
       resizing={resizing}
