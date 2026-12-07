@@ -12,6 +12,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   CardActionsMenu,
   type CardArrangeActions,
+  type CardPress,
 } from '@/canvas/card-actions-menu';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
@@ -39,8 +40,9 @@ type CardShellProps = {
   dimmed?: boolean;
   label: string;
   selected?: boolean;
+  inGroup?: boolean;
   dragging?: boolean;
-  onActivate?: () => void;
+  onActivate?: (press: CardPress) => void;
   onEdit: () => void;
   onDelete: () => void;
   arrange: CardArrangeActions;
@@ -69,6 +71,7 @@ export function CardShell({
   dimmed = false,
   label,
   selected = false,
+  inGroup = false,
   dragging = false,
   onActivate,
   onEdit,
@@ -131,7 +134,12 @@ export function CardShell({
           event.target.closest('[data-resize-handle]')
         )
           return;
-        onActivate?.();
+        onActivate?.({
+          shiftKey: event.shiftKey,
+          onHandle:
+            event.target instanceof Element &&
+            Boolean(event.target.closest('[data-card-header]')),
+        });
       }}
       tabIndex={-1}
       style={
@@ -159,7 +167,7 @@ export function CardShell({
         transition={{ type: 'spring', visualDuration: 0.25, bounce: 0 }}
         className={cn(
           'border-card-border bg-card text-card-foreground shadow-surface-sm flex h-full flex-col overflow-hidden rounded-[14px] border transition-[box-shadow,border-color,scale] duration-150 ease-out',
-          selected &&
+          (selected || inGroup) &&
             'ring-accent-brand ring-offset-canvas ring-2 ring-offset-2',
           resizing && 'ring-accent-brand ring-2 ring-offset-2',
           dragging && 'shadow-surface-lg',

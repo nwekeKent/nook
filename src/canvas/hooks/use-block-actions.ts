@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-import type { BlockType } from '@/blocks/types';
+import type { BlockType, CardColor } from '@/blocks/types';
 import { nearestVisibleRect } from '@/canvas/geometry';
 import { useCanvasToolStore } from '@/stores/canvas-tool-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -13,6 +13,10 @@ function isEditableTarget(target: EventTarget | null) {
     target instanceof Element &&
     Boolean(target.closest('input,textarea,select,[contenteditable="true"]'))
   );
+}
+
+function cardCount(count: number) {
+  return `${count} ${count === 1 ? 'card' : 'cards'}`;
 }
 
 export const creationShortcuts: Partial<Record<string, BlockType>> = {
@@ -57,12 +61,16 @@ export function useBlockActions(createBlock?: CreateBlock) {
       const beforeIds = new Set(Object.keys(store.blocks));
       store[direction]();
       const nextStore = useWorkspaceStore.getState();
-      const restoredId = Object.keys(nextStore.blocks).find(
+      const restoredIds = Object.keys(nextStore.blocks).filter(
         (id) => !beforeIds.has(id),
       );
-      const focusId = restoredId ?? selectedId;
+      const focusId = restoredIds[0] ?? selectedId;
 
-      if (focusId && nextStore.blocks[focusId]) {
+      // Undoing a group delete brings the whole group back selected.
+      if (restoredIds.length > 1) {
+        nextStore.selectBlocks(restoredIds);
+        focusWorkspaceTarget();
+      } else if (focusId && nextStore.blocks[focusId]) {
         nextStore.selectBlock(focusId);
         focusWorkspaceTarget(focusId);
       } else {
@@ -146,6 +154,79 @@ export function useBlockActions(createBlock?: CreateBlock) {
     [announce],
   );
 
+  // Group actions take the current selection; each is one undo step.
+  const deleteSelection = useCallback(() => {
+    const store = useWorkspaceStore.getState();
+    const ids = [...store.selectedIds].filter((id) => store.blocks[id]);
+    if (ids.length === 0) return;
+    if (ids.length === 1) {
+      deleteBlock(ids[0]);
+      return;
+    }
+    store.deleteBlocks(ids);
+    useWorkspaceStore.getState().clearSelection();
+    focusWorkspaceTarget();
+    const message = `${cardCount(ids.length)} deleted`;
+    announce(message);
+    toast(message, {
+      action: { label: 'Undo', onClick: () => runHistory('undo') },
+    });
+  }, [announce, deleteBlock, runHistory]);
+
+  const duplicateSelection = useCallback(() => {
+    const store = useWorkspaceStore.getState();
+    const ids = [...store.selectedIds].filter((id) => store.blocks[id]);
+    if (ids.length === 0) return;
+    if (ids.length === 1) {
+      duplicateBlock(ids[0]);
+      return;
+    }
+    const copies = store.duplicateBlocks(ids);
+    store.setEditingBlockId(null);
+    store.setTitleEditingBlockId(null);
+    store.selectBlocks(copies);
+    announce(`${cardCount(copies.length)} duplicated`);
+  }, [announce, duplicateBlock]);
+
+  const restackSelection = useCallback(
+    (to: 'front' | 'back') => {
+      const store = useWorkspaceStore.getState();
+      const ids = [...store.selectedIds];
+      if (ids.length === 0) return;
+      if (ids.length === 1) {
+        (to === 'front' ? bringToFront : sendToBack)(ids[0]);
+        return;
+      }
+      store.restackBlocks(ids, to);
+      announce(
+        `${cardCount(ids.length)} ${to === 'front' ? 'brought to front' : 'sent to back'}`,
+      );
+    },
+    [announce, bringToFront, sendToBack],
+  );
+
+  const colorSelection = useCallback((color: CardColor | undefined) => {
+    const store = useWorkspaceStore.getState();
+    store.setBlocksColor(store.selectedIds, color);
+  }, []);
+
+  const tidySelection = useCallback(() => {
+    const store = useWorkspaceStore.getState();
+    if (store.selectedIds.size < 2) return;
+    store.tidyBlocks(store.selectedIds);
+    announce(`${cardCount(store.selectedIds.size)} tidied`);
+  }, [announce]);
+
+  const selectAll = useCallback(() => {
+    const store = useWorkspaceStore.getState();
+    const ids = Object.keys(store.blocks);
+    if (ids.length === 0) return;
+    store.setEditingBlockId(null);
+    store.setTitleEditingBlockId(null);
+    store.selectBlocks(ids);
+    announce(`${cardCount(ids.length)} selected`);
+  }, [announce]);
+
   const editTags = useCallback((id: string) => {
     const store = useWorkspaceStore.getState();
     store.selectBlock(id);
@@ -202,17 +283,31 @@ export function useBlockActions(createBlock?: CreateBlock) {
             : event.key.toLowerCase();
       const arrange =
         modifier && !event.altKey && !event.shiftKey
-          ? { d: duplicateBlock, ']': bringToFront, '[': sendToBack }[
-              arrangeKey
-            ]
+          ? {
+              d: duplicateSelection,
+              ']': () => restackSelection('front'),
+              '[': () => restackSelection('back'),
+            }[arrangeKey]
           : undefined;
       if (arrange) {
         if (isEditableTarget(event.target) || isMenuTarget(event.target))
           return;
-        const selectedId = store.selectedIds.values().next().value;
-        if (!selectedId) return;
+        if (store.selectedIds.size === 0) return;
         event.preventDefault();
-        if (!event.repeat) arrange(selectedId);
+        if (!event.repeat) arrange();
+        return;
+      }
+
+      if (
+        modifier &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'a'
+      ) {
+        if (isEditableTarget(event.target) || isMenuTarget(event.target))
+          return;
+        event.preventDefault();
+        selectAll();
         return;
       }
 
@@ -237,6 +332,8 @@ export function useBlockActions(createBlock?: CreateBlock) {
       }
 
       if (event.key === 'Escape') {
+        // Escape in a menu or dialog only closes it.
+        if (isMenuTarget(event.target)) return;
         store.setEditingBlockId(null);
         store.setTitleEditingBlockId(null);
         store.clearSelection();
@@ -261,11 +358,26 @@ export function useBlockActions(createBlock?: CreateBlock) {
         !modifier &&
         !isEditableTarget(event.target)
       ) {
+        const step = event.shiftKey ? 10 : 1;
+        if (store.selectedIds.size > 1) {
+          event.preventDefault();
+          const positions: Record<string, { x: number; y: number }> = {};
+          for (const id of store.selectedIds) {
+            const block = store.blocks[id];
+            if (!block) continue;
+            positions[id] = {
+              x: block.x + arrowDelta.x * step,
+              y: block.y + arrowDelta.y * step,
+            };
+          }
+          store.moveBlocks(positions);
+          announce(`${cardCount(store.selectedIds.size)} moved`);
+          return;
+        }
         const selectedId = store.selectedIds.values().next().value;
         const block = selectedId ? store.blocks[selectedId] : undefined;
         if (!block) return;
         event.preventDefault();
-        const step = event.shiftKey ? 10 : 1;
         const x = block.x + arrowDelta.x * step;
         const y = block.y + arrowDelta.y * step;
         store.moveBlock(block.id, x, y);
@@ -297,10 +409,9 @@ export function useBlockActions(createBlock?: CreateBlock) {
         (event.key === 'Delete' || event.key === 'Backspace') &&
         !isEditableTarget(event.target)
       ) {
-        const selectedId = store.selectedIds.values().next().value;
-        if (!selectedId) return;
+        if (store.selectedIds.size === 0) return;
         event.preventDefault();
-        deleteBlock(selectedId);
+        deleteSelection();
       }
     };
 
@@ -308,12 +419,12 @@ export function useBlockActions(createBlock?: CreateBlock) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     announce,
-    bringToFront,
     createBlock,
-    deleteBlock,
-    duplicateBlock,
+    deleteSelection,
+    duplicateSelection,
+    restackSelection,
     runHistory,
-    sendToBack,
+    selectAll,
   ]);
 
   return {
@@ -327,6 +438,12 @@ export function useBlockActions(createBlock?: CreateBlock) {
     bringToFront,
     sendToBack,
     editTags,
+    deleteSelection,
+    duplicateSelection,
+    restackSelection,
+    colorSelection,
+    tidySelection,
+    selectAll,
     announcement,
   };
 }

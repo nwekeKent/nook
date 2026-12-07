@@ -22,6 +22,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
+// What a press on a card needs for selection: Shift toggles, and a press on
+// the drag handle keeps a group selected so it can be dragged together.
+export type CardPress = { shiftKey: boolean; onHandle: boolean };
+
 export type CardArrangeActions = {
   onDuplicate: () => void;
   onBringToFront: () => void;

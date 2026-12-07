@@ -230,4 +230,142 @@ describe('blocks slice', () => {
       useWorkspaceStore.getState().blocks[noteId].tags,
     );
   });
+  describe('group actions', () => {
+    const group = ['demo-note', 'demo-code'];
+
+    it('selects many cards and toggles one in or out', () => {
+      const store = useWorkspaceStore.getState();
+      store.selectBlocks([...group, 'missing']);
+      expect(useWorkspaceStore.getState().selectedIds).toEqual(new Set(group));
+
+      useWorkspaceStore.getState().toggleSelection('demo-note');
+      expect(useWorkspaceStore.getState().selectedIds).toEqual(
+        new Set(['demo-code']),
+      );
+      useWorkspaceStore.getState().toggleSelection('demo-link');
+      expect(useWorkspaceStore.getState().selectedIds).toEqual(
+        new Set(['demo-code', 'demo-link']),
+      );
+    });
+
+    it('moves a group as one undo step', () => {
+      useWorkspaceStore.getState().moveBlocks({
+        'demo-note': { x: 10, y: 20 },
+        'demo-code': { x: 30, y: 40 },
+      });
+      const state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note']).toMatchObject({ x: 10, y: 20 });
+      expect(state.blocks['demo-code']).toMatchObject({ x: 30, y: 40 });
+      expect(state.past).toHaveLength(1);
+
+      state.undo();
+      expect(useWorkspaceStore.getState().blocks['demo-note']).toMatchObject({
+        x: 180,
+        y: 170,
+      });
+      expect(useWorkspaceStore.getState().blocks['demo-code']).toMatchObject({
+        x: 560,
+        y: 390,
+      });
+    });
+
+    it('deletes a group in one step and undo restores all of it', () => {
+      useWorkspaceStore.getState().selectBlocks(group);
+      useWorkspaceStore.getState().deleteBlocks(group);
+      let state = useWorkspaceStore.getState();
+      expect(Object.keys(state.blocks)).toEqual(['demo-link', 'demo-task']);
+      expect(state.selectedIds.size).toBe(0);
+      expect(state.past).toHaveLength(1);
+
+      state.undo();
+      state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note']).toBeDefined();
+      expect(state.blocks['demo-code']).toBeDefined();
+    });
+
+    it('duplicates a group, keeping its layout and stacking order', () => {
+      const copies = useWorkspaceStore.getState().duplicateBlocks(group);
+      const state = useWorkspaceStore.getState();
+      expect(copies).toHaveLength(2);
+      expect(state.past).toHaveLength(1);
+      const [noteCopy, codeCopy] = copies.map((id) => state.blocks[id]);
+      expect(noteCopy).toMatchObject({ type: 'note', x: 204, y: 194 });
+      expect(codeCopy).toMatchObject({ type: 'code', x: 584, y: 414 });
+      // On top of everything, note still below code.
+      expect(noteCopy.zIndex).toBe(5);
+      expect(codeCopy.zIndex).toBe(6);
+    });
+
+    it('steps duplicates past copies already in place', () => {
+      useWorkspaceStore.getState().duplicateBlocks(group);
+      const second = useWorkspaceStore.getState().duplicateBlocks(group);
+      expect(useWorkspaceStore.getState().blocks[second[0]]).toMatchObject({
+        x: 228,
+        y: 218,
+      });
+    });
+
+    it('colours a group, skipping stickies', () => {
+      const stickyId = 'sticky-1';
+      useWorkspaceStore.getState().addBlock({
+        id: stickyId,
+        type: 'sticky',
+        x: 0,
+        y: 0,
+        width: 200,
+        height: 200,
+        zIndex: 5,
+        createdAt: 0,
+        updatedAt: 0,
+        content: { text: 'Hi', color: 'yellow' },
+      });
+      useWorkspaceStore
+        .getState()
+        .setBlocksColor([...group, stickyId], 'purple');
+      const state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note'].color).toBe('purple');
+      expect(state.blocks['demo-code'].color).toBe('purple');
+      expect(state.blocks[stickyId]).not.toHaveProperty('color');
+
+      useWorkspaceStore.getState().setBlocksColor(group, undefined);
+      expect(
+        useWorkspaceStore.getState().blocks['demo-note'],
+      ).not.toHaveProperty('color');
+    });
+
+    it('restacks a group to the front or back, keeping its own order', () => {
+      useWorkspaceStore
+        .getState()
+        .restackBlocks(['demo-note', 'demo-link'], 'front');
+      let z = (id: string) => useWorkspaceStore.getState().blocks[id].zIndex;
+      expect([
+        z('demo-code'),
+        z('demo-task'),
+        z('demo-note'),
+        z('demo-link'),
+      ]).toEqual([1, 2, 3, 4]);
+
+      useWorkspaceStore
+        .getState()
+        .restackBlocks(['demo-link', 'demo-task'], 'back');
+      z = (id: string) => useWorkspaceStore.getState().blocks[id].zIndex;
+      expect([
+        z('demo-task'),
+        z('demo-link'),
+        z('demo-code'),
+        z('demo-note'),
+      ]).toEqual([1, 2, 3, 4]);
+    });
+
+    it('tidies a group into a grid as one undo step', () => {
+      useWorkspaceStore
+        .getState()
+        .tidyBlocks(['demo-note', 'demo-link', 'demo-code', 'demo-task']);
+      const state = useWorkspaceStore.getState();
+      expect(state.past).toHaveLength(1);
+      // Reading order: link (y 160) and note (y 170) form the first row.
+      expect(state.blocks['demo-link']).toMatchObject({ x: 192, y: 168 });
+      expect(state.blocks['demo-note']).toMatchObject({ x: 192 + 336, y: 168 });
+    });
+  });
 });

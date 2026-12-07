@@ -6,6 +6,7 @@ This list comes from a review of the current codebase. It's grouped into **fixes
 
 These were implemented after the initial review:
 
+- **Multi-select and bulk actions:** `Shift`-click, `Shift`-drag box selection and `Mod+A`. Group drag, and a bar with duplicate, colour, tidy and delete, each one undo step.
 - **Card colours and tags:** five pastel colours, up to 8 tags per card, and a tag filter that dims the rest. Backups moved to version 2 and still restore version 1.
 - **Duplicate and restack:** `Mod+D`, `Mod+]` and `Mod+[`, also in a card **More actions** menu.
 - **Search** (`Mod+K`): finds cards by title and content, filters by type, and flies to the chosen card.
@@ -242,7 +243,7 @@ CI runs only the fast checks. The Playwright suite (`pnpm test:e2e`) and Storybo
 ### Organization
 
 - **Multiple workspaces / boards** with a switcher. The schema would need a `workspaceId` on blocks and on the viewport setting.
-- **Multi-select and marquee selection**: move, delete, align, or distribute several cards at once. The `selectedIds` Set is already in place.
+- **Align and distribute** a selection (multi-select, group move/delete and tidy are built).
 - **Groups / frames**: named regions that move their contents together.
 
 ### Discovery
