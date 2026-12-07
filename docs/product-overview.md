@@ -63,9 +63,10 @@ Every block type shares the same card shell:
 - **Resize:** a selected card has invisible resize handles on all 4 edges and 4 corners. Press and hold a handle briefly, then drag. Each type has a minimum size, so content stays usable.
 - **Resize with keyboard:** tab to a resize handle and use the arrow keys (1 unit), or `Shift` + arrows (10 units).
 - **Auto-grow:** cards grow taller while you type, up to 560px. After that their content scrolls.
-- **Card menu (`⋯`):** **Edit** and **Delete**.
+- **Card actions:** **Edit** and **Delete** buttons in the header, and a **More actions** (`⋯`) menu with **Duplicate**, **Bring to front** and **Send to back**. Stickies show the same buttons and menu in the bar above them while selected.
+- **Duplicate:** `Mod + D` or the menu copies the selected card one grid step down and right, on top of everything, and selects the copy. Duplicating again fans copies out instead of stacking them. One undo removes the copy.
 - **Delete:** use the card menu, or press `Delete` / `Backspace` with a card selected while no text field is focused. Deletion happens immediately and shows a toast with an **Undo** button. Focus then moves to the nearest card that is on screen, or back to the canvas.
-- **Stacking:** dragging or editing a card brings it to the front.
+- **Stacking:** dragging or editing a card brings it to the front. `Mod + ]` / `Mod + [` or the menu bring the selected card to the front or send it to the back.
 - **Type identity:** each type has its own accent color and icon in the header (Note amber, Code blue, Link teal, Task brand green).
 - **Animations:** cards fade and scale in when created and out when deleted. Motion respects the OS reduced-motion setting.
 
@@ -150,6 +151,8 @@ Every block type shares the same card shell:
 | `V` / `H` | Select tool / Hand tool |
 | Hold `Space` | Pan with the hand while held |
 | `Alt` while dragging a card | Drag without snapping |
+| `Mod + D` | Duplicate selected card |
+| `Mod + ]` / `Mod + [` | Bring selected card to front / send it to back |
 | `Delete` / `Backspace` | Delete selected card (outside editors) |
 | `Escape` | Exit editing, clear selection |
 | `Shift + 1` | Zoom to fit all cards |

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react';
 
 import { BlockRenderer } from '@/canvas/block-renderer';
+import type { CardArrangeActions } from '@/canvas/card-actions-menu';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockBodyRuntime } from '@/blocks/types';
 import { representativeBlocks as demoBlocks } from '@/test/fixtures/workspace-fixtures';
@@ -8,7 +9,13 @@ import { representativeBlocks as demoBlocks } from '@/test/fixtures/workspace-fi
 const noopDragProps: BlockDragProps & {
   onEdit: () => void;
   onDelete: () => void;
+  arrange: CardArrangeActions;
 } = {
+  arrange: {
+    onDuplicate: () => {},
+    onBringToFront: () => {},
+    onSendToBack: () => {},
+  },
   onDelete: () => {},
   onEdit: () => {},
   onHeaderLostPointerCapture: () => {},

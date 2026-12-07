@@ -6,6 +6,7 @@ This list comes from a review of the current codebase. It's grouped into **fixes
 
 These were implemented after the initial review:
 
+- **Duplicate and restack:** `Mod+D`, `Mod+]` and `Mod+[`, also in a card **More actions** menu.
 - **Search** (`Mod+K`): finds cards by title and content, filters by type, and flies to the chosen card.
 - **Snap to grid and alignment guides:** dragging snaps to other cards' edges and centres, then to the 24px grid. `Alt` drags freely.
 - **Pan with Space+drag:** a Hand tool (`H`) and holding `Space` pan over cards.
@@ -184,7 +185,6 @@ CI runs only the fast checks. The Playwright suite (`pnpm test:e2e`) and Storybo
 
 ### Cards
 
-- **Duplicate** (`Mod+D`) in the card menu.
 - **Bring forward / send backward** in the card menu.
 - **Card colors or labels** on top of the type accent, for visual grouping.
 - **Lock** a card so it can't be dragged or resized.

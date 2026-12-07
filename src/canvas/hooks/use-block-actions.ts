@@ -108,6 +108,43 @@ export function useBlockActions(createBlock?: CreateBlock) {
     [announce, runHistory],
   );
 
+  const duplicateBlock = useCallback(
+    (id: string) => {
+      const store = useWorkspaceStore.getState();
+      const block = store.blocks[id];
+      const copyId = store.duplicateBlock(id);
+      if (!block || !copyId) return;
+      store.setEditingBlockId(null);
+      store.setTitleEditingBlockId(null);
+      store.selectBlock(copyId);
+      focusWorkspaceTarget(copyId);
+      announce(`${block.title ?? block.type} duplicated`);
+    },
+    [announce],
+  );
+
+  const bringToFront = useCallback(
+    (id: string) => {
+      const store = useWorkspaceStore.getState();
+      const block = store.blocks[id];
+      if (!block) return;
+      store.bringToFront(id);
+      announce(`${block.title ?? block.type} brought to front`);
+    },
+    [announce],
+  );
+
+  const sendToBack = useCallback(
+    (id: string) => {
+      const store = useWorkspaceStore.getState();
+      const block = store.blocks[id];
+      if (!block) return;
+      store.sendToBack(id);
+      announce(`${block.title ?? block.type} sent to back`);
+    },
+    [announce],
+  );
+
   const editTitle = useCallback((id: string) => {
     const store = useWorkspaceStore.getState();
     store.selectBlock(id);
@@ -142,6 +179,31 @@ export function useBlockActions(createBlock?: CreateBlock) {
         if (isEditableTarget(event.target)) return;
         event.preventDefault();
         runHistory(event.shiftKey ? 'redo' : 'undo');
+        return;
+      }
+
+      // Mod+D duplicates, Mod+] / Mod+[ restack, like Figma. Text fields keep
+      // these keys.
+      // Brackets go by key position too, for layouts where they need AltGr.
+      const arrangeKey =
+        event.code === 'BracketLeft'
+          ? '['
+          : event.code === 'BracketRight'
+            ? ']'
+            : event.key.toLowerCase();
+      const arrange =
+        modifier && !event.altKey && !event.shiftKey
+          ? { d: duplicateBlock, ']': bringToFront, '[': sendToBack }[
+              arrangeKey
+            ]
+          : undefined;
+      if (arrange) {
+        if (isEditableTarget(event.target) || isMenuTarget(event.target))
+          return;
+        const selectedId = store.selectedIds.values().next().value;
+        if (!selectedId) return;
+        event.preventDefault();
+        if (!event.repeat) arrange(selectedId);
         return;
       }
 
@@ -235,7 +297,15 @@ export function useBlockActions(createBlock?: CreateBlock) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [announce, createBlock, deleteBlock, runHistory]);
+  }, [
+    announce,
+    bringToFront,
+    createBlock,
+    deleteBlock,
+    duplicateBlock,
+    runHistory,
+    sendToBack,
+  ]);
 
   return {
     editBlock,
@@ -244,6 +314,9 @@ export function useBlockActions(createBlock?: CreateBlock) {
     submitTitle,
     cancelTitleEdit,
     deleteBlock,
+    duplicateBlock,
+    bringToFront,
+    sendToBack,
     announcement,
   };
 }

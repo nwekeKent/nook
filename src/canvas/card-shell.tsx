@@ -9,6 +9,10 @@ import {
 } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
+import {
+  CardActionsMenu,
+  type CardArrangeActions,
+} from '@/canvas/card-actions-menu';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
 import type { BlockResizeProps } from '@/canvas/hooks/use-block-resize';
 import { SelectionFrame } from '@/canvas/selection-frame';
@@ -34,6 +38,7 @@ type CardShellProps = {
   onActivate?: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  arrange: CardArrangeActions;
   titleEditing?: boolean;
   onTitleEdit: () => void;
   onTitleCommit: (title: string) => void;
@@ -60,6 +65,7 @@ export function CardShell({
   onActivate,
   onEdit,
   onDelete,
+  arrange,
   titleEditing = false,
   onTitleEdit,
   onTitleCommit,
@@ -208,6 +214,10 @@ export function CardShell({
             >
               <HugeiconsIcon icon={PencilEdit01Icon} size={16} />
             </Button>
+            <CardActionsMenu
+              className="hover:text-card-foreground"
+              {...arrange}
+            />
             <Button
               aria-label="Delete"
               className="text-destructive hover:text-destructive size-7 rounded-md transition-transform duration-150 ease-out hover:scale-110 hover:bg-transparent active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100"

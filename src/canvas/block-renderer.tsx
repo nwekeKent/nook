@@ -2,6 +2,7 @@ import { memo } from 'react';
 
 import { blockRegistry } from '@/blocks/block-registry';
 import type { Block, BlockBodyRuntime } from '@/blocks/types';
+import type { CardArrangeActions } from '@/canvas/card-actions-menu';
 import { CardShell } from '@/canvas/card-shell';
 import { StickyShell } from '@/canvas/sticky-shell';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
@@ -14,6 +15,7 @@ type BlockRendererProps = {
   onActivate?: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  arrange: CardArrangeActions;
   titleEditing?: boolean;
   onTitleEdit?: () => void;
   onTitleCommit?: (title: string) => void;
@@ -31,6 +33,7 @@ export const BlockRenderer = memo(function BlockRenderer({
   onActivate,
   onEdit,
   onDelete,
+  arrange,
   titleEditing,
   onTitleEdit = () => {},
   onTitleCommit = () => {},
@@ -52,6 +55,7 @@ export const BlockRenderer = memo(function BlockRenderer({
   if (block.type === 'sticky') {
     return (
       <StickyShell
+        arrange={arrange}
         block={block}
         dragging={dragging}
         editing={bodyRuntime.editing}
@@ -77,6 +81,7 @@ export const BlockRenderer = memo(function BlockRenderer({
 
   return (
     <CardShell
+      arrange={arrange}
       block={block}
       accent={definition.accent}
       surface={definition.surface}
