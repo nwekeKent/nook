@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import type { BlockType, CardColor } from '@/blocks/types';
 import { nearestVisibleRect } from '@/canvas/geometry';
 import { useCanvasToolStore } from '@/stores/canvas-tool-store';
+import { folderMembers, isOnCanvas } from '@/stores/slices/blocks-slice';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type CreateBlock = (type: BlockType) => string;
@@ -94,11 +95,19 @@ export function useBlockActions(createBlock?: CreateBlock) {
       const store = useWorkspaceStore.getState();
       const block = store.blocks[id];
       if (!block) return;
+      // A folder with cards asks what should happen to them first.
+      if (
+        block.type === 'folder' &&
+        folderMembers(store.blocks, id).length > 0
+      ) {
+        useCanvasToolStore.getState().setPendingDelete([id]);
+        return;
+      }
       store.deleteBlock(id);
       const next = useWorkspaceStore.getState();
       const focusId = nearestVisibleRect(
         block,
-        Object.values(next.blocks),
+        Object.values(next.blocks).filter(isOnCanvas),
         next.viewport,
         next.canvasSize,
       )?.id;
@@ -163,6 +172,16 @@ export function useBlockActions(createBlock?: CreateBlock) {
       deleteBlock(ids[0]);
       return;
     }
+    if (
+      ids.some(
+        (id) =>
+          store.blocks[id].type === 'folder' &&
+          folderMembers(store.blocks, id).length > 0,
+      )
+    ) {
+      useCanvasToolStore.getState().setPendingDelete(ids);
+      return;
+    }
     store.deleteBlocks(ids);
     useWorkspaceStore.getState().clearSelection();
     focusWorkspaceTarget();
@@ -219,13 +238,113 @@ export function useBlockActions(createBlock?: CreateBlock) {
 
   const selectAll = useCallback(() => {
     const store = useWorkspaceStore.getState();
-    const ids = Object.keys(store.blocks);
+    const ids = Object.values(store.blocks)
+      .filter(isOnCanvas)
+      .map((block) => block.id);
     if (ids.length === 0) return;
     store.setEditingBlockId(null);
     store.setTitleEditingBlockId(null);
     store.selectBlocks(ids);
     announce(`${cardCount(ids.length)} selected`);
   }, [announce]);
+
+  // Answers the folder question: keep the folders' cards on the canvas, or
+  // delete them along with the folders.
+  const confirmDelete = useCallback(
+    (folderContents: 'keep' | 'delete') => {
+      const tools = useCanvasToolStore.getState();
+      const ids = tools.pendingDelete;
+      tools.setPendingDelete(null);
+      if (!ids) return;
+      const store = useWorkspaceStore.getState();
+      const folders = ids.filter((id) => store.blocks[id]?.type === 'folder');
+      const contents = folders.flatMap((id) => folderMembers(store.blocks, id));
+      store.deleteBlocks(ids, { folderContents });
+      const next = useWorkspaceStore.getState();
+      if (folderContents === 'keep') {
+        next.selectBlocks(contents.map((block) => block.id));
+      } else {
+        next.clearSelection();
+      }
+      focusWorkspaceTarget();
+      const deleted =
+        folderContents === 'delete' ? ids.length + contents.length : ids.length;
+      const message =
+        folderContents === 'keep'
+          ? `${folders.length === 1 ? 'Folder' : `${folders.length} folders`} deleted, ${cardCount(contents.length)} kept`
+          : `${cardCount(deleted)} deleted`;
+      announce(message);
+      toast(message, {
+        action: { label: 'Undo', onClick: () => runHistory('undo') },
+      });
+    },
+    [announce, runHistory],
+  );
+
+  const cancelDelete = useCallback(() => {
+    useCanvasToolStore.getState().setPendingDelete(null);
+  }, []);
+
+  const openFolder = useCallback((id: string) => {
+    const store = useWorkspaceStore.getState();
+    if (store.blocks[id]?.type !== 'folder') return;
+    store.setEditingBlockId(null);
+    store.setTitleEditingBlockId(null);
+    store.selectBlock(id);
+    useCanvasToolStore.getState().setOpenFolderId(id);
+  }, []);
+
+  const moveSelectionToFolder = useCallback(
+    (target: { folderId: string } | { name: string }) => {
+      const store = useWorkspaceStore.getState();
+      const count = [...store.selectedIds].filter(
+        (id) => store.blocks[id] && store.blocks[id].type !== 'folder',
+      ).length;
+      const folderId = store.moveToFolder(store.selectedIds, target);
+      if (!folderId) return;
+      const next = useWorkspaceStore.getState();
+      next.selectBlock(folderId);
+      focusWorkspaceTarget(folderId);
+      const name = next.blocks[folderId].title ?? 'folder';
+      const message = `${cardCount(count)} moved to ${name}`;
+      announce(message);
+      toast(message, {
+        action: { label: 'Undo', onClick: () => runHistory('undo') },
+      });
+    },
+    [announce, runHistory],
+  );
+
+  const takeOutOfFolder = useCallback(
+    (id: string, position?: { x: number; y: number }) => {
+      const store = useWorkspaceStore.getState();
+      const block = store.blocks[id];
+      if (!block?.folderId) return;
+      store.takeOutOfFolder(id, position);
+      announce(`${block.title ?? block.type} taken out of the folder`);
+    },
+    [announce],
+  );
+
+  const ungroupFolder = useCallback(
+    (id: string) => {
+      const store = useWorkspaceStore.getState();
+      if (store.blocks[id]?.type !== 'folder') return;
+      const contents = folderMembers(store.blocks, id);
+      store.deleteBlocks([id], { folderContents: 'keep' });
+      useCanvasToolStore.getState().setOpenFolderId(null);
+      useWorkspaceStore
+        .getState()
+        .selectBlocks(contents.map((block) => block.id));
+      focusWorkspaceTarget();
+      const message = `Folder ungrouped, ${cardCount(contents.length)} back on the canvas`;
+      announce(message);
+      toast(message, {
+        action: { label: 'Undo', onClick: () => runHistory('undo') },
+      });
+    },
+    [announce, runHistory],
+  );
 
   const editTags = useCallback((id: string) => {
     const store = useWorkspaceStore.getState();
@@ -444,6 +563,12 @@ export function useBlockActions(createBlock?: CreateBlock) {
     colorSelection,
     tidySelection,
     selectAll,
+    confirmDelete,
+    cancelDelete,
+    openFolder,
+    moveSelectionToFolder,
+    takeOutOfFolder,
+    ungroupFolder,
     announcement,
   };
 }

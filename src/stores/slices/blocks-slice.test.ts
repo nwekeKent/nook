@@ -1,5 +1,7 @@
 import { representativeBlocks } from '@/test/fixtures/workspace-fixtures';
 
+import { rectsIntersect } from '@/canvas/arrange';
+
 import { useWorkspaceStore } from '../workspace-store';
 
 describe('blocks slice', () => {
@@ -366,6 +368,137 @@ describe('blocks slice', () => {
       // Reading order: link (y 160) and note (y 170) form the first row.
       expect(state.blocks['demo-link']).toMatchObject({ x: 192, y: 168 });
       expect(state.blocks['demo-note']).toMatchObject({ x: 192 + 336, y: 168 });
+    });
+  });
+
+  describe('folders', () => {
+    const cards = ['demo-note', 'demo-code'];
+
+    function newFolder() {
+      return useWorkspaceStore
+        .getState()
+        .moveToFolder(cards, { name: ' Launch week ' })!;
+    }
+
+    it('moves cards into a new folder where they were, as one undo step', () => {
+      useWorkspaceStore.getState().selectBlocks(cards);
+      const folderId = newFolder();
+      const state = useWorkspaceStore.getState();
+      // Note is at (180, 170), code at (560, 390).
+      expect(state.blocks[folderId]).toMatchObject({
+        type: 'folder',
+        title: 'Launch week',
+        x: 180,
+        y: 170,
+        zIndex: 5,
+      });
+      expect(state.blocks['demo-note'].folderId).toBe(folderId);
+      expect(state.blocks['demo-code'].folderId).toBe(folderId);
+      expect(state.selectedIds.size).toBe(0);
+      expect(state.past).toHaveLength(1);
+
+      state.undo();
+      const undone = useWorkspaceStore.getState();
+      expect(undone.blocks[folderId]).toBeUndefined();
+      expect(undone.blocks['demo-note']).not.toHaveProperty('folderId');
+    });
+
+    it('adds to an existing folder and never nests folders', () => {
+      const folderId = newFolder();
+      const again = useWorkspaceStore
+        .getState()
+        .moveToFolder(['demo-link', folderId], { folderId });
+      const state = useWorkspaceStore.getState();
+      expect(again).toBe(folderId);
+      expect(state.blocks['demo-link'].folderId).toBe(folderId);
+      expect(state.blocks[folderId]).not.toHaveProperty('folderId');
+      expect(
+        useWorkspaceStore.getState().moveToFolder([folderId], { name: 'x' }),
+      ).toBeNull();
+    });
+
+    it('keeps cards in a folder out of the selection', () => {
+      newFolder();
+      useWorkspaceStore.getState().selectBlocks([...cards, 'demo-link']);
+      expect(useWorkspaceStore.getState().selectedIds).toEqual(
+        new Set(['demo-link']),
+      );
+    });
+
+    it('takes a card out at a point, or beside its folder clear of others', () => {
+      const folderId = newFolder();
+      useWorkspaceStore.getState().takeOutOfFolder('demo-note', {
+        x: 48,
+        y: 72,
+      });
+      let state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-note']).toMatchObject({ x: 48, y: 72 });
+      expect(state.blocks['demo-note']).not.toHaveProperty('folderId');
+
+      // The folder is 280 wide at x 180, so the spot beside it starts at 480.
+      // The link card isn't there, so the code card lands at the folder's top.
+      useWorkspaceStore.getState().takeOutOfFolder('demo-code');
+      state = useWorkspaceStore.getState();
+      expect(state.blocks['demo-code']).toMatchObject({ x: 480, y: 168 });
+      expect(state.blocks['demo-code'].zIndex).toBeGreaterThan(
+        state.blocks[folderId].zIndex,
+      );
+    });
+
+    it('deleting a folder keeps its cards by default, laid out where it was', () => {
+      const folderId = newFolder();
+      useWorkspaceStore.getState().deleteBlocks([folderId]);
+      const state = useWorkspaceStore.getState();
+      expect(state.blocks[folderId]).toBeUndefined();
+      expect(state.blocks['demo-note']).not.toHaveProperty('folderId');
+      expect(state.blocks['demo-code']).not.toHaveProperty('folderId');
+      // Laid out from the folder's left edge, moved down clear of the link
+      // card that the two-column grid would otherwise cover.
+      const note = state.blocks['demo-note'];
+      const code = state.blocks['demo-code'];
+      expect(note.x).toBe(192);
+      expect(note.y).toBe(code.y);
+      for (const card of [note, code]) {
+        for (const other of [
+          state.blocks['demo-link'],
+          state.blocks['demo-task'],
+        ]) {
+          expect(rectsIntersect(card, other)).toBe(false);
+        }
+      }
+      expect(state.past).toHaveLength(2);
+    });
+
+    it('can delete a folder with everything in it, and undo brings it back', () => {
+      const folderId = newFolder();
+      useWorkspaceStore
+        .getState()
+        .deleteBlocks([folderId], { folderContents: 'delete' });
+      let state = useWorkspaceStore.getState();
+      expect(Object.keys(state.blocks)).toEqual(['demo-link', 'demo-task']);
+
+      state.undo();
+      state = useWorkspaceStore.getState();
+      expect(state.blocks[folderId]).toBeDefined();
+      expect(state.blocks['demo-note'].folderId).toBe(folderId);
+    });
+
+    it('duplicating a folder copies the cards inside it', () => {
+      const folderId = newFolder();
+      const copyId = useWorkspaceStore.getState().duplicateBlock(folderId)!;
+      const state = useWorkspaceStore.getState();
+      const copied = Object.values(state.blocks).filter(
+        (block) => block.folderId === copyId,
+      );
+      expect(state.blocks[copyId]).toMatchObject({
+        type: 'folder',
+        title: 'Launch week',
+      });
+      expect(copied.map((block) => block.type).sort()).toEqual([
+        'code',
+        'note',
+      ]);
+      expect(copied.every((block) => !cards.includes(block.id))).toBe(true);
     });
   });
 });

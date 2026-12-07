@@ -4,17 +4,14 @@ Ideas for new Nook functionality. None of these exist yet. Items already describ
 
 ## Toolbar candidates
 
-The toolbar has the Select and Hand tools and one button per block type. The Hand tool, the Sticky block, snapping with alignment guides, search (`Mod+K`), duplicate / bring to front / send to back, card colours and tags, and multi-select with bulk actions are built.
+The toolbar has the Select and Hand tools and one button per block type. The Hand tool, the Sticky block, snapping with alignment guides, search (`Mod+K`), duplicate / bring to front / send to back, card colours and tags, multi-select with bulk actions, and folders are built.
 
-### Folders
+### Folder follow-ups
 
-Group a selection of cards into a folder. Multi-select (`Shift`-click, `Shift`-drag box, `Mod+A`) and bulk move, delete, duplicate, colour and tidy are built; the selection bar has room for a **Move to folder** action.
+Folders are cards on the canvas, one folder per card, and deleting one asks whether to keep its cards. Still open:
 
-- **Folders:** a "Move to folder" action on the selection creates a folder, or adds the cards to an existing one. Open questions to settle first:
-  - Is a folder a card on the canvas that collapses its contents, or a separate list outside the canvas?
-  - Can a card belong to more than one folder, or is it one folder per card?
-  - What happens to a folder's cards when the folder is deleted?
-- **Data model:** this needs a folder record or a `folderId` on blocks, plus a backup schema version bump so older backups still restore.
+- **Move a single card to a folder** from its own menu, and drag a card onto a folder card to drop it in.
+- **Reorder cards** inside an open folder.
 
 ## Canvas
 

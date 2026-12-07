@@ -1,7 +1,7 @@
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { Cursor01Icon, HandIcon } from '@hugeicons/core-free-icons';
 
-import { blockRegistry } from '@/blocks/block-registry';
+import { blockRegistry, creatableBlockTypes } from '@/blocks/block-registry';
 import type { BlockType } from '@/blocks/types';
 import { creationShortcuts } from '@/canvas/hooks/use-block-actions';
 import { ToolButton } from '@/canvas/tool-button';
@@ -18,7 +18,7 @@ const shortcutByType = Object.fromEntries(
   ]),
 ) as Partial<Record<BlockType, string>>;
 
-const toolbarItems = (Object.keys(blockRegistry) as BlockType[]).map((type) => {
+const toolbarItems = creatableBlockTypes.map((type) => {
   const definition = blockRegistry[type];
   return {
     type,

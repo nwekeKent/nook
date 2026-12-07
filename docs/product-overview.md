@@ -59,6 +59,7 @@ Every block type shares the same card shell:
 - **Select:** click a card to select it. A brand-colored ring and corner markers appear. Clicking empty canvas clears the selection.
 - **Select several:** `Shift`-click cards to add or remove them, `Shift`-drag on empty canvas to draw a box that adds every card it touches, or press `Mod + A` to select every card. A plain drag on empty canvas still pans. Selected cards get a ring, and a dashed outline frames the group.
 - **Group actions:** with two or more cards selected, a bar at the bottom of the canvas shows the count and **Duplicate**, **Colour**, **Tidy** and **Delete**. Dragging any selected card by its header moves the whole group, and `Alt + arrow`, `Mod + D`, `Mod + ]` / `Mod + [` and `Delete` act on the whole group. **Tidy** lays the cards out in a grid in reading order, starting from the group's top-left corner. Each group action is one undo step, and undoing a group delete brings the cards back selected. Group colour skips stickies.
+- **Folders:** **Move to folder** in the selection bar names a new folder or picks an existing one. A new folder card appears where the cards were, listing them, and the cards leave the canvas. Double-click the folder or press its open button to see its cards in a grid. Drag a card out of the panel to drop it on the canvas where you let go, or use its take-out button to put it beside the folder. **Ungroup** puts every card back where the folder is. Deleting a folder that holds cards asks whether to keep them (they go back on the canvas) or delete them too. Each of these is one undo step. Folders can be moved, resized, coloured, tagged and duplicated (with their cards) like any card, and search finds cards inside folders and opens the folder.
 - **Move:** press and hold a card's header (the hand cursor shows there), then drag. The card lifts with a larger shadow once the hold registers, comes to the front, and lands where you release it. A quick click on the header just selects the card, even if the cursor is moving.
 - **Snapping:** while dragging, a card lines its edges and centre up with other cards within 6 screen pixels, and pink guides show what it lines up with. Otherwise its top-left corner snaps to the 24px dot grid. Hold `Alt` to drag freely.
 - **Move with keyboard:** with a card selected, `Alt + arrow` moves it 1 unit and `Alt + Shift + arrow` moves it 10 units. A screen reader announces the new position.
@@ -128,7 +129,7 @@ Every block type shares the same card shell:
 - Pending edits are flushed when the tab is hidden or closed, so typing right before switching away isn't lost.
 - **Multiple tabs:** with Nook open in several tabs, or in a tab and the installed app, changes made in one show up in the others. Tabs no longer erase each other's work. If two tabs edit the *same* card, the last save wins. Each tab keeps its own pan and zoom.
 - **Export backup:** **Workspace options → Export backup** downloads `nook-backup-YYYY-MM-DD.json` with all blocks and the viewport.
-- **Restore backup:** **Workspace options → Restore backup** picks a `.json` file and validates it (format, version, every field, duplicate IDs, 10 MB limit). Backups are version 2 since colours and tags were added; version 1 backups still restore. A confirmation dialog then shows the backup's date and card count. Confirming *replaces* the current workspace. An invalid file shows a dismissible error toast and leaves the workspace untouched.
+- **Restore backup:** **Workspace options → Restore backup** picks a `.json` file and validates it (format, version, every field, duplicate IDs, 10 MB limit). Backups are version 3 since folders were added; versions 1 and 2 still restore. A card pointing at a folder the backup doesn't have goes back on the canvas. A confirmation dialog then shows the backup's date and card count. Confirming *replaces* the current workspace. An invalid file shows a dismissible error toast and leaves the workspace untouched.
 - **Storage:** Nook asks the browser to keep its data persistent so it isn't evicted under storage pressure. The options menu shows how much is stored on this device, and warns when the browser may still clear it.
 
 ## 8. Appearance
@@ -171,9 +172,9 @@ Every block type shares the same card shell:
 
 ## 11. Current Limitations (What You *Can't* Do Yet)
 
-- Only one workspace. There are no multiple boards or folders.
+- Only one workspace. There are no multiple boards.
 - The tag filter shows one tag at a time.
-- No folders yet, and no align or distribute for a selection beyond **Tidy**.
+- Folders don't nest, and a card can be in only one folder. There's no align or distribute for a selection beyond **Tidy**.
 - No minimap. Search matches plain words only, with no fuzzy matching.
 - No connections or arrows between cards.
 - No images, files, or other block types beyond the five above.

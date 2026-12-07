@@ -96,6 +96,8 @@
   --type-link-soft: #e1f1f6;
   --type-task: var(--accent-brand);
   --type-task-soft: var(--accent-brand-soft);
+  --type-folder: #6b5d3e;
+  --type-folder-soft: #ece7da;
   --type-note-card: #fff8e6;
   --type-note-card-header: #fcefcc;
   --type-note-card-border: #efdfb2;
@@ -157,6 +159,8 @@
   --type-code-soft: #1b2236;
   --type-link: #6cc0dc;
   --type-link-soft: #14262d;
+  --type-folder: #cdbb92;
+  --type-folder-soft: #29251c;
   --surface-shadow-sm:
     0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
   --surface-shadow-md:

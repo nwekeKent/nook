@@ -79,6 +79,8 @@ describe('Workspace', () => {
         tagFilter: null,
         tagEditingBlockId: null,
         marquee: null,
+        openFolderId: null,
+        pendingDelete: null,
       });
     });
   });
@@ -1719,6 +1721,163 @@ describe('Workspace', () => {
       expect(state.blocks['demo-note'].color).toBe('blue');
       expect(state.blocks['demo-code'].color).toBe('blue');
       expect(state.blocks['demo-link']).not.toHaveProperty('color');
+    });
+  });
+  describe('folders', () => {
+    function renderWorkspace() {
+      return render(
+        <TooltipProvider>
+          <Workspace />
+        </TooltipProvider>,
+      );
+    }
+
+    async function makeFolder(user: ReturnType<typeof userEvent.setup>) {
+      act(() =>
+        useWorkspaceStore.getState().selectBlocks(['demo-note', 'demo-code']),
+      );
+      const bar = screen.getByRole('toolbar', { name: 'Selection actions' });
+      await user.click(
+        within(bar).getByRole('button', { name: /Move to folder/ }),
+      );
+      await user.type(
+        await screen.findByLabelText('New folder'),
+        'Launch week{Enter}',
+      );
+      return screen.findByRole('article', {
+        name: 'Folder block: Launch week',
+      });
+    }
+
+    it('is not offered in the toolbar', () => {
+      renderWorkspace();
+      expect(
+        screen.queryByRole('button', { name: /New folder/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('moves a selection into a new folder card that lists the cards', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      const folder = await makeFolder(user);
+
+      expect(
+        within(folder).getByRole('list', { name: 'Cards in this folder' }),
+      ).toHaveTextContent('Launch notes');
+      expect(within(folder).getByText('2 cards')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('article', { name: /^Note block/ }),
+        ).not.toBeInTheDocument(),
+      );
+      const state = useWorkspaceStore.getState();
+      const folderId = [...state.selectedIds][0];
+      expect(state.blocks[folderId].type).toBe('folder');
+
+      // Undo puts the cards back.
+      await user.keyboard('{Control>}z{/Control}');
+      expect(
+        await screen.findByRole('article', { name: /^Note block/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('opens a folder and takes a card back out', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      const folder = await makeFolder(user);
+
+      await user.click(
+        within(folder).getByRole('button', { name: 'Open folder' }),
+      );
+      const view = await screen.findByRole('dialog', { name: 'Launch week' });
+      expect(within(view).getAllByRole('listitem')).toHaveLength(2);
+
+      await user.click(
+        within(view).getByRole('button', { name: 'Take out Launch notes' }),
+      );
+      // The open folder hides the canvas from assistive tech, so look the
+      // card up directly.
+      await waitFor(() =>
+        expect(
+          document.querySelector('[data-block-id="demo-note"]'),
+        ).toBeInTheDocument(),
+      );
+      expect(
+        useWorkspaceStore.getState().blocks['demo-note'],
+      ).not.toHaveProperty('folderId');
+      expect(within(view).getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    it('ungroups a folder from the open view', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      const folder = await makeFolder(user);
+
+      await user.dblClick(
+        folder.querySelector('[data-folder-body]') as HTMLElement,
+      );
+      const view = await screen.findByRole('dialog', { name: 'Launch week' });
+      await user.click(within(view).getByRole('button', { name: /Ungroup/ }));
+
+      const state = useWorkspaceStore.getState();
+      expect(Object.values(state.blocks).some((b) => b.type === 'folder')).toBe(
+        false,
+      );
+      expect(state.selectedIds).toEqual(new Set(['demo-note', 'demo-code']));
+    });
+
+    it('asks before deleting a folder with cards, and can keep them', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      await makeFolder(user);
+
+      await user.keyboard('{Delete}');
+      const dialog = await screen.findByRole('alertdialog', {
+        name: 'Delete “Launch week”?',
+      });
+      expect(dialog).toHaveTextContent('It holds 2 cards.');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Keep the cards' }),
+      );
+
+      const state = useWorkspaceStore.getState();
+      expect(Object.values(state.blocks).some((b) => b.type === 'folder')).toBe(
+        false,
+      );
+      expect(state.blocks['demo-note']).toBeDefined();
+      expect(state.blocks['demo-note']).not.toHaveProperty('folderId');
+    });
+
+    it('can delete a folder with everything in it', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      const folder = await makeFolder(user);
+
+      await user.click(within(folder).getByRole('button', { name: 'Delete' }));
+      const dialog = await screen.findByRole('alertdialog');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Delete everything' }),
+      );
+
+      const state = useWorkspaceStore.getState();
+      expect(Object.keys(state.blocks).sort()).toEqual([
+        'demo-link',
+        'demo-task',
+      ]);
+    });
+
+    it('opens the folder when search jumps to a card inside it', async () => {
+      const user = userEvent.setup();
+      renderWorkspace();
+      await makeFolder(user);
+
+      await user.keyboard('{Control>}k{/Control}');
+      await user.type(await screen.findByRole('combobox'), 'createBlock');
+      expect(await screen.findByText('in Launch week')).toBeInTheDocument();
+      await user.keyboard('{Enter}');
+      expect(
+        await screen.findByRole('dialog', { name: 'Launch week' }),
+      ).toBeInTheDocument();
     });
   });
 });

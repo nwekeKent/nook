@@ -29,6 +29,7 @@ import { HOLD_SLOP_PX, isPrimaryButtonHeld } from '@/canvas/hooks/pointer';
 import { rectsIntersect } from '@/canvas/arrange';
 import { viewportFocusing } from '@/canvas/search';
 import { useCanvasToolStore } from '@/stores/canvas-tool-store';
+import { isOnCanvas } from '@/stores/slices/blocks-slice';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type PanGesture = {
@@ -71,8 +72,8 @@ export function useCanvasViewport() {
   const viewportAnimationRef = useRef<ViewportAnimation | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const zoom = useWorkspaceStore((state) => state.viewport.zoom);
-  const hasBlocks = useWorkspaceStore(
-    (state) => Object.keys(state.blocks).length > 0,
+  const hasBlocks = useWorkspaceStore((state) =>
+    Object.values(state.blocks).some(isOnCanvas),
   );
 
   const renderViewport = useCallback((viewport: Viewport) => {
@@ -425,6 +426,7 @@ export function useCanvasViewport() {
     };
     const store = useWorkspaceStore.getState();
     const hits = Object.values(store.blocks)
+      .filter(isOnCanvas)
       .filter((block) => rectsIntersect(block, worldBox))
       .map((block) => block.id);
     const next = new Set([...marquee.baseSelection, ...hits]);
@@ -525,7 +527,7 @@ export function useCanvasViewport() {
 
   function fitToContent() {
     const { blocks, canvasSize } = useWorkspaceStore.getState();
-    const bounds = boundsOfRects(Object.values(blocks));
+    const bounds = boundsOfRects(Object.values(blocks).filter(isOnCanvas));
     if (!bounds) return;
     animateTo(fitBounds(bounds, canvasSize, FIT_PADDING));
   }

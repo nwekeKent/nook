@@ -1,6 +1,7 @@
+import type { IconSvgElement } from '@hugeicons/react';
 import type { ReactNode } from 'react';
 
-export type BlockType = 'note' | 'code' | 'link' | 'task' | 'sticky';
+export type BlockType = 'note' | 'code' | 'link' | 'task' | 'sticky' | 'folder';
 
 export type NoteContent = {
   text: string;
@@ -34,6 +35,10 @@ export type StickyContent = {
   color: StickyColor;
 };
 
+// A folder holds other cards, which point at it with `folderId`. Its name is
+// the card title, so its content only marks what it is.
+export type FolderContent = { kind: 'folder' };
+
 // A colour the user picks for their own grouping. No colour keeps the
 // type's own tint.
 export type CardColor = 'rose' | 'orange' | 'green' | 'blue' | 'purple';
@@ -52,6 +57,8 @@ type BlockBase<TType extends BlockType, TContent> = {
   color?: CardColor;
   // Lowercase, without the leading #.
   tags?: string[];
+  // The folder card this card is inside. Cards in a folder are off the canvas.
+  folderId?: string;
   content: TContent;
 };
 
@@ -60,20 +67,23 @@ export type CodeBlockData = BlockBase<'code', CodeContent>;
 export type LinkBlockData = BlockBase<'link', LinkContent>;
 export type TaskBlockData = BlockBase<'task', TaskContent>;
 export type StickyBlockData = BlockBase<'sticky', StickyContent>;
+export type FolderBlockData = BlockBase<'folder', FolderContent>;
 
 export type Block =
   | NoteBlockData
   | CodeBlockData
   | LinkBlockData
   | TaskBlockData
-  | StickyBlockData;
+  | StickyBlockData
+  | FolderBlockData;
 
 export type BlockContent =
   | NoteContent
   | CodeContent
   | LinkContent
   | TaskContent
-  | StickyContent;
+  | StickyContent
+  | FolderContent;
 
 export type BlockContentByType = {
   note: NoteContent;
@@ -81,6 +91,15 @@ export type BlockContentByType = {
   link: LinkContent;
   task: TaskContent;
   sticky: StickyContent;
+  folder: FolderContent;
+};
+
+// A card inside a folder, as the folder card lists it.
+export type FolderItem = {
+  id: string;
+  title: string;
+  icon: IconSvgElement;
+  accent: { fg: string; soft: string };
 };
 
 export type BlockBodyRuntime = {
@@ -93,6 +112,8 @@ export type BlockBodyRuntime = {
     content: BlockContentByType[TType],
   ) => void;
   resizeHeight: (height: number) => void;
+  // Only for folder cards: what is inside, and opening it.
+  folder?: { items: FolderItem[]; open: () => void };
 };
 
 export type BlockBodyProps = {

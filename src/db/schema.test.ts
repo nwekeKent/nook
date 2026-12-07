@@ -70,7 +70,7 @@ describe('workspace backups', () => {
     const note = { ...demoBlocks[0], color: 'rose' as const, tags: ['launch'] };
     const backup = createBackup({ [note.id]: note }, INITIAL_VIEWPORT);
 
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(BACKUP_VERSION);
     expect(parseBackup(JSON.parse(JSON.stringify(backup))).blocks).toEqual([
       note,
     ]);
@@ -106,5 +106,50 @@ describe('workspace backups', () => {
         'valid Nook backup',
       );
     }
+  });
+
+  it('round-trips folders, accepts version 2, and drops broken folder links', () => {
+    const folder = {
+      id: 'folder-1',
+      type: 'folder' as const,
+      x: 0,
+      y: 0,
+      width: 280,
+      height: 220,
+      zIndex: 1,
+      createdAt: 1,
+      updatedAt: 1,
+      title: 'Launch week',
+      content: { kind: 'folder' as const },
+    };
+    const inside = { ...demoBlocks[0], folderId: folder.id };
+    const backup = createBackup(
+      { [folder.id]: folder, [inside.id]: inside },
+      INITIAL_VIEWPORT,
+    );
+    expect(parseBackup(JSON.parse(JSON.stringify(backup))).blocks).toEqual([
+      folder,
+      inside,
+    ]);
+    expect(parseBackup({ ...backup, version: 2 }).version).toBe(BACKUP_VERSION);
+
+    // A card pointing at a missing folder, or a folder inside a folder, goes
+    // back on the canvas.
+    const parsed = parseBackup({
+      ...backup,
+      blocks: [
+        { ...folder, folderId: folder.id },
+        { ...inside, folderId: 'gone' },
+      ],
+    });
+    for (const block of parsed.blocks) {
+      expect(block).not.toHaveProperty('folderId');
+    }
+    expect(() =>
+      parseBackup({
+        ...backup,
+        blocks: [{ ...folder, content: { kind: 'box' } }],
+      }),
+    ).toThrow('valid Nook backup');
   });
 });

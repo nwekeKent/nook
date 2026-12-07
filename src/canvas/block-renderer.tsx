@@ -1,10 +1,10 @@
 import { memo } from 'react';
 
-import { blockRegistry, pastelInk } from '@/blocks/block-registry';
-import { cardPalette } from '@/blocks/card-meta';
+import { blockRegistry } from '@/blocks/block-registry';
 import type { Block, BlockBodyRuntime } from '@/blocks/types';
 import type { CardArrangeActions, CardPress } from '@/canvas/card-actions-menu';
 import { CardShell } from '@/canvas/card-shell';
+import { cardSurfaces } from '@/canvas/card-surfaces';
 import type { CardTagsRuntime } from '@/canvas/card-tags';
 import { StickyShell } from '@/canvas/sticky-shell';
 import type { BlockDragProps } from '@/canvas/hooks/use-block-drag';
@@ -16,34 +16,6 @@ const noTags: CardTagsRuntime = {
   onStopEditing: () => {},
   onPickTag: () => {},
 };
-
-// A chosen colour repaints the card in that pastel. Code cards keep their
-// dark body, so only the header and border take the colour.
-function cardSurfaces(block: Block) {
-  const surface = blockRegistry[block.type].surface;
-  if (!block.color) return { surface };
-  const palette = cardPalette[block.color];
-  if (block.type === 'code') {
-    return {
-      surface: { ...surface, '--card-border': palette.border },
-      headerSurface: {
-        ...pastelInk,
-        '--card-header': palette.header,
-        '--card-accent': '#3b5bb5',
-        '--card-accent-soft': '#e8edfa',
-      },
-    };
-  }
-  return {
-    surface: {
-      ...surface,
-      ...pastelInk,
-      '--card': palette.card,
-      '--card-header': palette.header,
-      '--card-border': palette.border,
-    },
-  };
-}
 
 type BlockRendererProps = {
   block: Block;
@@ -140,6 +112,7 @@ export const BlockRenderer = memo(function BlockRenderer({
       onActivate={onActivate}
       onDelete={onDelete}
       onEdit={onEdit}
+      opens={block.type === 'folder'}
       onTitleCancel={onTitleCancel}
       onTitleCommit={onTitleCommit}
       onTitleEdit={onTitleEdit}
