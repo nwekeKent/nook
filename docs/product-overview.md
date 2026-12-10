@@ -2,7 +2,7 @@
 
 Nook is a local-first, infinite 2D workspace. Users place notes, code snippets, links, and checklists as cards on an unbounded canvas and arrange them spatially. Everything runs in the browser. There is no account, backend, sync, or analytics, and the app works offline once installed.
 
-This document describes what a user can do with the app in its current state (branch `feat/visual-polish`, commit `56f7636`).
+This document describes what a user can do with the app in its current state.
 
 ---
 
